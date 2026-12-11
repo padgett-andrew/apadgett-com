@@ -1,0 +1,46 @@
+---
+import { profile } from "../data/profile";
+
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="mt-20 border-t border-border no-print">
+  <div
+    class="mx-auto flex max-w-5xl flex-col gap-4 px-5 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8"
+  >
+    <p class="num">
+      &copy; {currentYear} {profile.name} &middot; apadgett.com
+    </p>
+    <div class="flex flex-wrap items-center gap-5">
+      <a
+        href={profile.links.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-text"
+      >
+        GitHub
+      </a>
+      <a
+        href={profile.links.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-text"
+      >
+        LinkedIn
+      </a>
+      {
+        profile.links.email && (
+          <a
+            href={`mailto:${profile.links.email}`}
+            class="transition-colors hover:text-text"
+          >
+            Email
+          </a>
+        )
+      }
+      <a href="/cv" class="transition-colors hover:text-text">
+        CV
+      </a>
+    </div>
+  </div>
+</footer>

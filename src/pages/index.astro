@@ -1,0 +1,177 @@
+---
+import { getCollection } from "astro:content";
+import ProjectShowcase from "../components/ProjectShowcase.astro";
+import { profile } from "../data/profile";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const projects = (await getCollection("projects", ({ data }) => data.featured)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
+  .sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime())
+  .slice(0, 3);
+---
+
+<BaseLayout>
+  <!-- Editorial Hero -->
+  <section class="max-w-3xl pt-2 pb-12 sm:pt-6 sm:pb-16">
+    <p class="text-xs font-medium tracking-[0.14em] uppercase text-muted">
+      {profile.location}
+    </p>
+
+    <h1 class="font-display mt-3 text-4xl font-medium tracking-tight text-text sm:text-6xl">
+      {profile.name}
+    </h1>
+
+    <p class="mt-3 text-lg font-medium text-accent-bright sm:text-xl">
+      {profile.homeLead}
+    </p>
+
+    <p class="mt-5 text-base leading-relaxed text-text-secondary sm:text-lg">
+      {profile.homeBio}
+    </p>
+
+    <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <a href="#projects" class="btn-primary">
+        See selected projects
+        <span aria-hidden="true">&darr;</span>
+      </a>
+      <a href="/cv" class="btn-secondary">
+        Experience &amp; CV
+      </a>
+      <a
+        href={profile.links.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-sm font-medium text-muted transition-colors hover:text-text"
+      >
+        LinkedIn &nearr;
+      </a>
+      <a
+        href={profile.links.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-sm font-medium text-muted transition-colors hover:text-text"
+      >
+        GitHub &nearr;
+      </a>
+      {
+        profile.links.email && (
+          <a
+            href={`mailto:${profile.links.email}`}
+            class="text-sm font-medium text-muted transition-colors hover:text-text"
+          >
+            Email
+          </a>
+        )
+      }
+    </div>
+  </section>
+
+  <!-- Featured Side Projects -->
+  <section id="projects" class="scroll-mt-24" aria-labelledby="projects-heading">
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-6">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+          Selected Side Projects
+        </p>
+        <h2 id="projects-heading" class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl">
+          Built From Scratch
+        </h2>
+      </div>
+      <a
+        href="/projects"
+        class="text-sm font-medium text-accent-bright transition-opacity hover:opacity-80"
+      >
+        All projects &rarr;
+      </a>
+    </div>
+
+    <div class="space-y-14 sm:space-y-16">
+      {projects.map((project) => <ProjectShowcase project={project} />)}
+    </div>
+  </section>
+
+  <!-- Concise Career Strip (Borderless Editorial) -->
+  <section class="mt-20 border-t border-border pt-12" aria-labelledby="background-heading">
+    <div class="flex flex-wrap items-baseline justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+          Experience
+        </p>
+        <h2 id="background-heading" class="font-display mt-1 text-2xl font-medium tracking-tight text-text">
+          Day Job &amp; Career
+        </h2>
+      </div>
+      <a
+        href="/cv"
+        class="text-sm font-medium text-accent-bright transition-opacity hover:opacity-80"
+      >
+        Read full CV &rarr;
+      </a>
+    </div>
+
+    <div class="mt-7 grid gap-6 sm:grid-cols-3">
+      {
+        profile.experience.map((item) => (
+          <div class="border-l-2 border-border-strong pl-4">
+            <p class="num text-xs font-medium text-muted">{item.period}</p>
+            <h3 class="mt-1 text-base font-semibold text-text">{item.organization}</h3>
+            <p class="mt-0.5 text-sm text-accent-bright">{item.role}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Recent Writing (auto-appears once a non-draft post is published) -->
+  {
+    recentPosts.length > 0 && (
+      <section class="mt-20 border-t border-border pt-12" aria-labelledby="writing-heading">
+        <div class="flex items-end justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+              Notes &amp; Articles
+            </p>
+            <h2 id="writing-heading" class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl">
+              Recent Writing
+            </h2>
+          </div>
+          <a
+            href="/writing"
+            class="text-sm font-medium text-accent-bright transition-opacity hover:opacity-80"
+          >
+            All writing &rarr;
+          </a>
+        </div>
+
+        <div class="mt-6 divide-y divide-border">
+          {recentPosts.map((post) => (
+            <a
+              href={`/writing/${post.id}`}
+              class="group block py-5 transition-colors"
+            >
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 class="font-display text-lg font-medium text-text transition-colors group-hover:text-accent-bright sm:text-xl">
+                  {post.data.title}
+                </h3>
+                <time
+                  datetime={post.data.publishedAt.toISOString()}
+                  class="num text-xs font-medium text-muted"
+                >
+                  {post.data.publishedAt.toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </time>
+              </div>
+              <p class="mt-1.5 text-sm text-text-secondary">{post.data.summary}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>

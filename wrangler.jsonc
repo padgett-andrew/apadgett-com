@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "apadgett-com",
+  "compatibility_date": "2025-04-01",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "apadgett.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.apadgett.com",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

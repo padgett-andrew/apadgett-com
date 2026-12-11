@@ -1,0 +1,105 @@
+---
+import { profile } from "../data/profile";
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+
+const navItems = [
+  { href: "/", label: "Overview" },
+  { href: "/projects", label: "Projects" },
+  { href: "/writing", label: "Writing" },
+  { href: "/cv", label: "CV" },
+];
+
+function isActive(href: string): boolean {
+  if (href === "/") return currentPath === "/";
+  return currentPath === href || currentPath.startsWith(`${href}/`);
+}
+---
+
+<header class="glass-nav sticky top-0 z-40 no-print">
+  <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+    <a
+      href="/"
+      class="group flex items-center gap-3 text-text transition-opacity hover:opacity-90"
+      aria-label={`${profile.name} — Home`}
+    >
+      <span
+        class="flex h-8 w-8 items-center justify-center rounded-[10px] bg-accent text-xs font-semibold tracking-tight text-on-accent font-display"
+      >
+        {profile.monogram}
+      </span>
+      <span class="text-sm font-semibold tracking-tight text-text">
+        {profile.name}
+      </span>
+    </a>
+
+    <div class="flex items-center gap-1 sm:gap-2">
+      <nav aria-label="Primary" class="flex items-center gap-1">
+        {
+          navItems.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <a
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                class:list={[
+                  "rounded-[10px] px-3 py-1.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-accent-soft text-accent-bright"
+                    : "text-text-secondary hover:bg-surface-elevated hover:text-text",
+                ]}
+              >
+                {item.label}
+              </a>
+            );
+          })
+        }
+      </nav>
+
+      <button
+        id="theme-toggle"
+        type="button"
+        aria-label="Toggle color theme"
+        title="Toggle color theme"
+        class="ml-1 flex h-9 w-9 items-center justify-center rounded-[10px] border border-border bg-surface-elevated text-text-secondary transition-colors hover:border-border-strong hover:text-text cursor-pointer"
+      >
+        <svg
+          class="theme-icon-sun h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+        <svg
+          class="theme-icon-moon h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>

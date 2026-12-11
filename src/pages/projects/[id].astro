@@ -1,0 +1,260 @@
+---
+import { Image } from "astro:assets";
+import { getCollection, render } from "astro:content";
+import financeMobileAccountsDark from "../../assets/projects/finance-mobile-accounts-dark.png";
+import financeMobileAccountsLight from "../../assets/projects/finance-mobile-accounts-light.png";
+import financeMobileNetworthDark from "../../assets/projects/finance-mobile-networth-dark.png";
+import financeMobileNetworthLight from "../../assets/projects/finance-mobile-networth-light.png";
+import financeMobileSpendDark from "../../assets/projects/finance-mobile-spend-dark.png";
+import financeMobileSpendLight from "../../assets/projects/finance-mobile-spend-light.png";
+import financeMobileTargetDark from "../../assets/projects/finance-mobile-target-dark.png";
+import financeMobileTargetLight from "../../assets/projects/finance-mobile-target-light.png";
+import financeMobileTodayDark from "../../assets/projects/finance-mobile-today-dark.png";
+import financeMobileTodayLight from "../../assets/projects/finance-mobile-today-light.png";
+import financeMobileXrayDark from "../../assets/projects/finance-mobile-xray-dark.png";
+import financeMobileXrayLight from "../../assets/projects/finance-mobile-xray-light.png";
+import kantoreiHome from "../../assets/projects/kantorei-home.png";
+import kantoreiPortal from "../../assets/projects/kantorei-portal.png";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const projects = await getCollection("projects");
+  return projects.map((project) => ({
+    params: { id: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { data, id } = project;
+const { Content } = await render(project);
+
+const isFinance = id === "personal-finance";
+const pillClass =
+  data.accent === "sage"
+    ? "pill-sage"
+    : data.accent === "plum"
+      ? "pill-plum"
+      : "pill-accent";
+
+const financeScreens = [
+  {
+    title: "Today Hub",
+    caption:
+      "A 10-second daily financial check-in inspired by health trackers: Foundation score ring, momentum briefing, and anomaly alerts instead of noisy spreadsheets.",
+    darkSrc: financeMobileTodayDark,
+    lightSrc: financeMobileTodayLight,
+    alt: "Mobile Today Hub showing Foundation score 81, monthly momentum briefing, and Worth a Look alerts",
+  },
+  {
+    title: "Net Worth History",
+    caption:
+      "Daily balance history graph with multi-range horizons (1M to ALL), projected net worth tracking, and account-group filtering.",
+    darkSrc: financeMobileNetworthDark,
+    lightSrc: financeMobileNetworthLight,
+    alt: "Mobile Net Worth History chart showing 6-month growth curve and daily balance history",
+  },
+  {
+    title: "Advanced X-Ray & Leverage Exposure",
+    caption:
+      "Advanced Investor Mode segments holdings across account groups (Long-Term Retirement, Medium-Term Growth, Short-Term Stability) and computes leverage-adjusted Market Exposure.",
+    darkSrc: financeMobileXrayDark,
+    lightSrc: financeMobileXrayLight,
+    alt: "Mobile Advanced X-Ray view showing account group tabs, leverage-aware Market Exposure percentage, and global stock and bond weights",
+  },
+  {
+    title: "Asset Mix vs. Target & Rebalancing",
+    caption:
+      "Look-through breakdown across US Large Core, International Developed, Emerging Markets, Small Core, and Bonds, paired with a buy-only new-cash rebalancing calculator.",
+    darkSrc: financeMobileTargetDark,
+    lightSrc: financeMobileTargetLight,
+    alt: "Mobile Asset Mix vs Target bars, Where to Invest New Cash calculator, and per-holding include/exclude toggles",
+  },
+  {
+    title: "Spend & Monthly Pace",
+    caption:
+      "Cash-flow budgeting with savings rate, fixed vs. flex split, and a cumulative monthly spending curve compared against projected pace.",
+    darkSrc: financeMobileSpendDark,
+    lightSrc: financeMobileSpendLight,
+    alt: "Mobile Spend view showing net cash flow, 29% savings rate, fixed and flex split, and cumulative spending curve",
+  },
+  {
+    title: "Household Accounts",
+    caption:
+      "Multi-ownership account directory separating Joint, Primary, and Partner accounts with bank sync, manual accounts, and CSV import.",
+    darkSrc: financeMobileAccountsDark,
+    lightSrc: financeMobileAccountsLight,
+    alt: "Mobile Accounts view showing Joint banking accounts and Partner 401(k) investments alongside bank connect and CSV import controls",
+  },
+];
+---
+
+<BaseLayout title={data.title} description={data.summary}>
+  <article>
+    <a
+      href="/projects"
+      class="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-text"
+    >
+      <span aria-hidden="true">&larr;</span>
+      Back to projects
+    </a>
+
+    <!-- Case Study Header -->
+    <header class="mt-6 max-w-3xl">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class:list={["pill", pillClass]}>{data.category}</span>
+        <span class="num text-xs font-medium text-muted">{data.timeframe}</span>
+        <span class="text-xs text-muted">&middot; {data.role}</span>
+      </div>
+
+      <h1 class="font-display mt-4 text-3xl font-medium tracking-tight text-text sm:text-5xl">
+        {data.title}
+      </h1>
+      <p class="mt-3 text-base leading-relaxed text-text-secondary sm:text-lg">
+        {data.subtitle}
+      </p>
+
+      <p class="mt-4 font-mono text-xs text-muted">
+        {data.stack.join(" · ")}
+      </p>
+
+      {
+        (data.liveUrl || data.repoUrl) && (
+          <div class="mt-6 flex flex-wrap items-center gap-3">
+            {data.liveUrl && (
+              <a
+                href={data.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-primary"
+              >
+                {data.liveLabel ?? "Visit live site"} &nearr;
+              </a>
+            )}
+            {data.repoUrl && (
+              <a
+                href={data.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-secondary"
+              >
+                Source repository &nearr;
+              </a>
+            )}
+          </div>
+        )
+      }
+
+      {
+        data.demoCode && (
+          <div class="mt-4 inline-flex flex-wrap items-center gap-2.5 rounded-[12px] border border-border-strong bg-surface-elevated/70 px-3.5 py-2 text-xs text-text-secondary">
+            <span>
+              Access code:{" "}
+              <code class="rounded border border-border-strong bg-surface px-1.5 py-0.5 font-mono font-semibold text-text">
+                {data.demoCode}
+              </code>
+            </span>
+            {data.demoNote && <span class="text-muted">&middot; {data.demoNote}</span>}
+          </div>
+        )
+      }
+    </header>
+
+    <!-- Visual Product Gallery (Full max-w-5xl Width) -->
+    <section class="mt-10 space-y-6" aria-label="Product screenshots">
+      {
+        isFinance ? (
+          <div>
+            <div class="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {financeScreens.map((screen) => (
+                <figure class="flex flex-col items-center">
+                  <div class="phone-frame w-full max-w-[290px]">
+                    <div class="phone-screen">
+                      <Image
+                        src={screen.darkSrc}
+                        alt={`${screen.alt} (dark mode)`}
+                        widths={[360, 560, 780]}
+                        sizes="(max-width: 640px) 82vw, (max-width: 1024px) 44vw, 290px"
+                        class="theme-img-dark h-auto w-full"
+                      />
+                      <Image
+                        src={screen.lightSrc}
+                        alt={`${screen.alt} (light mode)`}
+                        widths={[360, 560, 780]}
+                        sizes="(max-width: 640px) 82vw, (max-width: 1024px) 44vw, 290px"
+                        class="theme-img-light h-auto w-full"
+                      />
+                    </div>
+                  </div>
+                  <figcaption class="mt-4 max-w-[290px] text-left">
+                    <div class="text-sm font-semibold text-text">{screen.title}</div>
+                    <p class="mt-1 text-xs leading-relaxed text-muted">{screen.caption}</p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div class="grid gap-6 lg:grid-cols-2">
+            <figure>
+              <div class="screenshot-frame">
+                <div class="screenshot-chrome" aria-hidden="true">
+                  <div class="flex items-center gap-1.5">
+                    <span class="screenshot-dot" />
+                    <span class="screenshot-dot" />
+                    <span class="screenshot-dot" />
+                  </div>
+                  <span class="font-mono text-[11px] text-muted">Public Concert Site</span>
+                  <span class="w-8" />
+                </div>
+                <Image
+                  src={kantoreiHome}
+                  alt="Kantorei public homepage featuring concert photography, editorial typography, and upcoming performance card"
+                  widths={[640, 1024, 1440]}
+                  sizes="(max-width: 1024px) 100vw, 490px"
+                  class="block h-auto w-full"
+                />
+              </div>
+              <figcaption class="mt-2.5 text-xs text-muted">
+                Public site: Editorial concert season showcase, ticket reservations, and media library fed directly from Google Sheets.
+              </figcaption>
+            </figure>
+
+            <figure>
+              <div class="screenshot-frame">
+                <div class="screenshot-chrome" aria-hidden="true">
+                  <div class="flex items-center gap-1.5">
+                    <span class="screenshot-dot" />
+                    <span class="screenshot-dot" />
+                    <span class="screenshot-dot" />
+                  </div>
+                  <span class="font-mono text-[11px] text-muted">Singer Portal · Repertoire</span>
+                  <span class="w-8" />
+                </div>
+                <Image
+                  src={kantoreiPortal}
+                  alt="Kantorei authenticated Singer Portal showing Concert Scores and Rehearsal Tracks arranged in concert order"
+                  widths={[640, 1024, 1440]}
+                  sizes="(max-width: 1024px) 100vw, 490px"
+                  class="block h-auto w-full"
+                />
+              </div>
+              <figcaption class="mt-2.5 text-xs text-muted">
+                Singer Portal: Authenticated music library with director&rsquo;s markings, PDF score previews, and voice-part rehearsal tracks.
+              </figcaption>
+            </figure>
+          </div>
+        )
+      }
+
+      {data.privacyNote && <p class="text-xs text-muted">{data.privacyNote}</p>}
+    </section>
+
+    <!-- Editorial Write-Up (Comfortable Reading Measure) -->
+    <div class="mt-12 max-w-3xl border-t border-border pt-10">
+      <div class="prose-editorial">
+        <Content />
+      </div>
+    </div>
+  </article>
+</BaseLayout>

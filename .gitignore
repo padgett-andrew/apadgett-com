@@ -1,0 +1,17 @@
+# Build outputs
+dist/
+.astro/
+.wrangler/
+
+# Dependencies
+node_modules/
+
+# Environment & local secrets
+.env
+.env.*
+.dev.vars
+!.env.example
+
+# OS & editor files
+.DS_Store
+*.log

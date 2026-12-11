@@ -1,0 +1,33 @@
+---
+import { getCollection } from "astro:content";
+import ProjectShowcase from "../../components/ProjectShowcase.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const projects = (await getCollection("projects")).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+---
+
+<BaseLayout
+  title="Projects"
+  description="Side projects, product case studies, and full-stack platforms built by Andrew Padgett."
+>
+  <section>
+    <div class="max-w-2xl pb-8">
+      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+        Side Projects
+      </p>
+      <h1 class="font-display mt-1.5 text-3xl font-medium tracking-tight text-text sm:text-5xl">
+        Built From Scratch
+      </h1>
+      <p class="mt-3 text-base text-text-secondary">
+        A closer look at the products I design and build outside of work, including product
+        trade-offs, real demo screenshots, and system architecture.
+      </p>
+    </div>
+
+    <div class="space-y-14 sm:space-y-16">
+      {projects.map((project) => <ProjectShowcase project={project} />)}
+    </div>
+  </section>
+</BaseLayout>
