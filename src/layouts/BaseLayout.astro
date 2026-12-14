@@ -19,6 +19,28 @@ const {
 const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} — ${profile.headline}`;
 const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 const canonicalUrl = new URL(canonicalPath ?? currentPath, Astro.site ?? "https://apadgett.com").toString();
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://apadgett.com/#website",
+      url: "https://apadgett.com",
+      name: profile.name,
+      description: `${profile.name} — ${profile.headline}. Selected product case studies, writing, and CV.`,
+      inLanguage: "en-US",
+    },
+    {
+      "@type": "Person",
+      "@id": "https://apadgett.com/#person",
+      name: profile.name,
+      url: "https://apadgett.com",
+      jobTitle: profile.headline,
+      sameAs: [profile.links.linkedin, profile.links.github],
+    },
+  ],
+};
 ---
 
 <!doctype html>
@@ -39,6 +61,7 @@ const canonicalUrl = new URL(canonicalPath ?? currentPath, Astro.site ?? "https:
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <title>{pageTitle}</title>
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
     <script is:inline src="/theme-init.js"></script>
     <script is:inline src="/theme-toggle.js" defer></script>
   </head>

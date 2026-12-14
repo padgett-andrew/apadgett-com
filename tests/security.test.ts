@@ -42,13 +42,20 @@ describe("Cloudflare security headers", () => {
 describe("Static build CSP & privacy invariants", () => {
   const htmlFiles = collectFiles(distDir, ".html");
 
-  it("produces expected static HTML pages", () => {
+  it("produces expected static HTML pages and sitemap.xml", () => {
     expect(htmlFiles.length).toBeGreaterThanOrEqual(5);
     expect(fs.existsSync(path.join(distDir, "_headers"))).toBe(true);
+    const sitemapPath = path.join(distDir, "sitemap.xml");
+    expect(fs.existsSync(sitemapPath)).toBe(true);
+    const sitemap = fs.readFileSync(sitemapPath, "utf8");
+    expect(sitemap).toContain("https://apadgett.com/");
+    expect(sitemap).toContain("https://apadgett.com/cv");
+    expect(sitemap).not.toContain("welcome-draft");
   });
 
-  it("emits zero inline <script> blocks or inline style attributes", () => {
-    const inlineScriptRe = /<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi;
+  it("emits zero executable inline <script> blocks or inline style attributes", () => {
+    const inlineScriptRe =
+      /<script\b(?![^>]*\bsrc=)(?![^>]*\btype=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/gi;
     const inlineStyleAttrRe = /\sstyle\s*=/gi;
     const inlineStyleTagRe = /<style\b[^>]*>/gi;
 
