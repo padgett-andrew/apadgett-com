@@ -429,6 +429,18 @@ html.light {
     color: var(--color-plum);
   }
 
+  .pill-amber {
+    background: var(--color-amber-soft);
+    border-color: transparent;
+    color: var(--color-amber);
+  }
+
+  .pill-teal {
+    background: var(--color-teal-soft);
+    border-color: transparent;
+    color: var(--color-teal);
+  }
+
   .btn-primary {
     display: inline-flex;
     align-items: center;

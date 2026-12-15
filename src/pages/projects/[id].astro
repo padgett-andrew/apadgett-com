@@ -15,6 +15,14 @@ import financeMobileXrayDark from "../../assets/projects/finance-mobile-xray-dar
 import financeMobileXrayLight from "../../assets/projects/finance-mobile-xray-light.png";
 import kantoreiHome from "../../assets/projects/kantorei-home.png";
 import kantoreiPortal from "../../assets/projects/kantorei-portal.png";
+import macrosLogDark from "../../assets/projects/macros-log-dark.png";
+import macrosLogLight from "../../assets/projects/macros-log-light.png";
+import macrosTrainingDark from "../../assets/projects/macros-training-dark.png";
+import macrosTrainingLight from "../../assets/projects/macros-training-light.png";
+import weatherModelsDark from "../../assets/projects/weather-models-dark.png";
+import weatherModelsLight from "../../assets/projects/weather-models-light.png";
+import weatherOverviewDark from "../../assets/projects/weather-overview-dark.png";
+import weatherOverviewLight from "../../assets/projects/weather-overview-light.png";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 export async function getStaticPaths() {
@@ -35,7 +43,77 @@ const pillClass =
     ? "pill-sage"
     : data.accent === "plum"
       ? "pill-plum"
-      : "pill-accent";
+      : data.accent === "amber"
+        ? "pill-amber"
+        : data.accent === "teal"
+          ? "pill-teal"
+          : "pill-accent";
+
+interface DesktopScreen {
+  chromeLabel: string;
+  caption: string;
+  alt: string;
+  src?: ImageMetadata;
+  darkSrc?: ImageMetadata;
+  lightSrc?: ImageMetadata;
+}
+
+const desktopGalleries: Record<string, DesktopScreen[]> = {
+  kantorei: [
+    {
+      chromeLabel: "Public Concert Site",
+      src: kantoreiHome,
+      alt: "Kantorei public homepage featuring concert photography, editorial typography, and upcoming performance card",
+      caption:
+        "Public site: Editorial concert season showcase, ticket reservations, and media library fed directly from Google Sheets.",
+    },
+    {
+      chromeLabel: "Singer Portal · Repertoire",
+      src: kantoreiPortal,
+      alt: "Kantorei authenticated Singer Portal showing Concert Scores and Rehearsal Tracks arranged in concert order",
+      caption:
+        "Singer Portal: Authenticated music library with director's markings, PDF score previews, and voice-part rehearsal tracks.",
+    },
+  ],
+  macros: [
+    {
+      chromeLabel: "Training & Body Trends",
+      darkSrc: macrosTrainingDark,
+      lightSrc: macrosTrainingLight,
+      alt: "Macros Training & Body Trends view showing smoothed EWMA body weight trend, resting heart rate baseline, and 7-day training stimulus",
+      caption:
+        "Training & Body Trends: EWMA-smoothed weight curve filters out daily water swings alongside resting heart rate and Strava-synced activity load.",
+    },
+    {
+      chromeLabel: "Nutrition Timeline",
+      darkSrc: macrosLogDark,
+      lightSrc: macrosLogLight,
+      alt: "Macros Nutrition Timeline showing 14-day energy band, protein floor cadence, logged meals, and satiety tags",
+      caption:
+        "Nutrition Timeline: Tracks daily meals against a protein floor and ±10% flexible energy band with satiety tagging and quick meal logging.",
+    },
+  ],
+  weather: [
+    {
+      chromeLabel: "Today · PoP Deconstruction",
+      darkSrc: weatherOverviewDark,
+      lightSrc: weatherOverviewLight,
+      alt: "Minneapolis Weather Today view showing live NWS observations, 122-member ensemble agreement, and Why This Forecast breakdown",
+      caption:
+        "Today & PoP Deconstruction: Breaks precipitation probability into 122-member GEFS/ECMWF/ICON agreement, conditional wet intensity, dew point comfort, and pressure trends.",
+    },
+    {
+      chromeLabel: "Models · 72h Ensemble & 5-Model Lab",
+      darkSrc: weatherModelsDark,
+      lightSrc: weatherModelsLight,
+      alt: "Minneapolis Weather Models view showing 72-hour P10/P50/P90 ensemble spread fan chart and 5-model guidance comparison table",
+      caption:
+        "Models Lab: 72-hour P10/P50/P90 ensemble spread fan chart paired with side-by-side guidance across NOAA NBM, HRRR, GFS, ECMWF IFS, and ICON.",
+    },
+  ],
+};
+
+const desktopScreens = desktopGalleries[id] ?? [];
 
 const financeScreens = [
   {
@@ -194,57 +272,54 @@ const financeScreens = [
               ))}
             </div>
           </div>
-        ) : (
+        ) : desktopScreens.length > 0 ? (
           <div class="grid gap-6 lg:grid-cols-2">
-            <figure>
-              <div class="screenshot-frame">
-                <div class="screenshot-chrome" aria-hidden="true">
-                  <div class="flex items-center gap-1.5">
-                    <span class="screenshot-dot" />
-                    <span class="screenshot-dot" />
-                    <span class="screenshot-dot" />
+            {desktopScreens.map((screen) => (
+              <figure>
+                <div class="screenshot-frame">
+                  <div class="screenshot-chrome" aria-hidden="true">
+                    <div class="flex items-center gap-1.5">
+                      <span class="screenshot-dot" />
+                      <span class="screenshot-dot" />
+                      <span class="screenshot-dot" />
+                    </div>
+                    <span class="font-mono text-[11px] text-muted">{screen.chromeLabel}</span>
+                    <span class="w-8" />
                   </div>
-                  <span class="font-mono text-[11px] text-muted">Public Concert Site</span>
-                  <span class="w-8" />
+                  {screen.darkSrc && screen.lightSrc ? (
+                    <>
+                      <Image
+                        src={screen.darkSrc}
+                        alt={`${screen.alt} (dark mode)`}
+                        widths={[640, 1024, 1440]}
+                        sizes="(max-width: 1024px) 100vw, 490px"
+                        class="theme-img-dark h-auto w-full"
+                      />
+                      <Image
+                        src={screen.lightSrc}
+                        alt={`${screen.alt} (light mode)`}
+                        widths={[640, 1024, 1440]}
+                        sizes="(max-width: 1024px) 100vw, 490px"
+                        class="theme-img-light h-auto w-full"
+                      />
+                    </>
+                  ) : (
+                    screen.src && (
+                      <Image
+                        src={screen.src}
+                        alt={screen.alt}
+                        widths={[640, 1024, 1440]}
+                        sizes="(max-width: 1024px) 100vw, 490px"
+                        class="block h-auto w-full"
+                      />
+                    )
+                  )}
                 </div>
-                <Image
-                  src={kantoreiHome}
-                  alt="Kantorei public homepage featuring concert photography, editorial typography, and upcoming performance card"
-                  widths={[640, 1024, 1440]}
-                  sizes="(max-width: 1024px) 100vw, 490px"
-                  class="block h-auto w-full"
-                />
-              </div>
-              <figcaption class="mt-2.5 text-xs text-muted">
-                Public site: Editorial concert season showcase, ticket reservations, and media library fed directly from Google Sheets.
-              </figcaption>
-            </figure>
-
-            <figure>
-              <div class="screenshot-frame">
-                <div class="screenshot-chrome" aria-hidden="true">
-                  <div class="flex items-center gap-1.5">
-                    <span class="screenshot-dot" />
-                    <span class="screenshot-dot" />
-                    <span class="screenshot-dot" />
-                  </div>
-                  <span class="font-mono text-[11px] text-muted">Singer Portal · Repertoire</span>
-                  <span class="w-8" />
-                </div>
-                <Image
-                  src={kantoreiPortal}
-                  alt="Kantorei authenticated Singer Portal showing Concert Scores and Rehearsal Tracks arranged in concert order"
-                  widths={[640, 1024, 1440]}
-                  sizes="(max-width: 1024px) 100vw, 490px"
-                  class="block h-auto w-full"
-                />
-              </div>
-              <figcaption class="mt-2.5 text-xs text-muted">
-                Singer Portal: Authenticated music library with director&rsquo;s markings, PDF score previews, and voice-part rehearsal tracks.
-              </figcaption>
-            </figure>
+                <figcaption class="mt-2.5 text-xs text-muted">{screen.caption}</figcaption>
+              </figure>
+            ))}
           </div>
-        )
+        ) : null
       }
 
       {data.privacyNote && <p class="text-xs text-muted">{data.privacyNote}</p>}

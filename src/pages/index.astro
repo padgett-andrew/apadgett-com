@@ -1,12 +1,15 @@
 ---
 import { getCollection } from "astro:content";
+import ProjectCompactCard from "../components/ProjectCompactCard.astro";
 import ProjectShowcase from "../components/ProjectShowcase.astro";
 import { profile } from "../data/profile";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
-const projects = (await getCollection("projects", ({ data }) => data.featured)).sort(
+const allProjects = (await getCollection("projects")).sort(
   (a, b) => a.data.order - b.data.order,
 );
+const featuredProjects = allProjects.filter((p) => p.data.featured);
+const additionalProjects = allProjects.filter((p) => !p.data.featured);
 
 const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
   .sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime())
@@ -89,8 +92,37 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
     </div>
 
     <div class="space-y-14 sm:space-y-16">
-      {projects.map((project) => <ProjectShowcase project={project} />)}
+      {featuredProjects.map((project) => <ProjectShowcase project={project} />)}
     </div>
+
+    {
+      additionalProjects.length > 0 && (
+        <div class="mt-16 border-t border-border pt-10" aria-labelledby="more-projects-heading">
+          <div class="flex flex-wrap items-end justify-between gap-4 pb-6">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                Also Built
+              </p>
+              <h3
+                id="more-projects-heading"
+                class="font-display mt-1 text-xl font-medium tracking-tight text-text sm:text-2xl"
+              >
+                Smaller Personal Apps
+              </h3>
+            </div>
+            <p class="max-w-md text-sm text-muted">
+              Focused everyday utilities built alongside my larger portfolio projects.
+            </p>
+          </div>
+
+          <div class="grid gap-6 md:grid-cols-2">
+            {additionalProjects.map((project) => (
+              <ProjectCompactCard project={project} />
+            ))}
+          </div>
+        </div>
+      )
+    }
   </section>
 
   <!-- Concise Career Strip (Borderless Editorial) -->

@@ -1,0 +1,143 @@
+---
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import macrosTrainingDark from "../assets/projects/macros-training-dark.png";
+import macrosTrainingLight from "../assets/projects/macros-training-light.png";
+import weatherOverviewDark from "../assets/projects/weather-overview-dark.png";
+import weatherOverviewLight from "../assets/projects/weather-overview-light.png";
+
+interface Props {
+  project: CollectionEntry<"projects">;
+}
+
+const { project } = Astro.props;
+const { data, id } = project;
+
+const pillClass =
+  data.accent === "sage"
+    ? "pill-sage"
+    : data.accent === "plum"
+      ? "pill-plum"
+      : data.accent === "amber"
+        ? "pill-amber"
+        : data.accent === "teal"
+          ? "pill-teal"
+          : "pill-accent";
+
+const previews: Record<
+  string,
+  {
+    darkSrc: ImageMetadata;
+    lightSrc: ImageMetadata;
+    alt: string;
+    chromeLabel: string;
+  }
+> = {
+  macros: {
+    darkSrc: macrosTrainingDark,
+    lightSrc: macrosTrainingLight,
+    alt: "Macros Training & Body Trends view showing EWMA-smoothed weight curve, resting heart rate, and 7-day training stimulus",
+    chromeLabel: "macros.apadgett.com",
+  },
+  weather: {
+    darkSrc: weatherOverviewDark,
+    lightSrc: weatherOverviewLight,
+    alt: "Minneapolis Weather dashboard showing live conditions, 122-member ensemble agreement, and Why This Forecast breakdown",
+    chromeLabel: "weather.apadgett.com",
+  },
+};
+
+const preview = previews[id];
+---
+
+<article class="surface-card surface-card-interactive flex flex-col overflow-hidden">
+  {
+    preview && (
+      <a
+        href={`/projects/${id}`}
+        class="block border-b border-border bg-surface-elevated/40"
+        aria-label={`View ${data.title} case study and screenshots`}
+      >
+        <div class="screenshot-chrome" aria-hidden="true">
+          <div class="flex items-center gap-1.5">
+            <span class="screenshot-dot" />
+            <span class="screenshot-dot" />
+            <span class="screenshot-dot" />
+          </div>
+          <span class="font-mono text-[11px] text-muted">{preview.chromeLabel}</span>
+          <span class="w-8" />
+        </div>
+        <div class="aspect-[16/10] w-full overflow-hidden bg-bg">
+          <Image
+            src={preview.darkSrc}
+            alt={`${preview.alt} (dark mode)`}
+            widths={[480, 760, 1080]}
+            sizes="(max-width: 768px) 100vw, 480px"
+            class="theme-img-dark h-full w-full object-cover object-top"
+          />
+          <Image
+            src={preview.lightSrc}
+            alt={`${preview.alt} (light mode)`}
+            widths={[480, 760, 1080]}
+            sizes="(max-width: 768px) 100vw, 480px"
+            class="theme-img-light h-full w-full object-cover object-top"
+          />
+        </div>
+      </a>
+    )
+  }
+
+  <div class="flex flex-1 flex-col p-5 sm:p-6">
+    <div class="flex items-center justify-between gap-3">
+      <span class:list={["pill", pillClass]}>{data.category}</span>
+      <span class="num text-xs font-medium text-muted">{data.timeframe}</span>
+    </div>
+
+    <h3 class="font-display mt-3.5 text-xl font-medium tracking-tight text-text">
+      <a href={`/projects/${id}`} class="transition-colors hover:text-accent-bright">
+        {data.title}
+      </a>
+    </h3>
+
+    <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+      {data.summary}
+    </p>
+
+    <p class="mt-4 font-mono text-[11px] leading-relaxed text-muted">
+      {data.stack.join(" · ")}
+    </p>
+
+    <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-sm font-medium">
+      {
+        data.liveUrl && (
+          <a
+            href={data.liveUrl}
+            target="_blank"
+            rel="noopener"
+            class="text-accent-bright transition-opacity hover:opacity-80"
+          >
+            {data.liveLabel ?? "Visit live site"} &nearr;
+          </a>
+        )
+      }
+      <a
+        href={`/projects/${id}`}
+        class="text-text-secondary transition-colors hover:text-text"
+      >
+        Case study <span aria-hidden="true">&rarr;</span>
+      </a>
+      {
+        data.repoUrl && (
+          <a
+            href={data.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-muted transition-colors hover:text-text"
+          >
+            GitHub &nearr;
+          </a>
+        )
+      }
+    </div>
+  </div>
+</article>
