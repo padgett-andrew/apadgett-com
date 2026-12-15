@@ -399,14 +399,19 @@ function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement 
 }
 
 function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProfile): void {
-  const W = 680;
-  const H = 265;
-  const padL = 52;
-  const padR = 24;
-  const padT = 22;
-  const padB = 38;
+  // Match viewBox width 1:1 to rendered container width so text stays true 12px CSS pixels on mobile
+  const measuredW = Math.round(svg.getBoundingClientRect().width);
+  const W = measuredW >= 240 ? Math.min(680, measuredW) : 340;
+  const isCompact = W < 440;
+  const H = isCompact ? 245 : 275;
+  const padL = isCompact ? 46 : 52;
+  const padR = isCompact ? 14 : 22;
+  const padT = 24;
+  const padB = 34;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
+
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
   const dists: number[] = [];
   for (let d = 44; d <= 66; d++) dists.push(d);
@@ -448,20 +453,21 @@ function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProf
       }),
     );
     const lbl = svgEl("text", {
-      x: padL - 8,
-      y: (y + 3.5).toFixed(1),
+      x: padL - 7,
+      y: (y + 4).toFixed(1),
       "text-anchor": "end",
       class: "lab-axis-label",
     });
-    lbl.textContent = `${val >= 0 ? "+" : "−"}${Math.abs(val).toFixed(1)}%`;
+    lbl.textContent = `${val >= 0 ? "+" : "−"}${Math.abs(val).toFixed(0)}%`;
     svg.appendChild(lbl);
   }
 
-  for (const d of [45, 50, 55, 59, 65]) {
+  const xTickDists = isCompact ? [45, 52, 59, 65] : [45, 50, 55, 59, 65];
+  for (const d of xTickDists) {
     const x = xScale(d);
     const lbl = svgEl("text", {
       x: x.toFixed(1),
-      y: H - 10,
+      y: H - 8,
       "text-anchor": "middle",
       class: d === state.kickDistance ? "lab-axis-label lab-axis-highlight" : "lab-axis-label",
     });
@@ -469,7 +475,7 @@ function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProf
     svg.appendChild(lbl);
   }
 
-  // Zero line (Kick vs Punt breakeven) + plain-English zone labels
+  // Zero line (Kick vs Punt breakeven) + clear zone labels
   const y0 = yScale(0);
   svg.appendChild(
     svgEl("line", {
@@ -482,16 +488,16 @@ function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProf
   );
 
   const posLbl = svgEl("text", {
-    x: W - padR - 4,
-    y: (padT + 11).toFixed(1),
+    x: W - padR - 2,
+    y: (padT + 12).toFixed(1),
     "text-anchor": "end",
     class: "lab-zone-pos",
   });
-  posLbl.textContent = "↑ Kicking helps win chance";
+  posLbl.textContent = isCompact ? "↑ Kicking helps" : "↑ Kicking helps win chance";
   svg.appendChild(posLbl);
 
   const negLbl = svgEl("text", {
-    x: (padL + 8).toFixed(1),
+    x: (padL + 6).toFixed(1),
     y: (H - padB - 8).toFixed(1),
     "text-anchor": "start",
     class: "lab-zone-neg",
@@ -523,7 +529,7 @@ function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProf
     .join(" ");
   svg.appendChild(svgEl("path", { d: curPath, class: "lab-active-curve" }));
 
-  // Active kick marker + inline callout label
+  // Active kick marker + crisp inline callout
   const clampedD = Math.max(44, Math.min(66, state.kickDistance));
   const curEval = evaluateState(state, kicker);
   const mx = xScale(clampedD);
@@ -542,15 +548,15 @@ function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProf
     svgEl("circle", {
       cx: mx.toFixed(1),
       cy: my.toFixed(1),
-      r: 6,
+      r: 6.5,
       class: curEval.ewpaMean >= 0 ? "lab-marker-pos" : "lab-marker-neg",
     }),
   );
 
-  const placeLeft = clampedD >= 55;
+  const placeLeft = clampedD >= 54;
   const callout = svgEl("text", {
     x: (placeLeft ? mx - 10 : mx + 10).toFixed(1),
-    y: Math.max(padT + 22, Math.min(H - padB - 22, my - 10)).toFixed(1),
+    y: Math.max(padT + 26, Math.min(H - padB - 24, my - 11)).toFixed(1),
     "text-anchor": placeLeft ? "end" : "start",
     class: "lab-axis-label lab-axis-highlight",
   });
@@ -938,6 +944,19 @@ function initLab(): void {
 
   syncControls();
   render();
+
+  // Keep SVG chart 1:1 crisp across viewport/orientation changes
+  if (typeof ResizeObserver !== "undefined") {
+    let lastW = Math.round(els.svg.getBoundingClientRect().width);
+    const ro = new ResizeObserver(() => {
+      const nextW = Math.round(els.svg.getBoundingClientRect().width);
+      if (Math.abs(nextW - lastW) >= 8) {
+        lastW = nextW;
+        renderEwpaChart(els.svg, state, currentKicker());
+      }
+    });
+    ro.observe(els.svg);
+  }
 }
 
 initLab();

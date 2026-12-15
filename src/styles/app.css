@@ -388,12 +388,16 @@
   .lab-axis-label {
     fill: var(--color-chart-axis);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .lab-axis-highlight {
     fill: var(--color-text);
     font-weight: 600;
+    paint-order: stroke;
+    stroke: var(--color-surface-calm);
+    stroke-width: 4px;
+    stroke-linejoin: round;
   }
 
   .lab-ci-band {
@@ -470,7 +474,7 @@
   .lab-zone-pos {
     fill: var(--color-sage);
     font-family: var(--font-sans);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     opacity: 0.92;
   }
@@ -478,7 +482,7 @@
   .lab-zone-neg {
     fill: var(--color-amber);
     font-family: var(--font-sans);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     opacity: 0.92;
   }
