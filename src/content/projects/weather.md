@@ -9,11 +9,11 @@ accent: "teal"
 featured: false
 order: 4
 stack:
-  - "Next.js 15"
-  - "React 19"
-  - "Tailwind CSS"
+  - "SolidJS 2.0"
+  - "Vite 8 + Hono"
+  - "Tailwind CSS v4"
   - "Cloudflare Workers"
-  - "Recharts + Leaflet"
+  - "Custom SVG Charts + Leaflet"
   - "NWS & Open-Meteo APIs"
 highlights:
   - "Deconstructs Probability of Precipitation into 122-member GEFS, ECMWF, and ICON agreement plus conditional P50/P90 intensity."
@@ -44,5 +44,5 @@ The Models view renders a **72-hour ensemble spread fan chart** (`P10` / `P50` /
 - **Twin Cities METAR Strip:** Live observations across `KMSP` and metro reliever airports (`KMIC`, `KSTP`, `KFCM`) highlighting metro temperature spread and peak gusts.
 - **NWS Area Forecast Discussion Reader:** Parses raw NWS forecaster discussions into structured `.KEY MESSAGES`, `.SHORT TERM`, `.LONG TERM`, and `.AVIATION` tabs.
 
-### 4. Zero-Key Resilient Caching at the Edge
-Built on **Next.js 15** and deployed to **Cloudflare Workers** via OpenNext, the app aggregates public NWS, Open-Meteo, IEM, SPC, and ACIS feeds with zero required API keys and a bounded in-memory TTL + stale-while-revalidate cache to protect upstream free-tier rate limits.
+### 4. Lightweight Edge Runtime & Resilient Caching
+Built on **SolidJS 2.0**, **Vite 8**, **Hono**, and the shared **`@apadgett/design`** system—deployed natively to **Cloudflare Workers** (~53 KB gzipped Worker bundle) as well as a single self-hosted Docker container—the app aggregates public NWS, Open-Meteo, IEM, SPC, and ACIS feeds with zero required API keys and a bounded in-memory TTL + stale-while-revalidate cache to protect upstream free-tier rate limits.

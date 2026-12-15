@@ -2,7 +2,7 @@
 
 Personal CV, engineering portfolio, and future writing platform for `apadgett.com`.
 
-Built with **Astro 5 (100% static output) + Tailwind CSS v4**, matching the Warm Midnight Sanctuary (dark) / Warm Alabaster & Stone Linen (light) design system shared with `personal-finance` and `padgett-home`, using **Mineral Blue** (`#7bbbe3` / `#276084`) as its primary accent.
+Built with **Astro 5 (100% static output) + Tailwind CSS v4** and powered by the shared [`@apadgett/design`](https://github.com/padgett-andrew/padgett-design) system (Warm Midnight Sanctuary dark / Warm Alabaster & Stone Linen light, shared across `apadgett-com`, `padgett-home`, `personal-finance`, `macros`, and `weather`), using **Mineral Blue** (`data-accent="blue"`, `#7bbbe3` / `#276084`) as its signature accent.
 
 ## Local Development
 
@@ -22,6 +22,7 @@ npm run cf:dry-run   # Build + Wrangler dry-run check
   - When you set up an `@apadgett.com` inbox (e.g. via Cloudflare Email Routing), set `profile.links.email` to that alias.
 - **Projects:** Add or edit Markdown files in `src/content/projects/`.
 - **Blog / Writing:** Add Markdown files in `src/content/writing/` and set `draft: false` when ready to publish. The **Writing** nav link and homepage section appear automatically once at least one post has `draft: false`.
+- **Shared Design System (`@apadgett/design`):** Tokens, self-hosted fonts (`Fraunces Variable` + `Plus Jakarta Sans Variable`), base resets, and core primitives come from `@apadgett/design` (`src/styles/app.css` keeps only portfolio-specific showcase/prose styles). When bumping `@apadgett/design` in `package.json`, run `npm install` and copy `node_modules/@apadgett/design/src/theme-init.js` to `public/theme-init.js` if the theme initializer changed.
 
 ## Security & Privacy Architecture
 
