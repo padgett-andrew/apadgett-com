@@ -400,11 +400,11 @@ function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement 
 
 function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProfile): void {
   const W = 680;
-  const H = 260;
-  const padL = 50;
-  const padR = 20;
-  const padT = 20;
-  const padB = 36;
+  const H = 265;
+  const padL = 52;
+  const padR = 24;
+  const padT = 22;
+  const padB = 38;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
@@ -433,8 +433,8 @@ function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProf
 
   while (svg.firstChild) svg.removeChild(svg.firstChild);
 
-  // Grid lines
-  const yTicks = 5;
+  // Subtle grid lines
+  const yTicks = 4;
   for (let i = 0; i <= yTicks; i++) {
     const val = minY + ((maxY - minY) * i) / yTicks;
     const y = yScale(val);
@@ -463,13 +463,13 @@ function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProf
       x: x.toFixed(1),
       y: H - 10,
       "text-anchor": "middle",
-      class: d === 59 ? "lab-axis-label lab-axis-highlight" : "lab-axis-label",
+      class: d === state.kickDistance ? "lab-axis-label lab-axis-highlight" : "lab-axis-label",
     });
     lbl.textContent = `${d} yd`;
     svg.appendChild(lbl);
   }
 
-  // Zero line (Kick vs Punt breakeven)
+  // Zero line (Kick vs Punt breakeven) + plain-English zone labels
   const y0 = yScale(0);
   svg.appendChild(
     svgEl("line", {
@@ -480,6 +480,24 @@ function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProf
       class: "lab-zero-line",
     }),
   );
+
+  const posLbl = svgEl("text", {
+    x: W - padR - 4,
+    y: (padT + 11).toFixed(1),
+    "text-anchor": "end",
+    class: "lab-zone-pos",
+  });
+  posLbl.textContent = "↑ Kicking helps win chance";
+  svg.appendChild(posLbl);
+
+  const negLbl = svgEl("text", {
+    x: (padL + 8).toFixed(1),
+    y: (H - padB - 8).toFixed(1),
+    "text-anchor": "start",
+    class: "lab-zone-neg",
+  });
+  negLbl.textContent = "↓ Punting is better";
+  svg.appendChild(negLbl);
 
   // 90% Posterior Credible Band polygon
   const upper = curPts.map((p, i) => `${xScale(dists[i]).toFixed(1)},${yScale(p.ewpaP95).toFixed(1)}`);
@@ -505,7 +523,7 @@ function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProf
     .join(" ");
   svg.appendChild(svgEl("path", { d: curPath, class: "lab-active-curve" }));
 
-  // Active kick marker
+  // Active kick marker + inline callout label
   const clampedD = Math.max(44, Math.min(66, state.kickDistance));
   const curEval = evaluateState(state, kicker);
   const mx = xScale(clampedD);
@@ -524,10 +542,20 @@ function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProf
     svgEl("circle", {
       cx: mx.toFixed(1),
       cy: my.toFixed(1),
-      r: 5.5,
+      r: 6,
       class: curEval.ewpaMean >= 0 ? "lab-marker-pos" : "lab-marker-neg",
     }),
   );
+
+  const placeLeft = clampedD >= 55;
+  const callout = svgEl("text", {
+    x: (placeLeft ? mx - 10 : mx + 10).toFixed(1),
+    y: Math.max(padT + 22, Math.min(H - padB - 22, my - 10)).toFixed(1),
+    "text-anchor": placeLeft ? "end" : "start",
+    class: "lab-axis-label lab-axis-highlight",
+  });
+  callout.textContent = `${state.kickDistance} yd · ${fmtSigned(curEval.ewpaMean, 1, "%")}`;
+  svg.appendChild(callout);
 }
 
 function initLab(): void {
@@ -583,7 +611,18 @@ function initLab(): void {
     outPuntWp: document.getElementById("out-punt-wp") as HTMLElement,
     outKickWp: document.getElementById("out-kick-wp") as HTMLElement,
     outGoWp: document.getElementById("out-go-wp") as HTMLElement,
+    outNarrative: document.getElementById("out-narrative") as HTMLElement,
+    cardPunt: document.getElementById("card-punt") as HTMLElement,
+    cardKick: document.getElementById("card-kick") as HTMLElement,
+    cardGo: document.getElementById("card-go") as HTMLElement,
   };
+
+  const presetBtns = root.querySelectorAll<HTMLButtonElement>("[data-preset]");
+  function setActivePreset(activeKey: string | null): void {
+    presetBtns.forEach((b) => {
+      b.classList.toggle("lab-chip-active", activeKey !== null && b.dataset.preset === activeKey);
+    });
+  }
 
   function currentKicker(): KickerProfile {
     return kickers.find((k) => k.id === state.kickerId) ?? kickers[0];
@@ -614,41 +653,98 @@ function initLab(): void {
     els.tempVal.textContent = state.isOutdoor ? `${state.tempF}°F` : "70°F (Dome)";
     els.windVal.textContent = state.isOutdoor ? `${state.windMph} mph` : "0 mph";
     els.scoreVal.textContent =
-      state.scoreDiff > 0 ? `+${state.scoreDiff} (Leading)` : state.scoreDiff < 0 ? `${state.scoreDiff} (Trailing)` : "Tied";
+      state.scoreDiff > 0 ? `+${state.scoreDiff} pts` : state.scoreDiff < 0 ? `${state.scoreDiff} pts` : "Tied";
     els.clockVal.textContent = formatClock(state.gsr);
     els.spreadVal.textContent =
       state.spread > 0 ? `Favored by ${state.spread.toFixed(1)}` : state.spread < 0 ? `Dog by ${Math.abs(state.spread).toFixed(1)}` : "Pick'em";
 
-    els.outEwpa.textContent = fmtSigned(res.ewpaMean, 2, "%");
+    els.outEwpa.textContent = fmtSigned(res.ewpaMean, 1, "%");
     els.outEwpa.classList.toggle("text-sage", res.ewpaMean >= 0);
     els.outEwpa.classList.toggle("text-amber", res.ewpaMean < 0);
 
-    els.outEwpaCi.textContent = `90% CI: ${fmtSigned(res.ewpaP05, 2, "%")} to ${fmtSigned(res.ewpaP95, 2, "%")}`;
+    els.outEwpaCi.textContent = `Likely range: ${fmtSigned(res.ewpaP05, 1, "%")} to ${fmtSigned(res.ewpaP95, 1, "%")}`;
     els.outRec.textContent = res.recommended;
     els.outPmake.textContent = `${(res.post.mean * 100).toFixed(1)}%`;
-    els.outPmakeCi.textContent = `90% CI: ${(res.post.p05 * 100).toFixed(1)}%–${(res.post.p95 * 100).toFixed(1)}%`;
+    els.outPmakeCi.textContent = `Likely range: ${(res.post.p05 * 100).toFixed(0)}%–${(res.post.p95 * 100).toFixed(0)}%`;
 
     els.outBreakeven.textContent = `${(res.breakevenActive * 100).toFixed(1)}%`;
     els.outToCost.textContent = state.burnedTimeout
-      ? `Includes −${res.timeoutCostPct.toFixed(2)}% WP timeout cost (${res.closeFinishPct.toFixed(0)}% close-finish prob)`
-      : `Keeping TO saves +${res.timeoutCostPct.toFixed(2)}% WP (${res.closeFinishPct.toFixed(0)}% close-finish prob)`;
+      ? `Costs −${res.timeoutCostPct.toFixed(2)}% win chance (${res.closeFinishPct.toFixed(0)}% chance game is still close late).`
+      : `Keeping your timeout preserves +${res.timeoutCostPct.toFixed(2)}% win chance (${res.closeFinishPct.toFixed(0)}% close-finish chance).`;
 
-    const penSign = res.weatherPenalty >= 0 ? "+" : "−";
-    els.outDomeEq.textContent = `${res.domeEquiv.toFixed(1)} yds (${penSign}${Math.abs(res.weatherPenalty).toFixed(1)} yd)`;
+    const penDiff = Math.abs(res.weatherPenalty);
+    els.outDomeEq.textContent =
+      penDiff < 0.3
+        ? "Matches indoor dome distance"
+        : `Feels like ${res.domeEquiv.toFixed(1)} yds indoors`;
+
     const rhoPct = ((res.post.rho - STANDARD_DOME_AIR_DENSITY) / STANDARD_DOME_AIR_DENSITY) * 100;
-    els.outAirDensity.textContent = `${res.post.rho.toFixed(3)} kg/m³ (${rhoPct >= 0 ? "+" : ""}${rhoPct.toFixed(1)}% vs dome) · ${res.post.crosswind.toFixed(1)} mph crosswind`;
+    const rhoWord = Math.abs(rhoPct) < 1 ? "same density as" : rhoPct > 0 ? `+${rhoPct.toFixed(1)}% denser than` : `${Math.abs(rhoPct).toFixed(1)}% thinner than`;
+    els.outAirDensity.textContent = state.isOutdoor
+      ? `Air is ${rhoWord} a 70°F dome (${res.post.rho.toFixed(3)} kg/m³) · ${res.post.crosswind.toFixed(1)} mph crosswind`
+      : `Controlled indoor dome air (70°F, 0 mph wind, ${res.post.rho.toFixed(3)} kg/m³)`;
 
     const activePunt = state.burnedTimeout ? res.puntDelay.ewp : res.puntNow.ewp;
-    els.outPuntWp.textContent = `${(activePunt * 100).toFixed(2)}%`;
-    els.outKickWp.textContent = `${(res.ewpKickMean * 100).toFixed(2)}%`;
-    els.outGoWp.textContent = `${(res.ewpGo * 100).toFixed(2)}%`;
+    els.outPuntWp.textContent = `${(activePunt * 100).toFixed(1)}% win`;
+    els.outKickWp.textContent = `${(res.ewpKickMean * 100).toFixed(1)}% win`;
+    els.outGoWp.textContent = `${(res.ewpGo * 100).toFixed(1)}% win`;
+
+    // Highlight winning option card
+    const puntWins = res.recommended === "Punt" || res.recommended === "Delay + Punt";
+    els.cardPunt.classList.toggle("lab-option-winner", puntWins);
+    els.cardKick.classList.toggle("lab-option-winner", res.recommended === "Kick FG");
+    els.cardGo.classList.toggle("lab-option-winner", res.recommended === "Go For It");
+
+    // Plain-English live summary banner (safe DOM construction)
+    while (els.outNarrative.firstChild) els.outNarrative.removeChild(els.outNarrative.firstChild);
+    const addText = (t: string) => els.outNarrative.appendChild(document.createTextNode(t));
+    const addStrong = (t: string, cls = "text-text") => {
+      const s = document.createElement("strong");
+      s.className = `num font-semibold ${cls}`;
+      s.textContent = t;
+      els.outNarrative.appendChild(s);
+    };
+
+    const marginAbs = Math.abs(res.ewpaMean).toFixed(1);
+    const makeStr = `${(res.post.mean * 100).toFixed(1)}%`;
+    const beStr = `${(res.breakevenActive * 100).toFixed(1)}%`;
+    if (res.ewpaMean >= 0.25) {
+      addText("With these settings, ");
+      addStrong("attempting the field goal");
+      addText(" beats punting by ");
+      addStrong(`+${marginAbs}% win chance`, "text-sage");
+      addText(". Your kicker's estimated make odds (");
+      addStrong(makeStr);
+      addText(") comfortably clear the ");
+      addStrong(beStr);
+      addText(" breakeven bar.");
+    } else if (res.ewpaMean <= -0.25) {
+      addText("With these settings, ");
+      addStrong(state.burnedTimeout ? "taking the delay and punting" : "punting");
+      addText(" beats kicking by ");
+      addStrong(`${marginAbs}% win chance`, "text-amber");
+      addText(". Your kicker needs to make this ");
+      addStrong(beStr);
+      addText(" of the time to break even—the model puts them at ");
+      addStrong(makeStr);
+      addText(".");
+    } else {
+      addText("This is a ");
+      addStrong("statistical coin flip");
+      addText(` (${fmtSigned(res.ewpaMean, 1, "%")} win impact). Estimated make odds (`);
+      addStrong(makeStr);
+      addText(") sit right on the ");
+      addStrong(beStr);
+      addText(" breakeven threshold.");
+    }
 
     renderEwpaChart(els.svg, state, kicker);
   }
 
-  // Event bindings
+  // Event bindings (manual edits clear preset highlight)
   els.dist.addEventListener("input", () => {
     state.kickDistance = Number(els.dist.value);
+    setActivePreset(null);
     render();
   });
   els.env.addEventListener("change", () => {
@@ -663,39 +759,48 @@ function initLab(): void {
       state.isOutdoor = true;
       state.elevationFt = 640;
     }
+    setActivePreset(null);
     syncControls();
     render();
   });
   els.temp.addEventListener("input", () => {
     state.tempF = Number(els.temp.value);
+    setActivePreset(null);
     render();
   });
   els.wind.addEventListener("input", () => {
     state.windMph = Number(els.wind.value);
+    setActivePreset(null);
     render();
   });
   els.windAngle.addEventListener("change", () => {
     state.windAngleDeg = Number(els.windAngle.value);
+    setActivePreset(null);
     render();
   });
   els.score.addEventListener("input", () => {
     state.scoreDiff = Number(els.score.value);
+    setActivePreset(null);
     render();
   });
   els.clock.addEventListener("input", () => {
     state.gsr = Number(els.clock.value);
+    setActivePreset(null);
     render();
   });
   els.spread.addEventListener("input", () => {
     state.spread = Number(els.spread.value);
+    setActivePreset(null);
     render();
   });
   els.kicker.addEventListener("change", () => {
     state.kickerId = els.kicker.value;
+    setActivePreset(null);
     render();
   });
   els.burnTo.addEventListener("change", () => {
     state.burnedTimeout = els.burnTo.checked;
+    setActivePreset(null);
     render();
   });
 
@@ -773,11 +878,12 @@ function initLab(): void {
     },
   };
 
-  root.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) => {
+  presetBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const key = btn.dataset.preset;
       if (key && presets[key]) {
         Object.assign(state, presets[key]);
+        setActivePreset(key);
         syncControls();
         render();
       }
@@ -823,6 +929,7 @@ function initLab(): void {
       state.burnedTimeout = play.burned_to;
       const foundKicker = kickers.find((k) => k.name === play.kicker);
       state.kickerId = foundKicker ? foundKicker.id : "league_avg";
+      setActivePreset(null);
       syncControls();
       render();
       document.getElementById("lab-simulator")?.scrollIntoView({ behavior: "smooth", block: "start" });

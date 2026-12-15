@@ -171,50 +171,50 @@ const pillClass =
           <div class="p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-                Flagship Teardown &middot; GB vs. BUF (Week 14 SNF)
+                Featured Breakdown &middot; Packers vs. Bills (Week 14 SNF)
               </p>
-              <span class="pill pill-amber">EWPA {sportsLabData.flagship.actual_burn_to.ewpa.kick_vs_punt_pct}%</span>
+              <span class="pill pill-amber">Win Impact {sportsLabData.flagship.actual_burn_to.ewpa.kick_vs_punt_pct.toFixed(1)}%</span>
             </div>
             <p class="font-display mt-2 text-lg font-medium text-text sm:text-xl">
-              59-yd FG at 30&deg;F Lambeau + Burned Timeout vs. Delay &amp; Punt
+              59-Yard Kick at 30&deg;F Lambeau + Burned Timeout vs. Punting
             </p>
             <p class="mt-1 text-xs text-text-secondary">
-              KGRB METAR: {sportsLabData.flagship.metar_obs.temp_f}&deg;F, {sportsLabData.flagship.metar_obs.wind_mph} mph SW
-              ({sportsLabData.flagship.metar_obs.crosswind_mph} mph crosswind, +{sportsLabData.flagship.metar_obs.air_density_pct_vs_dome}% air density)
+              Real airport weather: {sportsLabData.flagship.metar_obs.temp_f}&deg;F &middot; {sportsLabData.flagship.metar_obs.wind_mph} mph wind
+              ({sportsLabData.flagship.metar_obs.crosswind_mph} mph crosswind, +{sportsLabData.flagship.metar_obs.air_density_pct_vs_dome}% denser air)
             </p>
 
             <div class="mt-4 grid grid-cols-3 gap-2.5 text-left">
               <div class="rounded-[10px] border border-border bg-surface-elevated/60 p-3">
-                <span class="block text-[10px] font-medium uppercase tracking-wider text-muted">Posterior P(make)</span>
+                <span class="block text-[10px] font-medium uppercase tracking-wider text-muted">Make Odds</span>
                 <span class="num mt-1 block text-lg font-semibold text-text">
                   {(sportsLabData.flagship.actual_burn_to.p_make.mean * 100).toFixed(1)}%
                 </span>
                 <span class="num block text-[10px] text-muted">
-                  +{sportsLabData.flagship.actual_burn_to.weather_yardage_penalty.toFixed(1)} yd penalty
+                  Feels like {sportsLabData.flagship.actual_burn_to.dome_equiv_distance.toFixed(0)} yds indoors
                 </span>
               </div>
               <div class="rounded-[10px] border border-border bg-surface-elevated/60 p-3">
-                <span class="block text-[10px] font-medium uppercase tracking-wider text-muted">Breakeven (w/ TO)</span>
+                <span class="block text-[10px] font-medium uppercase tracking-wider text-muted">Needed w/ TO</span>
                 <span class="num mt-1 block text-lg font-semibold text-text">
                   {sportsLabData.flagship.actual_burn_to.ewpa.breakeven_burn_to_pct.toFixed(1)}%
                 </span>
                 <span class="num block text-[10px] text-muted">
-                  TO cost &minus;{sportsLabData.flagship.actual_burn_to.ewpa.timeout_cost_wp_pct.toFixed(2)}% WP
+                  Timeout cost &minus;{sportsLabData.flagship.actual_burn_to.ewpa.timeout_cost_wp_pct.toFixed(2)}%
                 </span>
               </div>
               <div class="rounded-[10px] border border-border bg-surface-elevated/60 p-3">
-                <span class="block text-[10px] font-medium uppercase tracking-wider text-muted">50+ yd Brier</span>
-                <span class="num mt-1 block text-lg font-semibold text-sage">
-                  {sportsLabData.validation.kick_walkforward.brier_50plus_full}
+                <span class="block text-[10px] font-medium uppercase tracking-wider text-muted">2026 Rank</span>
+                <span class="num mt-1 block text-lg font-semibold text-amber">
+                  #1 Worst
                 </span>
                 <span class="num block text-[10px] text-muted">
-                  vs {sportsLabData.validation.kick_walkforward.brier_50plus_dist_only} baseline
+                  Out of {sportsLabData.season_2026_explorer.length} long kicks
                 </span>
               </div>
             </div>
 
             <div class="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted">
-              <span>Live EWPA simulator, calibration curves &amp; 2026 explorer</span>
+              <span>Interactive what-if simulator, accuracy check &amp; 2026 explorer</span>
               <span class="font-medium text-accent-bright">Explore &rarr;</span>
             </div>
           </div>
