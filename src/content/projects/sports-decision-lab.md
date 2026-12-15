@@ -1,7 +1,7 @@
 ---
 title: "Sports Decision Lab — Weather, Timeouts & NFL 4th Downs"
-subtitle: "A Python data science pipeline and interactive Bayesian lab modeling atmospheric kicking physics, partial-pooled kicker skill, and timeout-aware EWPA"
-summary: "Built to quantify the exact math behind cold-weather 4th-down kicking decisions—enriching 11 seasons of nflverse play-by-play data with hourly airport ASOS/METAR observations, stadium wind-vector geometry, hierarchical Bayesian shrinkage, and an option-value timeout model."
+subtitle: "Why Green Bay's freezing 59-yard field goal attempt against Buffalo was the worst kicking decision of the 2026 NFL season—and an interactive tool to see why"
+summary: "After watching the Packers burn a timeout to attempt a 59-yard field goal in 30°F Lambeau wind, I modeled 11 seasons of NFL kicks and real airport weather to grade the call. It turned out to be the worst long-kick decision of the 2026 season—so I built an interactive tool to help anyone see how cold air, crosswind, and timeouts flip a 4th-down call."
 category: "Data Science & Modeling"
 role: "Data Science & Engineering"
 timeframe: "2026"
@@ -15,10 +15,10 @@ stack:
   - "nflverse + IEM ASOS/METAR"
   - "Interactive Static SVG"
 highlights:
-  - "Joins 87.3% of outdoor NFL field goals (2016–2026) to hourly airport METAR observations to compute moist air density and stadium-aligned crosswind vs. axial wind."
-  - "Fits an Empirical-Bayes Laplace hierarchical logistic kick model across 8,971 kicks and 108 kickers, beating a distance-only baseline out-of-sample on 2024–2026 50+ yard kicks."
-  - "Introduces an Option-Value Timeout Model showing why burning a 2nd-half timeout to kick costs 3× more Win Probability than taking a 5-yard delay-of-game penalty before punting."
-  - "Packages all fitted model parameters into a 58 KB zero-fetch static bundle embedded directly inside this page under strict CSP."
+  - "Shows why freezing crosswind made 59 yards play like 63 yards indoors—and why burning a timeout cost 3× more win probability than taking a 5-yard delay of game and punting."
+  - "Powered by a Python model trained on 11 seasons of NFL play-by-play data and real hourly airport weather, running live in your browser with no backend required."
+  - "Walk-forward validated on 2,548 held-out 2024–2026 kicks, beating a distance-only baseline on 50+ yard attempts with full uncertainty ranges."
+  - "Includes a filterable 2026 season explorer so you can load any notable long kick straight into the what-if simulator."
 repoUrl: "https://github.com/padgett-andrew/sports-decision-lab"
 privacyNote: "All data comes from public nflverse play-by-play archives and Iowa Environmental Mesonet (IEM) hourly ASOS weather stations."
 ---
