@@ -13,8 +13,7 @@
     "cf:dry-run": "npm run build && wrangler deploy --dry-run"
   },
   "dependencies": {
-    "@fontsource-variable/fraunces": "^5.2.5",
-    "@fontsource-variable/plus-jakarta-sans": "^5.2.5",
+    "@apadgett/design": "github:padgett-andrew/padgett-design#v1.0.0",
     "@tailwindcss/vite": "^4.1.0",
     "astro": "^5.7.0",
     "tailwindcss": "^4.1.0"

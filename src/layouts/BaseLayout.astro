@@ -44,7 +44,7 @@ const structuredData = {
 ---
 
 <!doctype html>
-<html lang="en" class="dark" data-theme="dark">
+<html lang="en" class="dark" data-theme="dark" data-accent="blue">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -62,7 +62,7 @@ const structuredData = {
     <meta name="twitter:description" content={description} />
     <title>{pageTitle}</title>
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-    <script is:inline src="/theme-init.js"></script>
+    <script is:inline src="/theme-init.js" data-storage-key="apadgett-theme"></script>
     <script is:inline src="/theme-toggle.js" defer></script>
   </head>
   <body class="relative min-h-dvh bg-bg text-text antialiased">
