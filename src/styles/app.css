@@ -250,6 +250,141 @@
     color: var(--color-muted);
     font-style: italic;
   }
+
+  /* Interactive Sports Decision Lab controls & SVG charts (CSP-safe, zero inline styles) */
+  .lab-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.72rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface-elevated);
+    color: var(--color-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      border-color 0.18s ease,
+      background-color 0.18s ease,
+      color 0.18s ease;
+  }
+
+  .lab-chip:hover {
+    border-color: var(--color-accent);
+    color: var(--color-text);
+  }
+
+  .lab-chip-active {
+    border-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: var(--color-accent-bright);
+  }
+
+  .lab-select {
+    border-radius: 9px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-text);
+    padding: 0.42rem 0.6rem;
+    font-size: 0.78rem;
+  }
+
+  .lab-select:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .lab-range {
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+
+  .lab-range:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .lab-load-btn {
+    border-radius: 7px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface-elevated);
+    color: var(--color-accent-bright);
+    padding: 0.2rem 0.55rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .lab-load-btn:hover {
+    border-color: var(--color-accent);
+  }
+
+  .lab-grid-line {
+    stroke: var(--color-border);
+    stroke-width: 1;
+  }
+
+  .lab-zero-line {
+    stroke: var(--color-border-strong);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+  }
+
+  .lab-axis-label {
+    fill: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+
+  .lab-axis-highlight {
+    fill: var(--color-text);
+    font-weight: 600;
+  }
+
+  .lab-ci-band {
+    fill: var(--color-accent);
+    fill-opacity: 0.16;
+  }
+
+  .lab-dome-curve {
+    fill: none;
+    stroke: var(--color-muted);
+    stroke-width: 1.6;
+    stroke-dasharray: 5 4;
+  }
+
+  .lab-active-curve {
+    fill: none;
+    stroke: var(--color-accent-bright);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .lab-marker-line {
+    stroke: var(--color-border-strong);
+    stroke-width: 1.2;
+    stroke-dasharray: 3 3;
+  }
+
+  .lab-marker-pos {
+    fill: var(--color-sage);
+    stroke: var(--color-bg);
+    stroke-width: 2;
+  }
+
+  .lab-marker-neg {
+    fill: var(--color-amber);
+    stroke: var(--color-bg);
+    stroke-width: 2;
+  }
+
+  .lab-cal-dot {
+    fill: var(--color-accent-bright);
+    stroke: var(--color-bg);
+    stroke-width: 1.5;
+  }
 }
 
 /* Theme toggle icon visibility without inline styles */

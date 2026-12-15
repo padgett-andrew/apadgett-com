@@ -23,6 +23,7 @@ import weatherModelsDark from "../../assets/projects/weather-models-dark.png";
 import weatherModelsLight from "../../assets/projects/weather-models-light.png";
 import weatherOverviewDark from "../../assets/projects/weather-overview-dark.png";
 import weatherOverviewLight from "../../assets/projects/weather-overview-light.png";
+import SportsDecisionLab from "../../components/SportsDecisionLab.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 export async function getStaticPaths() {
@@ -38,6 +39,7 @@ const { data, id } = project;
 const { Content } = await render(project);
 
 const isFinance = id === "personal-finance";
+const isSportsLab = id === "sports-decision-lab";
 const pillClass =
   data.accent === "sage"
     ? "pill-sage"
@@ -238,10 +240,15 @@ const financeScreens = [
       }
     </header>
 
-    <!-- Visual Product Gallery (Full max-w-5xl Width) -->
-    <section class="mt-10 space-y-6" aria-label="Product screenshots">
+    <!-- Visual Product Gallery or Interactive Lab (Full max-w-5xl Width) -->
+    <section
+      class="mt-10 space-y-6"
+      aria-label={isSportsLab ? "Interactive sports decision lab" : "Product screenshots"}
+    >
       {
-        isFinance ? (
+        isSportsLab ? (
+          <SportsDecisionLab />
+        ) : isFinance ? (
           <div>
             <div class="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {financeScreens.map((screen) => (
