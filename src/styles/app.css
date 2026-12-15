@@ -395,7 +395,7 @@
     fill: var(--color-text);
     font-weight: 600;
     paint-order: stroke;
-    stroke: var(--color-surface-calm);
+    stroke: var(--color-bg);
     stroke-width: 4px;
     stroke-linejoin: round;
   }

@@ -153,70 +153,56 @@ const pillClass =
       ) : isSportsLab ? (
         <a
           href={`/projects/${id}`}
-          class="screenshot-frame screenshot-frame-interactive block"
+          class="tonal-panel tonal-panel-interactive block p-5 sm:p-6"
           aria-label={`Open ${data.title} interactive Bayesian lab`}
         >
-          <div class="screenshot-chrome hidden sm:flex" aria-hidden="true">
-            <div class="flex items-center gap-1.5">
-              <span class="screenshot-dot" />
-              <span class="screenshot-dot" />
-              <span class="screenshot-dot" />
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="font-mono text-xs uppercase tracking-[0.1em] text-muted">
+              Packers vs. Bills &middot; Week 14 SNF
+            </p>
+            <span class="pill pill-amber">Win Impact {sportsLabData.flagship.actual_burn_to.ewpa.kick_vs_punt_pct.toFixed(1)}%</span>
+          </div>
+          <p class="font-display mt-2.5 text-lg font-medium text-text sm:text-xl">
+            59-Yard Kick at 30&deg;F Lambeau + Burned Timeout vs. Punting
+          </p>
+          <p class="mt-1.5 text-sm text-text-secondary">
+            {sportsLabData.flagship.metar_obs.temp_f}&deg;F &middot; {sportsLabData.flagship.metar_obs.wind_mph} mph wind
+            ({sportsLabData.flagship.metar_obs.crosswind_mph} mph crosswind, +{sportsLabData.flagship.metar_obs.air_density_pct_vs_dome}% denser air)
+          </p>
+
+          <div class="mt-5 grid grid-cols-3 gap-4 text-left">
+            <div>
+              <span class="block text-xs font-medium text-muted">Make Odds</span>
+              <span class="num mt-1 block text-lg font-semibold text-text sm:text-xl">
+                {(sportsLabData.flagship.actual_burn_to.p_make.mean * 100).toFixed(1)}%
+              </span>
+              <span class="num mt-0.5 block text-xs text-muted">
+                ~{sportsLabData.flagship.actual_burn_to.dome_equiv_distance.toFixed(0)} yd dome
+              </span>
             </div>
-            <span class="font-mono text-xs text-muted">
-              Interactive Lab &middot; {sportsLabData.meta.total_kicks.toLocaleString()} NFL Kicks ({sportsLabData.meta.seasons})
-            </span>
-            <span class="w-8" />
+            <div>
+              <span class="block text-xs font-medium text-muted">Needed</span>
+              <span class="num mt-1 block text-lg font-semibold text-text sm:text-xl">
+                {sportsLabData.flagship.actual_burn_to.ewpa.breakeven_burn_to_pct.toFixed(1)}%
+              </span>
+              <span class="num mt-0.5 block text-xs text-muted">
+                With TO
+              </span>
+            </div>
+            <div>
+              <span class="block text-xs font-medium text-muted">2026 Rank</span>
+              <span class="num mt-1 block text-lg font-semibold text-amber sm:text-xl">
+                #1 Worst
+              </span>
+              <span class="num mt-0.5 block text-xs text-muted">
+                Long kick
+              </span>
+            </div>
           </div>
 
-          <div class="p-5 sm:p-6">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="font-mono text-xs uppercase tracking-[0.1em] text-muted">
-                Packers vs. Bills &middot; Week 14 SNF
-              </p>
-              <span class="pill pill-amber">Win Impact {sportsLabData.flagship.actual_burn_to.ewpa.kick_vs_punt_pct.toFixed(1)}%</span>
-            </div>
-            <p class="font-display mt-2.5 text-lg font-medium text-text sm:text-xl">
-              59-Yard Kick at 30&deg;F Lambeau + Burned Timeout vs. Punting
-            </p>
-            <p class="mt-1.5 text-sm text-text-secondary">
-              {sportsLabData.flagship.metar_obs.temp_f}&deg;F &middot; {sportsLabData.flagship.metar_obs.wind_mph} mph wind
-              ({sportsLabData.flagship.metar_obs.crosswind_mph} mph crosswind, +{sportsLabData.flagship.metar_obs.air_density_pct_vs_dome}% denser air)
-            </p>
-
-            <div class="mt-4 grid grid-cols-3 gap-2.5 text-left">
-              <div class="tonal-tile p-3">
-                <span class="block text-xs font-medium text-muted">Make Odds</span>
-                <span class="num mt-1 block text-base font-semibold text-text sm:text-lg">
-                  {(sportsLabData.flagship.actual_burn_to.p_make.mean * 100).toFixed(1)}%
-                </span>
-                <span class="num mt-0.5 block text-xs text-muted">
-                  ~{sportsLabData.flagship.actual_burn_to.dome_equiv_distance.toFixed(0)} yd dome
-                </span>
-              </div>
-              <div class="tonal-tile p-3">
-                <span class="block text-xs font-medium text-muted">Needed</span>
-                <span class="num mt-1 block text-base font-semibold text-text sm:text-lg">
-                  {sportsLabData.flagship.actual_burn_to.ewpa.breakeven_burn_to_pct.toFixed(1)}%
-                </span>
-                <span class="num mt-0.5 block text-xs text-muted">
-                  With TO
-                </span>
-              </div>
-              <div class="tonal-tile p-3">
-                <span class="block text-xs font-medium text-muted">2026 Rank</span>
-                <span class="num mt-1 block text-base font-semibold text-amber sm:text-lg">
-                  #1 Worst
-                </span>
-                <span class="num mt-0.5 block text-xs text-muted">
-                  Long kick
-                </span>
-              </div>
-            </div>
-
-            <div class="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted">
-              <span>What-if simulator &amp; 2026 explorer</span>
-              <span class="font-medium text-accent-bright">Explore &rarr;</span>
-            </div>
+          <div class="mt-5 flex items-center justify-between border-t border-border/50 pt-3.5 text-xs text-muted">
+            <span>What-if simulator &amp; 2026 explorer</span>
+            <span class="font-medium text-accent-bright">Explore &rarr;</span>
           </div>
         </a>
       ) : (
