@@ -250,57 +250,10 @@
     font-style: italic;
   }
 
-  /* Touch-friendly >=44px mobile controls aligned with @apadgett/design */
-  .btn-primary,
-  .btn-secondary {
-    min-height: 44px;
-  }
-
-  .btn-secondary {
-    border-color: color-mix(in srgb, var(--color-border-strong) 65%, transparent);
-  }
-
-  /* Interactive Sports Decision Lab controls & SVG charts (aligned with @apadgett/design tokens) */
-  .lab-panel {
-    border-radius: var(--radius-xl);
-    background: var(--pd-gradient-surface);
-    box-shadow: var(--shadow-card-sm);
-  }
-
-  .lab-tile {
-    border-radius: var(--radius-md);
-    background: var(--color-surface-calm);
-  }
-
-  .lab-subpanel {
-    border-radius: var(--radius-md);
-    background: var(--color-surface-calm);
-  }
-
+  /* Interactive Sports Decision Lab controls & SVG charts (extends @apadgett/design v1.1.0) */
   .lab-banner-warn {
     border-radius: var(--radius-md);
     background: var(--color-amber-soft);
-  }
-
-  .lab-scroll-row {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 0.5rem;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-bottom: 2px;
-  }
-
-  .lab-scroll-row::-webkit-scrollbar {
-    display: none;
-  }
-
-  @media (min-width: 640px) {
-    .lab-scroll-row {
-      flex-wrap: wrap;
-      overflow-x: visible;
-    }
   }
 
   .mobile-snap-row {
@@ -533,10 +486,6 @@
   .lab-option-winner {
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-accent) 60%, transparent);
     background: var(--color-accent-soft);
-  }
-
-  .site-footer-inner {
-    padding-bottom: calc(1.75rem + var(--safe-bottom));
   }
 
   .lab-summary {

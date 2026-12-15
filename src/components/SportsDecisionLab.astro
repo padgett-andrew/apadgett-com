@@ -38,7 +38,7 @@ const calLinePath = calBins
 
 <section id="sports-decision-lab" class="space-y-7 sm:space-y-10" aria-label="Interactive Sports Decision Lab">
   <!-- 1. Flagship Teardown — Plain-English Story First, Minimal Borders -->
-  <div class="lab-panel p-5 sm:p-7">
+  <div class="tonal-panel p-5 sm:p-7">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
@@ -67,7 +67,7 @@ const calLinePath = calBins
 
     <!-- 4 Scannable Borderless Tonal Cards (2x2 on Mobile, 4-up on Desktop) -->
     <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div class="lab-tile p-3.5 sm:p-4">
+      <div class="tonal-tile p-3.5 sm:p-4">
         <p class="text-xs font-medium text-muted">Expected Win Impact</p>
         <p class="num mt-1 text-xl font-semibold text-amber sm:text-2xl">
           &minus;{Math.abs(actual.ewpa.kick_vs_punt_pct).toFixed(1)}%
@@ -77,7 +77,7 @@ const calLinePath = calBins
         </p>
       </div>
 
-      <div class="lab-tile p-3.5 sm:p-4">
+      <div class="tonal-tile p-3.5 sm:p-4">
         <p class="text-xs font-medium text-muted">Estimated Make Odds</p>
         <p class="num mt-1 text-xl font-semibold text-text sm:text-2xl">
           {pMakePct.toFixed(1)}%
@@ -87,7 +87,7 @@ const calLinePath = calBins
         </p>
       </div>
 
-      <div class="lab-tile p-3.5 sm:p-4">
+      <div class="tonal-tile p-3.5 sm:p-4">
         <p class="text-xs font-medium text-muted">Needed to Break Even</p>
         <p class="num mt-1 text-xl font-semibold text-text sm:text-2xl">
           {beBurnPct.toFixed(1)}%
@@ -97,7 +97,7 @@ const calLinePath = calBins
         </p>
       </div>
 
-      <div class="lab-tile p-3.5 sm:p-4">
+      <div class="tonal-tile p-3.5 sm:p-4">
         <p class="text-xs font-medium text-muted">What Happened</p>
         <p class="num mt-1 text-xl font-semibold text-amber sm:text-2xl">
           {flagship.realized.pre_vegas_wp_pct.toFixed(0)}% &rarr; {flagship.realized.post_vegas_wp_pct.toFixed(0)}%
@@ -109,7 +109,7 @@ const calLinePath = calBins
     </div>
 
     <!-- Visual "Why Punting Won" Gap Bar -->
-    <div class="lab-subpanel mt-4 p-4">
+    <div class="tonal-tile mt-4 p-4">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <p class="text-xs font-semibold text-text">
           The Decision Gap: Make Odds vs. Breakeven
@@ -174,7 +174,7 @@ const calLinePath = calBins
   </div>
 
   <!-- 2. Interactive Simulator — Progressive Disclosure, Mobile-Friendly Controls -->
-  <div id="lab-simulator" class="lab-panel scroll-mt-24 p-5 sm:p-7">
+  <div id="lab-simulator" class="tonal-panel scroll-mt-24 p-5 sm:p-7">
     <div>
       <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
         Interactive What-If Simulator
@@ -188,7 +188,7 @@ const calLinePath = calBins
     </div>
 
     <!-- Single-row swipeable presets on mobile, wraps cleanly on desktop -->
-    <div class="lab-scroll-row mt-4" role="group" aria-label="Scenario presets">
+    <div class="scroll-strip mt-4" role="group" aria-label="Scenario presets">
       <button type="button" data-preset="packers_actual" class="lab-chip lab-chip-active">
         Packers Actual (30&deg;F + TO)
       </button>
@@ -209,7 +209,7 @@ const calLinePath = calBins
     <!-- Live Plain-English Takeaway Banner -->
     <div
       id="out-narrative"
-      class="lab-tile mt-4 px-4 py-3.5 text-sm leading-relaxed text-text-secondary"
+      class="tonal-tile mt-4 px-4 py-3.5 text-sm leading-relaxed text-text-secondary"
       aria-live="polite"
     >
       With these settings, <strong class="text-text">taking the delay and punting</strong> beats kicking by
@@ -222,7 +222,7 @@ const calLinePath = calBins
       <!-- Visual Outputs First on Mobile? Controls stay easy to reach right above the chart or side-by-side on desktop -->
       <div class="space-y-3.5 lg:col-span-5">
         <!-- Prominent Timeout Toggle -->
-        <div class="lab-tile p-4">
+        <div class="tonal-tile p-4">
           <label class="flex cursor-pointer items-start justify-between gap-3">
             <div>
               <span class="block text-sm font-semibold text-text">Burn a timeout to kick?</span>
@@ -240,7 +240,7 @@ const calLinePath = calBins
         </div>
 
         <!-- Core Everyday Sliders -->
-        <div class="lab-subpanel space-y-4 p-4">
+        <div class="tonal-tile space-y-4 p-4">
           <div>
             <div class="flex items-center justify-between text-xs sm:text-[13px]">
               <label for="lab-dist" class="font-semibold text-text">Kick Distance</label>
@@ -289,7 +289,7 @@ const calLinePath = calBins
         </div>
 
         <!-- Progressive Disclosure: Advanced Game & Wind Controls -->
-        <details class="lab-details lab-subpanel">
+        <details class="lab-details tonal-tile">
           <summary class="lab-summary cursor-pointer px-4 py-3.5 text-xs font-semibold text-text-secondary transition-colors hover:text-text">
             Game Situation &amp; Wind Direction (Advanced)
           </summary>
@@ -337,13 +337,13 @@ const calLinePath = calBins
       <!-- Visual Outputs & Live Curve Column -->
       <div class="space-y-4 lg:col-span-7">
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div class="lab-tile p-3.5">
+          <div class="tonal-tile p-3.5">
             <p class="text-xs font-medium text-muted">Win Impact</p>
             <p id="out-ewpa" class="num mt-1 text-xl font-semibold text-amber sm:text-2xl">&minus;1.7%</p>
             <p id="out-ewpa-ci" class="num mt-0.5 text-xs text-muted">Range: &minus;2.8% to &minus;0.7%</p>
           </div>
 
-          <div class="lab-tile p-3.5">
+          <div class="tonal-tile p-3.5">
             <p class="text-xs font-medium text-muted">Make vs. Needed</p>
             <p class="num mt-1 text-lg font-semibold text-text sm:text-xl">
               <span id="out-pmake">47.5%</span>
@@ -352,7 +352,7 @@ const calLinePath = calBins
             <p id="out-pmake-ci" class="num mt-0.5 text-xs text-muted">Range: 38%&ndash;57%</p>
           </div>
 
-          <div class="lab-tile col-span-2 p-3.5 sm:col-span-1">
+          <div class="tonal-tile col-span-2 p-3.5 sm:col-span-1">
             <p class="text-xs font-medium text-muted">Best Choice</p>
             <p id="out-rec" class="mt-1 text-lg font-semibold text-accent-bright sm:text-xl">Delay + Punt</p>
             <p id="out-dome-eq" class="num mt-0.5 text-xs text-muted">Feels like 63.0 yds indoors</p>
@@ -360,7 +360,7 @@ const calLinePath = calBins
         </div>
 
         <!-- Labeled Interactive Distance Curve -->
-        <div class="lab-subpanel p-3.5 sm:p-4">
+        <div class="tonal-tile p-3.5 sm:p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2">
             <span class="text-xs font-semibold text-text">How Kick Distance Changes Win Impact</span>
             <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
@@ -385,15 +385,15 @@ const calLinePath = calBins
 
         <!-- Side-by-Side Choice Comparison -->
         <div class="grid grid-cols-3 gap-2.5 text-xs">
-          <div id="card-punt" class="lab-tile px-3 py-2.5">
+          <div id="card-punt" class="tonal-tile px-3 py-2.5">
             <span class="block text-muted">Punt</span>
             <span id="out-punt-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">81.9%</span>
           </div>
-          <div id="card-kick" class="lab-tile px-3 py-2.5">
+          <div id="card-kick" class="tonal-tile px-3 py-2.5">
             <span class="block text-muted">Kick FG</span>
             <span id="out-kick-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">80.2%</span>
           </div>
-          <div id="card-go" class="lab-tile px-3 py-2.5">
+          <div id="card-go" class="tonal-tile px-3 py-2.5">
             <span class="block text-muted">Go (4th&amp;11)</span>
             <span id="out-go-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">80.3%</span>
           </div>
@@ -409,7 +409,7 @@ const calLinePath = calBins
   <!-- 3. Model Accuracy + Hidden Data Traps -->
   <div class="grid items-start gap-6 lg:grid-cols-12">
     <!-- Trust & Accuracy Card -->
-    <div class="lab-panel p-5 sm:p-6 lg:col-span-5">
+    <div class="tonal-panel p-5 sm:p-6 lg:col-span-5">
       <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
         Model Accuracy Check
       </p>
@@ -465,7 +465,7 @@ const calLinePath = calBins
       </svg>
 
       <!-- Collapsible Technical Metrics & Plain-English Glossary -->
-      <details class="lab-details lab-subpanel mt-4">
+      <details class="lab-details tonal-tile mt-4">
         <summary class="lab-summary cursor-pointer px-4 py-3 text-xs font-semibold text-text-secondary hover:text-text">
           Under the Hood: Metrics &amp; Glossary
         </summary>
@@ -499,7 +499,7 @@ const calLinePath = calBins
 
     <!-- Right Column: Selection Bias + Smack Split -->
     <div class="space-y-6 lg:col-span-7">
-      <div class="lab-panel p-5 sm:p-6">
+      <div class="tonal-panel p-5 sm:p-6">
         <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Hidden Trap in the Data
         </p>
@@ -540,7 +540,7 @@ const calLinePath = calBins
         </div>
       </div>
 
-      <div class="lab-panel p-5 sm:p-6">
+      <div class="tonal-panel p-5 sm:p-6">
         <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Trey Smack&rsquo;s 2026 Long Kicks (50+ Yards)
         </p>
@@ -586,7 +586,7 @@ const calLinePath = calBins
   </div>
 
   <!-- 4. 2026 Season Explorer — Zero Horizontal Scroll on Mobile -->
-  <div class="lab-panel p-5 sm:p-7">
+  <div class="tonal-panel p-5 sm:p-7">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
@@ -600,7 +600,7 @@ const calLinePath = calBins
         </p>
       </div>
 
-      <div class="lab-scroll-row" role="group" aria-label="Filter 2026 kicks">
+      <div class="scroll-strip" role="group" aria-label="Filter 2026 kicks">
         <button type="button" data-explorer-filter="all" class="lab-chip lab-chip-active">All</button>
         <button type="button" data-explorer-filter="gb" class="lab-chip">Packers</button>
         <button type="button" data-explorer-filter="timeout" class="lab-chip">Burned Timeout</button>
@@ -608,7 +608,7 @@ const calLinePath = calBins
       </div>
     </div>
 
-    <div class="lab-subpanel mt-4 max-h-[420px] overflow-y-auto">
+    <div class="tonal-tile mt-4 max-h-[420px] overflow-y-auto">
       <table class="w-full text-left text-xs sm:text-[13px]">
         <thead class="sticky top-0 bg-surface-elevated text-xs text-muted">
           <tr class="border-b border-border/70">
