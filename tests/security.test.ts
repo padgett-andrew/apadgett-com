@@ -92,4 +92,13 @@ describe("Static build CSP & privacy invariants", () => {
     // Draft blog post should not be emitted into dist/writing/
     expect(fs.existsSync(path.join(distDir, "writing", "welcome-draft", "index.html"))).toBe(false);
   });
+
+  it("keeps public/theme-init.js in sync with @apadgett/design", () => {
+    const source = fs.readFileSync(
+      path.join(rootDir, "node_modules", "@apadgett", "design", "src", "theme-init.js"),
+      "utf8"
+    );
+    const publicCopy = fs.readFileSync(path.join(rootDir, "public", "theme-init.js"), "utf8");
+    expect(publicCopy).toBe(source);
+  });
 });
