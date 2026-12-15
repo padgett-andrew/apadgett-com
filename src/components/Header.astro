@@ -21,10 +21,10 @@ function isActive(href: string): boolean {
 ---
 
 <header class="glass-nav sticky top-0 z-40 no-print">
-  <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+  <div class="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-8 sm:py-3.5">
     <a
       href="/"
-      class="group flex items-center gap-3 text-text transition-opacity hover:opacity-90"
+      class="group flex shrink-0 items-center gap-2.5 text-text transition-opacity hover:opacity-90"
       aria-label={`${profile.name} — Home`}
     >
       <span
@@ -32,13 +32,13 @@ function isActive(href: string): boolean {
       >
         {profile.monogram}
       </span>
-      <span class="text-sm font-semibold tracking-tight text-text">
+      <span class="hidden text-sm font-semibold tracking-tight text-text sm:inline">
         {profile.name}
       </span>
     </a>
 
-    <div class="flex items-center gap-1 sm:gap-2">
-      <nav aria-label="Primary" class="flex items-center gap-1">
+    <div class="flex items-center gap-0.5 sm:gap-2">
+      <nav aria-label="Primary" class="flex items-center gap-0.5 sm:gap-1">
         {
           navItems.map((item) => {
             const active = isActive(item.href);
@@ -47,7 +47,7 @@ function isActive(href: string): boolean {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 class:list={[
-                  "rounded-[10px] px-3 py-1.5 text-sm font-medium transition-colors",
+                  "rounded-[10px] px-2.5 py-2 text-[13px] font-medium transition-colors sm:px-3 sm:py-1.5 sm:text-sm",
                   active
                     ? "bg-accent-soft text-accent-bright"
                     : "text-text-secondary hover:bg-surface-elevated hover:text-text",
@@ -65,7 +65,7 @@ function isActive(href: string): boolean {
         type="button"
         aria-label="Toggle color theme"
         title="Toggle color theme"
-        class="ml-1 flex h-9 w-9 items-center justify-center rounded-[10px] border border-border bg-surface-elevated text-text-secondary transition-colors hover:border-border-strong hover:text-text cursor-pointer"
+        class="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-elevated/80 text-text-secondary transition-colors hover:bg-surface-elevated hover:text-text cursor-pointer"
       >
         <svg
           class="theme-icon-sun h-4 w-4"

@@ -50,15 +50,15 @@ const previews: Record<
 const preview = previews[id];
 ---
 
-<article class="surface-card surface-card-interactive flex flex-col overflow-hidden">
+<article class="lab-panel flex flex-col overflow-hidden transition-transform duration-200 hover:-translate-y-0.5">
   {
     preview && (
       <a
         href={`/projects/${id}`}
-        class="block border-b border-border bg-surface-elevated/40"
+        class="block bg-surface-elevated/40"
         aria-label={`View ${data.title} case study and screenshots`}
       >
-        <div class="screenshot-chrome" aria-hidden="true">
+        <div class="screenshot-chrome hidden sm:flex" aria-hidden="true">
           <div class="flex items-center gap-1.5">
             <span class="screenshot-dot" />
             <span class="screenshot-dot" />
@@ -103,7 +103,7 @@ const preview = previews[id];
       {data.summary}
     </p>
 
-    <p class="mt-4 font-mono text-[11px] leading-relaxed text-muted">
+    <p class="mt-4 font-mono text-xs leading-relaxed text-muted">
       {data.stack.join(" · ")}
     </p>
 

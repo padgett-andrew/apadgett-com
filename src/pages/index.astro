@@ -18,7 +18,7 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
 
 <BaseLayout>
   <!-- Editorial Hero -->
-  <section class="max-w-3xl pt-2 pb-12 sm:pt-6 sm:pb-16">
+  <section class="max-w-3xl pt-1 pb-10 sm:pt-6 sm:pb-16">
     <p class="text-xs font-medium tracking-[0.14em] uppercase text-muted">
       {profile.location}
     </p>
@@ -91,13 +91,13 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
       </a>
     </div>
 
-    <div class="space-y-14 sm:space-y-16">
+    <div class="space-y-12 sm:space-y-16">
       {featuredProjects.map((project) => <ProjectShowcase project={project} />)}
     </div>
 
     {
       additionalProjects.length > 0 && (
-        <div class="mt-16 border-t border-border pt-10" aria-labelledby="more-projects-heading">
+        <div class="mt-14 border-t border-border/60 pt-10 sm:mt-16" aria-labelledby="more-projects-heading">
           <div class="flex flex-wrap items-end justify-between gap-4 pb-6">
             <div>
               <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
@@ -126,7 +126,7 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
   </section>
 
   <!-- Concise Career Strip (Borderless Editorial) -->
-  <section class="mt-20 border-t border-border pt-12" aria-labelledby="background-heading">
+  <section class="mt-14 border-t border-border/60 pt-10 sm:mt-20 sm:pt-12" aria-labelledby="background-heading">
     <div class="flex flex-wrap items-baseline justify-between gap-4">
       <div>
         <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
@@ -160,7 +160,7 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
   <!-- Recent Writing (auto-appears once a non-draft post is published) -->
   {
     recentPosts.length > 0 && (
-      <section class="mt-20 border-t border-border pt-12" aria-labelledby="writing-heading">
+      <section class="mt-14 border-t border-border/60 pt-10 sm:mt-20 sm:pt-12" aria-labelledby="writing-heading">
         <div class="flex items-end justify-between gap-4">
           <div>
             <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">

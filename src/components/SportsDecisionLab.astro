@@ -5,11 +5,11 @@ const { meta, flagship, validation, interactive, season_2026_explorer } = labDat
 const actual = flagship.actual_burn_to;
 const metar = flagship.metar_obs;
 
-// Visual gap bar geometry (SVG 0..100% scale, zero inline styles)
-const barW = 560;
+// Visual gap bar geometry (SVG 0..100% scale, compact 440px width keeps mobile text crisp)
+const barW = 440;
 const barH = 74;
-const barPadL = 12;
-const barPadR = 12;
+const barPadL = 10;
+const barPadR = 10;
 const barTrackW = barW - barPadL - barPadR;
 const barX = (pct: number) => barPadL + (Math.max(0, Math.min(100, pct)) / 100) * barTrackW;
 
@@ -36,18 +36,18 @@ const calLinePath = calBins
   .join(" ");
 ---
 
-<section id="sports-decision-lab" class="space-y-10" aria-label="Interactive Sports Decision Lab">
-  <!-- 1. Flagship Teardown — Plain-English Story First -->
-  <div class="surface-card p-5 sm:p-7">
+<section id="sports-decision-lab" class="space-y-7 sm:space-y-10" aria-label="Interactive Sports Decision Lab">
+  <!-- 1. Flagship Teardown — Plain-English Story First, Minimal Borders -->
+  <div class="lab-panel p-5 sm:p-7">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-          Featured Game Breakdown &middot; Week 14 Sunday Night Football (Dec 13, 2026)
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+          Week 14 SNF &middot; Dec 13, 2026
         </p>
         <h2 class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl">
           Should Green Bay Have Attempted the 59-Yard Kick?
         </h2>
-        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary sm:text-[15px]">
           Leading Buffalo 30&ndash;20 late in the 3rd quarter on 4th-and-11 at the Bills&rsquo; 41,
           Matt LaFleur burned a timeout to attempt a 59-yard field goal in 30&deg;F Lambeau air
           instead of taking a 5-yard delay-of-game penalty and punting.
@@ -56,8 +56,8 @@ const calLinePath = calBins
       <span class="pill pill-amber shrink-0">Best Call: Delay + Punt</span>
     </div>
 
-    <!-- Plain-English Verdict Banner -->
-    <div class="mt-5 rounded-[12px] border border-amber/35 bg-amber/10 px-4 py-3.5 text-sm leading-relaxed text-text">
+    <!-- Plain-English Verdict Banner (Tonal Surface, No Wireframe Border) -->
+    <div class="lab-banner-warn mt-5 px-4 py-3.5 text-sm leading-relaxed text-text">
       <strong class="font-semibold text-text">Bottom line:</strong>
       Kicking cost Green Bay an estimated <strong class="num font-semibold text-amber">&minus;1.8% win chance</strong>
       (the worst long-kick decision of the 2026 season). Freezing crosswind made 59 yards play like
@@ -65,57 +65,57 @@ const calLinePath = calBins
       than taking the 5-yard delay of game.
     </div>
 
-    <!-- 4 Scannable Human-Friendly Cards -->
-    <div class="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="rounded-[12px] border border-border bg-surface-elevated/50 p-4">
+    <!-- 4 Scannable Borderless Tonal Cards (2x2 on Mobile, 4-up on Desktop) -->
+    <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div class="lab-tile p-3.5 sm:p-4">
         <p class="text-xs font-medium text-muted">Expected Win Impact</p>
-        <p class="num mt-1.5 text-2xl font-semibold text-amber">
+        <p class="num mt-1 text-xl font-semibold text-amber sm:text-2xl">
           &minus;{Math.abs(actual.ewpa.kick_vs_punt_pct).toFixed(1)}%
         </p>
-        <p class="mt-1 text-xs leading-snug text-muted">
-          Only a <span class="num font-medium text-text-secondary">0.2%</span> chance kicking beat punting
+        <p class="mt-1 text-xs leading-snug text-text-secondary">
+          <span class="num font-medium text-text">0.2%</span> chance kick beat punt
         </p>
       </div>
 
-      <div class="rounded-[12px] border border-border bg-surface-elevated/50 p-4">
+      <div class="lab-tile p-3.5 sm:p-4">
         <p class="text-xs font-medium text-muted">Estimated Make Odds</p>
-        <p class="num mt-1.5 text-2xl font-semibold text-text">
+        <p class="num mt-1 text-xl font-semibold text-text sm:text-2xl">
           {pMakePct.toFixed(1)}%
         </p>
-        <p class="mt-1 text-xs leading-snug text-muted">
-          Cold wind adds <span class="num font-medium text-text-secondary">+{actual.weather_yardage_penalty.toFixed(1)} yds</span> of difficulty
+        <p class="mt-1 text-xs leading-snug text-text-secondary">
+          Feels like <span class="num font-medium text-text">{actual.dome_equiv_distance.toFixed(0)} yds</span> indoors
         </p>
       </div>
 
-      <div class="rounded-[12px] border border-border bg-surface-elevated/50 p-4">
+      <div class="lab-tile p-3.5 sm:p-4">
         <p class="text-xs font-medium text-muted">Needed to Break Even</p>
-        <p class="num mt-1.5 text-2xl font-semibold text-text">
+        <p class="num mt-1 text-xl font-semibold text-text sm:text-2xl">
           {beBurnPct.toFixed(1)}%
         </p>
-        <p class="mt-1 text-xs leading-snug text-muted">
-          Burning a timeout raised the bar from <span class="num font-medium text-text-secondary">{beKeepPct.toFixed(1)}%</span>
+        <p class="mt-1 text-xs leading-snug text-text-secondary">
+          Timeout raised bar from <span class="num font-medium text-text">{beKeepPct.toFixed(1)}%</span>
         </p>
       </div>
 
-      <div class="rounded-[12px] border border-border bg-surface-elevated/50 p-4">
-        <p class="text-xs font-medium text-muted">What Actually Happened</p>
-        <p class="num mt-1.5 text-2xl font-semibold text-amber">
+      <div class="lab-tile p-3.5 sm:p-4">
+        <p class="text-xs font-medium text-muted">What Happened</p>
+        <p class="num mt-1 text-xl font-semibold text-amber sm:text-2xl">
           {flagship.realized.pre_vegas_wp_pct.toFixed(0)}% &rarr; {flagship.realized.post_vegas_wp_pct.toFixed(0)}%
         </p>
-        <p class="mt-1 text-xs leading-snug text-muted">
-          Kick fell short; Buffalo took over at own 49 &amp; scored
+        <p class="mt-1 text-xs leading-snug text-text-secondary">
+          Short kick; Bills scored from 49
         </p>
       </div>
     </div>
 
-    <!-- Visual "Why Punting Won" Gap Bar (Instant 3-Second Comprehension) -->
-    <div class="mt-5 rounded-[12px] border border-border bg-bg/65 p-4">
+    <!-- Visual "Why Punting Won" Gap Bar -->
+    <div class="lab-subpanel mt-4 p-4">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <p class="text-xs font-semibold text-text">
-          The Decision Gap: Make Odds vs. Breakeven Threshold
+          The Decision Gap: Make Odds vs. Breakeven
         </p>
-        <p class="text-xs text-muted">
-          Even the high end of Smack&rsquo;s range (<span class="num">{pHiPct.toFixed(0)}%</span>) fell short of the <span class="num">{beBurnPct.toFixed(0)}%</span> needed.
+        <p class="text-xs text-text-secondary">
+          Even the top of Smack&rsquo;s range (<span class="num">{pHiPct.toFixed(0)}%</span>) fell short of <span class="num">{beBurnPct.toFixed(0)}%</span>.
         </p>
       </div>
 
@@ -125,9 +125,7 @@ const calLinePath = calBins
         role="img"
         aria-label={`Estimated make odds ${pMakePct.toFixed(1)}% (range ${pLoPct.toFixed(0)}% to ${pHiPct.toFixed(0)}%) versus breakeven threshold ${beBurnPct.toFixed(1)}%`}
       >
-        <!-- Full 0-100 track -->
         <rect x={barPadL} y="30" width={barTrackW} height="12" rx="6" class="lab-bar-track" />
-        <!-- Uncertainty range (90% CI) -->
         <rect
           x={barX(pLoPct).toFixed(1)}
           y="28"
@@ -136,7 +134,6 @@ const calLinePath = calBins
           rx="8"
           class="lab-gap-range"
         />
-        <!-- Timeout shift highlight between breakeven without TO and with TO -->
         <rect
           x={barX(beKeepPct).toFixed(1)}
           y="30"
@@ -144,9 +141,7 @@ const calLinePath = calBins
           height="12"
           class="lab-gap-to-shift"
         />
-        <!-- Estimated make dot -->
         <circle cx={barX(pMakePct).toFixed(1)} cy="36" r="6" class="lab-cal-dot" />
-        <!-- Breakeven without TO marker -->
         <line
           x1={barX(beKeepPct).toFixed(1)}
           y1="22"
@@ -154,7 +149,6 @@ const calLinePath = calBins
           y2="48"
           class="lab-marker-line"
         />
-        <!-- Breakeven WITH TO marker -->
         <line
           x1={barX(beBurnPct).toFixed(1)}
           y1="18"
@@ -162,81 +156,77 @@ const calLinePath = calBins
           y2="52"
           class="lab-gap-breakeven-line"
         />
-        <!-- Labels -->
         <text x={barX(pMakePct).toFixed(1)} y="15" text-anchor="middle" class="lab-axis-label lab-axis-highlight">
           Make odds: {pMakePct.toFixed(1)}% ({pLoPct.toFixed(0)}&ndash;{pHiPct.toFixed(0)}%)
         </text>
         <text x={barX(beBurnPct).toFixed(1)} y="66" text-anchor="middle" class="lab-gap-warn-label">
-          Needed with timeout: {beBurnPct.toFixed(1)}%
+          Needed w/ TO: {beBurnPct.toFixed(1)}%
         </text>
         <text x={barPadL} y="66" text-anchor="start" class="lab-axis-label">0%</text>
         <text x={barW - barPadR} y="66" text-anchor="end" class="lab-axis-label">100%</text>
       </svg>
 
       <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted">
-        <span><strong class="font-medium text-text-secondary">Lambeau Weather:</strong> {metar.temp_f}&deg;F &middot; {metar.wind_mph} mph SW wind ({metar.crosswind_mph} mph crosswind)</span>
-        <span><strong class="font-medium text-text-secondary">Air Density:</strong> +{metar.air_density_pct_vs_dome}% denser than a 70&deg;F dome</span>
-        <span><strong class="font-medium text-text-secondary">Timeout vs. Delay:</strong> &minus;{actual.ewpa.timeout_cost_wp_pct.toFixed(2)}% WP vs. &minus;{actual.punt_details.delay_cost_wp_pct.toFixed(2)}% WP</span>
+        <span><strong class="font-medium text-text-secondary">Lambeau Weather:</strong> {metar.temp_f}&deg;F &middot; {metar.wind_mph} mph wind ({metar.crosswind_mph} mph crosswind)</span>
+        <span><strong class="font-medium text-text-secondary">Air Density:</strong> +{metar.air_density_pct_vs_dome}% denser than dome</span>
       </div>
     </div>
   </div>
 
-  <!-- 2. Interactive Simulator — Progressive Disclosure (Simple First, Deep Controls Optional) -->
-  <div id="lab-simulator" class="surface-card scroll-mt-24 p-5 sm:p-7">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-          Interactive What-If Simulator
-        </p>
-        <h2 class="font-display mt-1 text-xl font-medium text-text sm:text-2xl">
-          Test How Weather, Distance &amp; Timeouts Flip the Call
-        </h2>
-        <p class="mt-1 text-sm text-text-secondary">
-          Pick a preset or adjust the sliders below to see when a long kick becomes worth taking.
-        </p>
-      </div>
+  <!-- 2. Interactive Simulator — Progressive Disclosure, Mobile-Friendly Controls -->
+  <div id="lab-simulator" class="lab-panel scroll-mt-24 p-5 sm:p-7">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+        Interactive What-If Simulator
+      </p>
+      <h2 class="font-display mt-1 text-xl font-medium text-text sm:text-2xl">
+        Test How Weather, Distance &amp; Timeouts Flip the Call
+      </h2>
+      <p class="mt-1 text-sm text-text-secondary">
+        Pick a preset or drag the sliders below to see when a long kick becomes worth taking.
+      </p>
     </div>
 
-    <!-- Friendly Scenario Presets -->
-    <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Scenario presets">
+    <!-- Single-row swipeable presets on mobile, wraps cleanly on desktop -->
+    <div class="lab-scroll-row mt-4" role="group" aria-label="Scenario presets">
       <button type="button" data-preset="packers_actual" class="lab-chip lab-chip-active">
-        Packers Actual (30&deg;F + Timeout)
+        Packers Actual (30&deg;F + TO)
       </button>
       <button type="button" data-preset="packers_no_to" class="lab-chip">
-        Without Burning Timeout
+        Without Timeout
       </button>
       <button type="button" data-preset="packers_dome" class="lab-chip">
-        Inside a 70&deg;F Dome
+        70&deg;F Dome
       </button>
       <button type="button" data-preset="mile_high" class="lab-chip">
-        Denver Thin Air (5,280 ft)
+        Denver Thin Air
       </button>
       <button type="button" data-preset="q4_nailbiter" class="lab-chip">
-        Late Q4 Nail-Biter (Up 3)
+        Q4 Nail-Biter (Up 3)
       </button>
     </div>
 
     <!-- Live Plain-English Takeaway Banner -->
     <div
       id="out-narrative"
-      class="mt-5 rounded-[12px] border border-border-strong bg-surface-elevated/60 px-4 py-3 text-sm leading-relaxed text-text-secondary"
+      class="lab-tile mt-4 px-4 py-3.5 text-sm leading-relaxed text-text-secondary"
       aria-live="polite"
     >
       With these settings, <strong class="text-text">taking the delay and punting</strong> beats kicking by
       <strong class="num text-amber">1.7% win chance</strong>. Your kicker needs to make this
-      <strong class="num text-text">63.5%</strong> of the time to break even&mdash;right now the model puts them at
+      <strong class="num text-text">63.5%</strong> of the time to break even&mdash;the model puts them at
       <strong class="num text-text">47.5%</strong>.
     </div>
 
-    <div class="mt-5 grid gap-6 lg:grid-cols-12">
-      <!-- Core Everyday Controls Column -->
-      <div class="space-y-4 lg:col-span-5">
+    <div class="mt-5 grid gap-5 lg:grid-cols-12 lg:gap-6">
+      <!-- Visual Outputs First on Mobile? Controls stay easy to reach right above the chart or side-by-side on desktop -->
+      <div class="space-y-3.5 lg:col-span-5">
         <!-- Prominent Timeout Toggle -->
-        <div class="rounded-[12px] border border-border-strong bg-surface-elevated/70 p-3.5">
+        <div class="lab-tile p-4">
           <label class="flex cursor-pointer items-start justify-between gap-3">
             <div>
               <span class="block text-sm font-semibold text-text">Burn a timeout to kick?</span>
-              <span id="out-to-cost" class="mt-0.5 block text-xs leading-snug text-muted">
+              <span id="out-to-cost" class="mt-0.5 block text-xs leading-snug text-text-secondary">
                 Costs &minus;0.65% win chance (66% chance game is still close late).
               </span>
             </div>
@@ -244,15 +234,15 @@ const calLinePath = calBins
               id="lab-burn-to"
               type="checkbox"
               checked
-              class="mt-1 h-4 w-4 shrink-0 accent-accent"
+              class="mt-1 h-5 w-5 shrink-0 accent-accent"
             />
           </label>
         </div>
 
-        <!-- Core 4 Sliders/Selects -->
-        <div class="space-y-3.5 rounded-[12px] border border-border bg-bg/45 p-4">
+        <!-- Core Everyday Sliders -->
+        <div class="lab-subpanel space-y-4 p-4">
           <div>
-            <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center justify-between text-xs sm:text-[13px]">
               <label for="lab-dist" class="font-semibold text-text">Kick Distance</label>
               <span id="lab-dist-val" class="num font-mono text-text">59 yds (opp 41)</span>
             </div>
@@ -260,7 +250,7 @@ const calLinePath = calBins
           </div>
 
           <div>
-            <label for="lab-env" class="block text-xs font-semibold text-text">Stadium Setting</label>
+            <label for="lab-env" class="block text-xs font-semibold text-text sm:text-[13px]">Stadium Setting</label>
             <select id="lab-env" class="lab-select mt-1.5 w-full">
               <option value="outdoor">Outdoor Stadium (640 ft)</option>
               <option value="dome">Indoor Dome / Closed Roof (70&deg;F)</option>
@@ -268,18 +258,18 @@ const calLinePath = calBins
             </select>
           </div>
 
-          <div class="grid gap-3.5 sm:grid-cols-2">
+          <div class="grid grid-cols-2 gap-3.5">
             <div>
-              <div class="flex items-center justify-between text-xs">
-                <label for="lab-temp" class="font-semibold text-text">Temperature</label>
+              <div class="flex items-center justify-between text-xs sm:text-[13px]">
+                <label for="lab-temp" class="font-semibold text-text">Temp</label>
                 <span id="lab-temp-val" class="num font-mono text-text">30&deg;F</span>
               </div>
               <input id="lab-temp" type="range" min="0" max="95" step="1" value="30" class="lab-range mt-1.5 w-full" />
             </div>
 
             <div>
-              <div class="flex items-center justify-between text-xs">
-                <label for="lab-wind" class="font-semibold text-text">Wind Speed</label>
+              <div class="flex items-center justify-between text-xs sm:text-[13px]">
+                <label for="lab-wind" class="font-semibold text-text">Wind</label>
                 <span id="lab-wind-val" class="num font-mono text-text">9 mph</span>
               </div>
               <input id="lab-wind" type="range" min="0" max="28" step="1" value="9" class="lab-range mt-1.5 w-full" />
@@ -287,7 +277,7 @@ const calLinePath = calBins
           </div>
 
           <div>
-            <label for="lab-kicker" class="block text-xs font-semibold text-text">Kicker</label>
+            <label for="lab-kicker" class="block text-xs font-semibold text-text sm:text-[13px]">Kicker</label>
             <select id="lab-kicker" class="lab-select mt-1.5 w-full">
               {interactive.kickers.map((k) => (
                 <option value={k.id}>
@@ -299,11 +289,11 @@ const calLinePath = calBins
         </div>
 
         <!-- Progressive Disclosure: Advanced Game & Wind Controls -->
-        <details class="lab-details rounded-[12px] border border-border bg-bg/45">
-          <summary class="lab-summary cursor-pointer px-4 py-3 text-xs font-semibold text-text-secondary transition-colors hover:text-text">
+        <details class="lab-details lab-subpanel">
+          <summary class="lab-summary cursor-pointer px-4 py-3.5 text-xs font-semibold text-text-secondary transition-colors hover:text-text">
             Game Situation &amp; Wind Direction (Advanced)
           </summary>
-          <div class="space-y-3.5 border-t border-border px-4 py-3.5">
+          <div class="space-y-4 border-t border-border/60 px-4 py-4">
             <div>
               <label for="lab-wind-angle" class="block text-xs font-medium text-text-secondary">
                 Wind Direction Relative to Goalposts
@@ -315,7 +305,7 @@ const calLinePath = calBins
               </select>
             </div>
 
-            <div class="grid gap-3.5 sm:grid-cols-2">
+            <div class="grid grid-cols-2 gap-3.5">
               <div>
                 <div class="flex items-center justify-between text-xs">
                   <label for="lab-score" class="font-medium text-text-secondary">Score Margin</label>
@@ -335,7 +325,7 @@ const calLinePath = calBins
 
             <div>
               <div class="flex items-center justify-between text-xs">
-                <label for="lab-spread" class="font-medium text-text-secondary">Pre-Game Team Strength (Vegas Spread)</label>
+                <label for="lab-spread" class="font-medium text-text-secondary">Pre-Game Team Strength (Spread)</label>
                 <span id="lab-spread-val" class="num font-mono text-text">Dog by 2.5</span>
               </div>
               <input id="lab-spread" type="range" min="-10" max="10" step="0.5" value="-2.5" class="lab-range mt-1.5 w-full" />
@@ -346,42 +336,41 @@ const calLinePath = calBins
 
       <!-- Visual Outputs & Live Curve Column -->
       <div class="space-y-4 lg:col-span-7">
-        <!-- 3 Clean Key Numbers -->
-        <div class="grid gap-3 sm:grid-cols-3">
-          <div class="rounded-[12px] border border-border bg-surface-elevated/50 p-3.5">
-            <p class="text-[11px] font-medium text-muted">Win Impact vs. Punt</p>
-            <p id="out-ewpa" class="num mt-1 text-2xl font-semibold text-amber">&minus;1.7%</p>
-            <p id="out-ewpa-ci" class="num mt-0.5 text-[11px] text-muted">Range: &minus;2.8% to &minus;0.7%</p>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div class="lab-tile p-3.5">
+            <p class="text-xs font-medium text-muted">Win Impact</p>
+            <p id="out-ewpa" class="num mt-1 text-xl font-semibold text-amber sm:text-2xl">&minus;1.7%</p>
+            <p id="out-ewpa-ci" class="num mt-0.5 text-xs text-muted">Range: &minus;2.8% to &minus;0.7%</p>
           </div>
 
-          <div class="rounded-[12px] border border-border bg-surface-elevated/50 p-3.5">
-            <p class="text-[11px] font-medium text-muted">Make Odds vs. Needed</p>
-            <p class="num mt-1 text-xl font-semibold text-text">
+          <div class="lab-tile p-3.5">
+            <p class="text-xs font-medium text-muted">Make vs. Needed</p>
+            <p class="num mt-1 text-lg font-semibold text-text sm:text-xl">
               <span id="out-pmake">47.5%</span>
-              <span class="text-xs font-normal text-muted"> vs <span id="out-breakeven">63.5%</span></span>
+              <span class="text-xs font-normal text-muted"> / <span id="out-breakeven">63.5%</span></span>
             </p>
-            <p id="out-pmake-ci" class="num mt-0.5 text-[11px] text-muted">Likely range: 38%&ndash;57%</p>
+            <p id="out-pmake-ci" class="num mt-0.5 text-xs text-muted">Range: 38%&ndash;57%</p>
           </div>
 
-          <div class="rounded-[12px] border border-border bg-surface-elevated/50 p-3.5">
-            <p class="text-[11px] font-medium text-muted">Best Choice</p>
-            <p id="out-rec" class="mt-1 text-xl font-semibold text-accent-bright">Delay + Punt</p>
-            <p id="out-dome-eq" class="num mt-0.5 text-[11px] text-muted">Feels like 63.0 yds indoors</p>
+          <div class="lab-tile col-span-2 p-3.5 sm:col-span-1">
+            <p class="text-xs font-medium text-muted">Best Choice</p>
+            <p id="out-rec" class="mt-1 text-lg font-semibold text-accent-bright sm:text-xl">Delay + Punt</p>
+            <p id="out-dome-eq" class="num mt-0.5 text-xs text-muted">Feels like 63.0 yds indoors</p>
           </div>
         </div>
 
         <!-- Labeled Interactive Distance Curve -->
-        <div class="rounded-[12px] border border-border bg-bg/70 p-3.5">
+        <div class="lab-subpanel p-3.5 sm:p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2">
             <span class="text-xs font-semibold text-text">How Kick Distance Changes Win Impact</span>
-            <div class="flex flex-wrap items-center gap-3 text-[11px] text-muted">
+            <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
               <span class="inline-flex items-center gap-1.5">
                 <span class="inline-block h-2 w-2 rounded-full bg-accent-bright" aria-hidden="true" />
-                Your scenario (shaded = uncertainty)
+                Your scenario
               </span>
               <span class="inline-flex items-center gap-1.5">
                 <span class="inline-block h-0.5 w-4 border-t border-dashed border-muted" aria-hidden="true" />
-                70&deg;F Indoor Dome
+                70&deg;F Dome
               </span>
             </div>
           </div>
@@ -395,18 +384,18 @@ const calLinePath = calBins
         </div>
 
         <!-- Side-by-Side Choice Comparison -->
-        <div class="grid gap-2.5 text-xs sm:grid-cols-3">
-          <div id="card-punt" class="rounded-[10px] border border-border bg-surface-elevated/40 px-3.5 py-2.5">
-            <span class="block text-[11px] text-muted">Punt (Keep Timeout)</span>
-            <span id="out-punt-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">81.9% win</span>
+        <div class="grid grid-cols-3 gap-2.5 text-xs">
+          <div id="card-punt" class="lab-tile px-3 py-2.5">
+            <span class="block text-muted">Punt</span>
+            <span id="out-punt-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">81.9%</span>
           </div>
-          <div id="card-kick" class="rounded-[10px] border border-border bg-surface-elevated/40 px-3.5 py-2.5">
-            <span class="block text-[11px] text-muted">Attempt Field Goal</span>
-            <span id="out-kick-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">80.2% win</span>
+          <div id="card-kick" class="lab-tile px-3 py-2.5">
+            <span class="block text-muted">Kick FG</span>
+            <span id="out-kick-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">80.2%</span>
           </div>
-          <div id="card-go" class="rounded-[10px] border border-border bg-surface-elevated/40 px-3.5 py-2.5">
-            <span class="block text-[11px] text-muted">Go For It (4th &amp; 11)</span>
-            <span id="out-go-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">80.3% win</span>
+          <div id="card-go" class="lab-tile px-3 py-2.5">
+            <span class="block text-muted">Go (4th&amp;11)</span>
+            <span id="out-go-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">80.3%</span>
           </div>
         </div>
 
@@ -417,20 +406,20 @@ const calLinePath = calBins
     </div>
   </div>
 
-  <!-- 3. Why You Can Trust the Model + Why Cold Kick Stats Fool People -->
+  <!-- 3. Model Accuracy + Hidden Data Traps -->
   <div class="grid items-start gap-6 lg:grid-cols-12">
     <!-- Trust & Accuracy Card -->
-    <div class="surface-card p-5 lg:col-span-5">
-      <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+    <div class="lab-panel p-5 sm:p-6 lg:col-span-5">
+      <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
         Model Accuracy Check
       </p>
-      <h3 class="font-display mt-1 text-lg font-medium text-text">
+      <h3 class="font-display mt-1 text-lg font-medium text-text sm:text-xl">
         When It Predicts 70%, Kickers Make ~70%
       </h3>
-      <p class="mt-1.5 text-xs leading-relaxed text-text-secondary">
+      <p class="mt-1.5 text-sm leading-relaxed text-text-secondary">
         I trained the model only on 2016&ndash;2023 kicks, then tested it blindly on
         <strong class="num font-semibold text-text">{validation.kick_walkforward.test_n.toLocaleString()} kicks from 2024&ndash;2026</strong>.
-        The blue dots hug the dashed &ldquo;perfect calibration&rdquo; diagonal, and adding weather physics beats a distance-only model on 50+ yard kicks.
+        Adding weather physics beats a distance-only model on 50+ yard kicks.
       </p>
 
       <svg
@@ -476,33 +465,33 @@ const calLinePath = calBins
       </svg>
 
       <!-- Collapsible Technical Metrics & Plain-English Glossary -->
-      <details class="lab-details mt-4 rounded-[10px] border border-border bg-surface-elevated/35">
-        <summary class="lab-summary cursor-pointer px-3.5 py-2.5 text-xs font-semibold text-text-secondary hover:text-text">
+      <details class="lab-details lab-subpanel mt-4">
+        <summary class="lab-summary cursor-pointer px-4 py-3 text-xs font-semibold text-text-secondary hover:text-text">
           Under the Hood: Metrics &amp; Glossary
         </summary>
-        <div class="space-y-2.5 border-t border-border px-3.5 py-3 text-xs leading-relaxed text-text-secondary">
-          <div class="grid grid-cols-2 gap-2 font-mono text-[11px]">
-            <div class="rounded-lg border border-border bg-bg/60 p-2">
-              <span class="block text-muted">50+ yd Brier (lower = better)</span>
+        <div class="space-y-2.5 border-t border-border/60 px-4 py-3.5 text-xs leading-relaxed text-text-secondary">
+          <div class="grid grid-cols-2 gap-2.5 font-mono text-xs">
+            <div class="rounded-lg bg-surface p-2.5">
+              <span class="block text-[11px] text-muted">50+ yd Brier</span>
               <span class="font-semibold text-text">
                 {validation.kick_walkforward.brier_50plus_full} vs {validation.kick_walkforward.brier_50plus_dist_only}
               </span>
             </div>
-            <div class="rounded-lg border border-border bg-bg/60 p-2">
-              <span class="block text-muted">Airport METAR Matched</span>
+            <div class="rounded-lg bg-surface p-2.5">
+              <span class="block text-[11px] text-muted">METAR Matched</span>
               <span class="font-semibold text-text">
                 {meta.metar_match_pct}% ({meta.metar_matched_outdoor_kicks.toLocaleString()})
               </span>
             </div>
           </div>
           <p>
-            <strong class="text-text">Win Impact (EWPA):</strong> Expected change in a team&rsquo;s win probability from kicking instead of punting, averaged across both makes and misses.
+            <strong class="text-text">Win Impact (EWPA):</strong> Expected change in win probability from kicking instead of punting, averaged across makes and misses.
           </p>
           <p>
-            <strong class="text-text">Breakeven Odds:</strong> The minimum make percentage a kicker needs just to tie punting&rsquo;s expected win probability.
+            <strong class="text-text">Breakeven Odds:</strong> Minimum make rate needed just to tie punting&rsquo;s expected win probability.
           </p>
           <p>
-            <strong class="text-text">Partial Pooling:</strong> Shrinks small-sample rookies toward the NFL average so 20 kicks don&rsquo;t get over-trusted like 250 kicks.
+            <strong class="text-text">Partial Pooling:</strong> Shrinks small-sample rookies toward the NFL average so 20 kicks aren&rsquo;t over-trusted like 250 kicks.
           </p>
         </div>
       </details>
@@ -510,38 +499,38 @@ const calLinePath = calBins
 
     <!-- Right Column: Selection Bias + Smack Split -->
     <div class="space-y-6 lg:col-span-7">
-      <div class="surface-card p-5">
-        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+      <div class="lab-panel p-5 sm:p-6">
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Hidden Trap in the Data
         </p>
-        <h3 class="font-display mt-1 text-lg font-medium text-text">
+        <h3 class="font-display mt-1 text-lg font-medium text-text sm:text-xl">
           Why Cold-Weather Kick Stats Look Better Than They Are
         </h3>
-        <p class="mt-1.5 text-xs leading-relaxed text-text-secondary">
+        <p class="mt-1.5 text-sm leading-relaxed text-text-secondary">
           From the opponent&rsquo;s 40&ndash;44 yard line (57&ndash;61 yd kicks, outside the end of a half),
           coaches try a field goal <strong class="text-text">6&times; less often</strong> in freezing weather than indoors&mdash;and
-          <strong class="num text-text">{validation.selection_diagnostics.cold_58plus_end_of_half_share_pct}%</strong> of all freezing 58+ yard attempts happen right before halftime when a miss has no downside.
+          <strong class="num text-text">{validation.selection_diagnostics.cold_58plus_end_of_half_share_pct}%</strong> of freezing 58+ yard attempts happen right before halftime when a miss has no downside.
         </p>
 
-        <div class="mt-3 overflow-x-auto">
-          <table class="w-full text-left text-xs">
+        <div class="mt-3.5 overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-[13px]">
             <thead>
-              <tr class="border-b border-border text-[11px] text-muted">
+              <tr class="border-b border-border/70 text-xs text-muted">
                 <th class="py-2 pr-3 font-medium">Conditions</th>
-                <th class="py-2 px-3 font-medium text-right">4th Downs</th>
-                <th class="py-2 px-3 font-medium text-right">Kicks Tried</th>
-                <th class="py-2 px-3 font-medium text-right">How Often Coaches Kick</th>
-                <th class="py-2 pl-3 font-medium text-right">Made</th>
+                <th class="hidden py-2 px-3 font-medium text-right sm:table-cell">4th Downs</th>
+                <th class="py-2 px-2 font-medium text-right sm:px-3">Kicks</th>
+                <th class="py-2 px-2 font-medium text-right sm:px-3">Kick Rate</th>
+                <th class="py-2 pl-2 font-medium text-right sm:pl-3">Made</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-border/70">
+            <tbody class="divide-y divide-border/50">
               {validation.selection_diagnostics.attempt_rate_by_env.map((row) => (
                 <tr>
-                  <td class="py-2 pr-3 font-medium text-text">{row.bucket}</td>
-                  <td class="num py-2 px-3 text-right font-mono text-text-secondary">{row.fourth_downs}</td>
-                  <td class="num py-2 px-3 text-right font-mono text-text-secondary">{row.fg_attempts}</td>
-                  <td class="num py-2 px-3 text-right font-mono font-semibold text-text">{row.attempt_rate_pct}%</td>
-                  <td class="num py-2 pl-3 text-right font-mono text-text-secondary">
+                  <td class="py-2.5 pr-3 font-medium text-text">{row.bucket}</td>
+                  <td class="num hidden py-2.5 px-3 text-right font-mono text-text-secondary sm:table-cell">{row.fourth_downs}</td>
+                  <td class="num py-2.5 px-2 text-right font-mono text-text-secondary sm:px-3">{row.fg_attempts}</td>
+                  <td class="num py-2.5 px-2 text-right font-mono font-semibold text-text sm:px-3">{row.attempt_rate_pct}%</td>
+                  <td class="num py-2.5 pl-2 text-right font-mono text-text-secondary sm:pl-3">
                     {row.fg_make_rate_pct !== null ? `${row.fg_make_rate_pct}%` : "—"}
                   </td>
                 </tr>
@@ -551,37 +540,38 @@ const calLinePath = calBins
         </div>
       </div>
 
-      <div class="surface-card p-5">
-        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+      <div class="lab-panel p-5 sm:p-6">
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Trey Smack&rsquo;s 2026 Long Kicks (50+ Yards)
         </p>
-        <h3 class="font-display mt-1 text-lg font-medium text-text">
+        <h3 class="font-display mt-1 text-lg font-medium text-text sm:text-xl">
           5-for-5 Indoors or Warm &middot; 0-for-2 in Cold Lambeau Air
         </h3>
-        <p class="mt-1 text-xs text-text-secondary">
-          The Packers&rsquo; headset staff remembered his 59-yarder in Minneapolis and 58-yarder in 86&deg;F Tampa&mdash;without discounting for 30&deg;F wind.
+        <p class="mt-1.5 text-sm leading-relaxed text-text-secondary">
+          The headset staff remembered his 59-yarder in Minneapolis and 58-yarder in 86&deg;F Tampa&mdash;without discounting for 30&deg;F wind.
         </p>
-        <div class="mt-3 overflow-x-auto">
-          <table class="w-full text-left text-xs">
+        <div class="mt-3.5 overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-[13px]">
             <thead>
-              <tr class="border-b border-border text-[11px] text-muted">
-                <th class="py-1.5 pr-3 font-medium">Wk</th>
-                <th class="py-1.5 px-2 font-medium">Opp</th>
-                <th class="py-1.5 px-2 font-medium">Stadium &amp; Weather</th>
-                <th class="py-1.5 px-2 font-medium text-right">Dist</th>
-                <th class="py-1.5 pl-2 font-medium text-right">Result</th>
+              <tr class="border-b border-border/70 text-xs text-muted">
+                <th class="py-2 pr-2 font-medium">Wk</th>
+                <th class="py-2 px-2 font-medium">Game &amp; Conditions</th>
+                <th class="py-2 px-2 font-medium text-right">Dist</th>
+                <th class="py-2 pl-2 font-medium text-right">Result</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-border/70">
+            <tbody class="divide-y divide-border/50">
               {flagship.smack_50plus_2026.map((k) => (
                 <tr>
-                  <td class="num py-1.5 pr-3 font-mono text-muted">W{k.week}</td>
-                  <td class="py-1.5 px-2 font-medium text-text">{k.opponent}</td>
-                  <td class="py-1.5 px-2 text-text-secondary">
-                    {k.stadium} &middot; {k.is_outdoor ? `${k.temp_f}°F, ${k.wind_mph} mph` : "Indoor Dome"}
+                  <td class="num py-2.5 pr-2 font-mono text-muted">W{k.week}</td>
+                  <td class="py-2.5 px-2">
+                    <span class="font-medium text-text">vs {k.opponent}</span>
+                    <span class="block text-xs text-muted sm:inline sm:ml-1.5">
+                      {k.is_outdoor ? `${k.temp_f}°F, ${k.wind_mph} mph` : "Indoor Dome"}
+                    </span>
                   </td>
-                  <td class="num py-1.5 px-2 text-right font-mono text-text">{k.distance} yd</td>
-                  <td class="py-1.5 pl-2 text-right">
+                  <td class="num py-2.5 px-2 text-right font-mono text-text">{k.distance} yd</td>
+                  <td class="py-2.5 pl-2 text-right">
                     <span class={k.result === "made" ? "font-semibold text-sage" : "font-semibold text-amber"}>
                       {k.result}
                     </span>
@@ -595,22 +585,22 @@ const calLinePath = calBins
     </div>
   </div>
 
-  <!-- 4. 2026 Season Explorer — Friendlier Labels & Clearer Scan -->
-  <div class="surface-card p-5 sm:p-7">
-    <div class="flex flex-wrap items-end justify-between gap-4">
+  <!-- 4. 2026 Season Explorer — Zero Horizontal Scroll on Mobile -->
+  <div class="lab-panel p-5 sm:p-7">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           2026 Season Comparison ({season_2026_explorer.length} Notable Long Kicks)
         </p>
         <h3 class="font-display mt-1 text-xl font-medium text-text">
-          How Sunday&rsquo;s Kick Ranked Against Every Other 2026 Long Attempt
+          How Sunday&rsquo;s Kick Ranked Against 2026&rsquo;s Other Long Attempts
         </h3>
-        <p class="mt-1 text-xs text-text-secondary">
-          Ranked from worst to best win-chance impact vs. punting. A <span class="rounded border border-amber/40 bg-amber/10 px-1 py-0.5 font-mono text-[10px] font-semibold text-amber">TO</span> badge means the coach burned a timeout first. Click <strong>Try it</strong> to load any play into the simulator.
+        <p class="mt-1 text-sm text-text-secondary">
+          Ranked from worst to best win-chance impact vs. punting. Tap <strong>Try it</strong> to load any play into the simulator.
         </p>
       </div>
 
-      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter 2026 kicks">
+      <div class="lab-scroll-row" role="group" aria-label="Filter 2026 kicks">
         <button type="button" data-explorer-filter="all" class="lab-chip lab-chip-active">All</button>
         <button type="button" data-explorer-filter="gb" class="lab-chip">Packers</button>
         <button type="button" data-explorer-filter="timeout" class="lab-chip">Burned Timeout</button>
@@ -618,22 +608,22 @@ const calLinePath = calBins
       </div>
     </div>
 
-    <div class="mt-4 max-h-[380px] overflow-auto rounded-[10px] border border-border">
-      <table class="w-full text-left text-xs">
-        <thead class="sticky top-0 bg-surface-elevated text-[11px] text-muted">
-          <tr class="border-b border-border">
-            <th class="py-2.5 pl-3 pr-2 font-medium">Wk</th>
-            <th class="py-2.5 px-2 font-medium">Game &amp; Situation</th>
-            <th class="py-2.5 px-2 font-medium">Kicker</th>
-            <th class="py-2.5 px-2 font-medium text-right">Kick</th>
-            <th class="py-2.5 px-2 font-medium">Weather</th>
-            <th class="py-2.5 px-2 font-medium text-right">Make Odds</th>
+    <div class="lab-subpanel mt-4 max-h-[420px] overflow-y-auto">
+      <table class="w-full text-left text-xs sm:text-[13px]">
+        <thead class="sticky top-0 bg-surface-elevated text-xs text-muted">
+          <tr class="border-b border-border/70">
+            <th class="hidden py-2.5 pl-3.5 pr-2 font-medium md:table-cell">Wk</th>
+            <th class="py-2.5 pl-3.5 pr-2 font-medium md:pl-2">Game &amp; Kick</th>
+            <th class="hidden py-2.5 px-2 font-medium md:table-cell">Kicker</th>
+            <th class="hidden py-2.5 px-2 font-medium text-right md:table-cell">Dist</th>
+            <th class="hidden py-2.5 px-2 font-medium md:table-cell">Weather</th>
+            <th class="hidden py-2.5 px-2 font-medium text-right md:table-cell">Make Odds</th>
             <th class="py-2.5 px-2 font-medium text-right">Win Impact</th>
-            <th class="py-2.5 px-2 font-medium text-right">Outcome</th>
-            <th class="py-2.5 pl-2 pr-3 font-medium text-right">Simulate</th>
+            <th class="hidden py-2.5 px-2 font-medium text-right sm:table-cell">Outcome</th>
+            <th class="py-2.5 pl-2 pr-3.5 font-medium text-right">Try</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-border/70">
+        <tbody class="divide-y divide-border/50">
           {season_2026_explorer.map((play, idx) => (
             <tr
               data-explorer-row
@@ -641,42 +631,54 @@ const calLinePath = calBins
               data-burned={String(play.burned_to)}
               data-temp={String(play.temp_f)}
               data-outdoor={String(play.is_outdoor)}
-              class={play.game_id === flagship.game_id ? "bg-amber/10" : "hover:bg-surface-elevated/40"}
+              class={play.game_id === flagship.game_id ? "bg-amber-soft" : "hover:bg-surface-elevated/40"}
             >
-              <td class="num py-2 pl-3 pr-2 font-mono text-muted">W{play.week}</td>
-              <td class="py-2 px-2">
-                <span class="font-semibold text-text">{play.posteam}</span>
-                <span class="text-muted"> vs {play.defteam}</span>
-                <span class="ml-1.5 font-mono text-[11px] text-muted">
+              <td class="num hidden py-2.5 pl-3.5 pr-2 font-mono text-muted md:table-cell">W{play.week}</td>
+              <td class="py-2.5 pl-3.5 pr-2 md:pl-2">
+                <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <span class="font-mono text-muted md:hidden">W{play.week}</span>
+                  <span class="font-semibold text-text">{play.posteam}</span>
+                  <span class="text-muted">vs {play.defteam}</span>
+                  {play.burned_to && (
+                    <span
+                      class="rounded bg-amber-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber"
+                      title="Burned a timeout before attempting this kick"
+                    >
+                      TO
+                    </span>
+                  )}
+                </div>
+                <div class="mt-0.5 text-xs text-muted md:hidden">
+                  <span class="num font-mono text-text-secondary">{play.kick_distance} yd</span>
+                  &middot; {play.kicker} &middot; {play.is_outdoor ? `${play.temp_f}°F` : "Dome"}
+                </div>
+                <span class="hidden font-mono text-[11px] text-muted md:inline">
                   Q{play.qtr} {play.time} ({play.score_diff > 0 ? `+${play.score_diff}` : play.score_diff})
                 </span>
-                {play.burned_to && (
-                  <span
-                    class="ml-1.5 rounded border border-amber/40 bg-amber/10 px-1 py-0.5 font-mono text-[10px] font-semibold text-amber"
-                    title="Burned a timeout before attempting this kick"
-                  >
-                    TO
-                  </span>
-                )}
               </td>
-              <td class="py-2 px-2 text-text-secondary">{play.kicker}</td>
-              <td class="num py-2 px-2 text-right font-mono text-text">{play.kick_distance} yd</td>
-              <td class="py-2 px-2 font-mono text-[11px] text-muted">
+              <td class="hidden py-2.5 px-2 text-text-secondary md:table-cell">{play.kicker}</td>
+              <td class="num hidden py-2.5 px-2 text-right font-mono text-text md:table-cell">{play.kick_distance} yd</td>
+              <td class="hidden py-2.5 px-2 font-mono text-xs text-muted md:table-cell">
                 {play.is_outdoor ? `${play.temp_f}°F · ${play.wind_mph} mph` : "Indoor Dome"}
               </td>
-              <td class="num py-2 px-2 text-right font-mono text-text-secondary">{play.p_make_pct}%</td>
-              <td
-                class:list={[
-                  "num py-2 px-2 text-right font-mono font-semibold",
-                  play.ewpa_vs_punt_pct >= 0 ? "text-sage" : "text-amber",
-                ]}
-              >
-                {play.ewpa_vs_punt_pct >= 0 ? `+${play.ewpa_vs_punt_pct.toFixed(1)}%` : `${play.ewpa_vs_punt_pct.toFixed(1)}%`}
+              <td class="num hidden py-2.5 px-2 text-right font-mono text-text-secondary md:table-cell">{play.p_make_pct}%</td>
+              <td class="py-2.5 px-2 text-right">
+                <span
+                  class:list={[
+                    "num block font-mono font-semibold",
+                    play.ewpa_vs_punt_pct >= 0 ? "text-sage" : "text-amber",
+                  ]}
+                >
+                  {play.ewpa_vs_punt_pct >= 0 ? `+${play.ewpa_vs_punt_pct.toFixed(1)}%` : `${play.ewpa_vs_punt_pct.toFixed(1)}%`}
+                </span>
+                <span class="num block text-[11px] text-muted md:hidden">
+                  {play.p_make_pct}% &middot; {play.result}
+                </span>
               </td>
-              <td class="py-2 px-2 text-right">
+              <td class="hidden py-2.5 px-2 text-right sm:table-cell">
                 <span class={play.result === "made" ? "text-sage" : "text-muted"}>{play.result}</span>
               </td>
-              <td class="py-2 pl-2 pr-3 text-right">
+              <td class="py-2.5 pl-2 pr-3.5 text-right">
                 <button type="button" data-load-play={String(idx)} class="lab-load-btn">
                   Try it
                 </button>

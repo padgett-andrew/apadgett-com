@@ -15,7 +15,7 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
   description={`Curriculum Vitae for ${profile.name} — ${profile.headline}.`}
 >
   <div class="max-w-3xl">
-    <section class="border-b border-border pb-8">
+    <section class="border-b border-border/60 pb-7 sm:pb-8">
       <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
         <div>
           <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
@@ -67,10 +67,10 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
         Experience
       </h2>
 
-      <div class="mt-6 space-y-8">
+      <div class="mt-6 space-y-7 sm:space-y-8">
         {
           profile.experience.map((item) => (
-            <article class="border-l-2 border-border-strong pl-5">
+            <article class="border-l border-border-strong/80 pl-4 sm:pl-5">
               <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <h3 class="text-lg font-semibold text-text">{item.role}</h3>

@@ -16,7 +16,7 @@ const { Content } = await render(post);
 ---
 
 <BaseLayout title={data.title} description={data.summary}>
-  <article>
+  <article class="max-w-3xl">
     <a
       href="/writing"
       class="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-text"
@@ -25,7 +25,7 @@ const { Content } = await render(post);
       Back to writing
     </a>
 
-    <header class="mt-5 border-b border-border pb-6">
+    <header class="mt-5 border-b border-border/60 pb-6">
       <time
         datetime={data.publishedAt.toISOString()}
         class="num text-xs font-medium uppercase tracking-[0.12em] text-muted"
