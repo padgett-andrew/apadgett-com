@@ -221,6 +221,10 @@ describe("Static build CSP & privacy invariants", () => {
       path.join(distDir, "writing", "building-a-shared-design-system", "index.html"),
       "utf8"
     );
+    const econHtml = fs.readFileSync(
+      path.join(distDir, "writing", "creative-destruction-and-ai", "index.html"),
+      "utf8"
+    );
 
     expect(nflHtml).toContain('data-essay-chart="nfl-lambeau-gap"');
     expect(nflHtml).toContain('data-essay-chart="nfl-distance-gap"');
@@ -229,6 +233,9 @@ describe("Static build CSP & privacy invariants", () => {
     expect(designHtml).toContain('data-essay-chart="design-wcag-contrast"');
     expect(designHtml).toContain('data-essay-chart="design-svg-scaling"');
     expect(designHtml).toContain('class="editorial-pullquote"');
+    expect(econHtml).toContain('data-essay-chart="econ-tax-asymmetry"');
+    expect(econHtml).toContain('class="editorial-pullquote"');
+    expect(econHtml).toContain('class="editorial-stat-strip"');
   });
 
   it("keeps public/theme-init.js byte-for-byte in sync with @apadgett/design", () => {

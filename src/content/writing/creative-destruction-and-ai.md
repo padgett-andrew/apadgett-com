@@ -22,6 +22,10 @@ Inside an established democracy, the friction is subtler. Economists working in 
 
 Academic finance illuminates a second dimension of disruption. Major technological transitions reprice legacy firms and [trigger speculative booms and busts](https://www.aeaweb.org/articles?id=10.1257/aer.99.4.1451) while investors sort winners from losers. They also land squarely on household balance sheets. In personal finance, an individual's [future lifetime earnings function much like a bond](https://www.nber.org/papers/w3954), generating a relatively predictable stream of cash flows tied to a specialized skill set. Increasingly capable AI acts as an exogenous shock that [downgrades that personal bond rating](https://www.nber.org/papers/w31846). Expected earnings grow more precarious, and unlike an institutional investor, a mid-career worker can't easily hedge or diversify away a profession.
 
+<aside class="editorial-pullquote">
+  <p>Increasingly capable AI acts as an exogenous shock that downgrades that personal bond rating. Expected earnings grow more precarious, and unlike an institutional investor, a mid-career worker can't easily hedge or diversify away a profession.</p>
+</aside>
+
 Even in the United States, inclusive institutions are never self-executing. Guarded corporate interests and political factions can still exercise outsized leverage, calcifying market entry and eroding the dynamism that sustains American economic hegemony.
 
 ## Keeping Competition Contestable
@@ -32,7 +36,27 @@ Traditional antitrust, anchored in short-term consumer prices, misses much of wh
 
 Regulatory design carries a parallel risk. In a democracy, dominant incumbents rarely lobby to outlaw new technology; they favor intricate compliance regimes after they've already achieved scale. [Heavy compute thresholds](https://law-ai.org/the-role-of-compute-thresholds-for-ai-governance/) or federal licensing gates framed around safety can quietly entrench today's frontier labs at the expense of open-weight ecosystems and smaller challengers. Prioritizing interoperability, data portability, and mandatory sunset clauses helps prevent well-intentioned rules from hardening into permanent barriers.
 
+<aside class="editorial-pullquote">
+  <p>In a democracy, dominant incumbents rarely lobby to outlaw new technology; they favor intricate compliance regimes after they've already achieved scale.</p>
+</aside>
+
 Tax policy deserves the same scrutiny. The US tax code [taxes human labor heavily while subsidizing software and capital equipment](https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/) through accelerated write-offs. That asymmetry nudges firms toward what Acemoglu and Pascual Restrepo term ["so-so automation,"](https://www.aeaweb.org/articles?id=10.1257/jep.33.2.3) replacing workers even when net productivity gains are thin. Restoring tax neutrality between capital and labor wouldn't impede AI adoption; it would stop tilting corporate incentives toward displacement over augmentation and new task creation.
+
+<figure class="editorial-chart bleed-mobile" data-essay-chart="econ-tax-asymmetry">
+  <div class="editorial-chart-head">
+    <p class="editorial-chart-kicker">Capital–Labor Tax Asymmetry</p>
+    <p class="editorial-chart-title">How the US Tax Code Subsidizes Automation Over Human Labor</p>
+    <p class="editorial-chart-sub">Effective US marginal tax rates on human labor versus software and equipment, compared against Acemoglu, Manera, and Restrepo's model-optimal neutral benchmark.</p>
+  </div>
+  <div class="editorial-chart-controls" role="group" aria-label="Tax asymmetry chart view">
+    <button type="button" class="editorial-tab" data-chart-mode="compare" aria-pressed="true">Current vs. Optimal</button>
+    <button type="button" class="editorial-tab" data-chart-mode="era" aria-pressed="false">Software Over Time</button>
+  </div>
+  <div class="editorial-chart-stage">
+    <svg class="editorial-chart-svg" role="img" aria-label="Comparison of US effective marginal tax rates on human labor versus software and equipment capital"></svg>
+  </div>
+  <figcaption class="editorial-chart-caption">Source: Daron Acemoglu, Andrea Manera, and Pascual Restrepo, <a href="https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/">"Does the U.S. Tax Code Favor Automation?"</a> Brookings Papers on Economic Activity (2020), and MIT Stone Center synthesis.</figcaption>
+</figure>
 
 ## Upgrading Human Capital and Widening the Upside
 
@@ -43,6 +67,24 @@ Strengthening the bond starts with [dismantling job lock](https://www.nber.org/p
 Offsetting residual earnings risk requires broader participation in capital markets. One straightforward hedge against labor disruption is owning equity in the firms capturing the productivity gains. Yet high-growth technology companies now [remain private far longer](https://www.nber.org/papers/w26317), often until valuations reach tens or hundreds of billions of dollars, leaving everyday savers locked out of the steepest compounding years. Lowering the friction to public listings widens access to that upside.
 
 Geographic mobility matters just as much. Restrictive local zoning operates like an extractive moat for incumbent homeowners, [choking housing supply in the metropolitan areas](https://www.aeaweb.org/articles?id=10.1257/mac.20170388) where AI-driven industries cluster. Letting high-demand cities build gives workers a realistic path to relocate where new opportunities emerge.
+
+<aside class="editorial-stat-strip" aria-label="Three household policy levers for the AI economy">
+  <div class="editorial-stat-item">
+    <p class="editorial-stat-eyebrow">01 · Upgrade the Bond</p>
+    <p class="editorial-stat-value editorial-stat-value-accent">Portable</p>
+    <p class="editorial-stat-note">Detach healthcare and retirement from employers, curb non-competes, and invest in mid-career retraining.</p>
+  </div>
+  <div class="editorial-stat-item">
+    <p class="editorial-stat-eyebrow">02 · Hedge With Equity</p>
+    <p class="editorial-stat-value editorial-stat-value-warn">5 → 12+ yrs</p>
+    <p class="editorial-stat-note">Median US age at IPO more than doubled since 1999–2000; lower listing friction widens early compounding.</p>
+  </div>
+  <div class="editorial-stat-item">
+    <p class="editorial-stat-eyebrow">03 · Unlock Mobility</p>
+    <p class="editorial-stat-value">Abundance</p>
+    <p class="editorial-stat-note">Loosen exclusionary zoning in high-demand metros so workers can move toward emerging industries.</p>
+  </div>
+</aside>
 
 ## AI and the Durability of American Dynamism
 

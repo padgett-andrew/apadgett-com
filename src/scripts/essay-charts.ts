@@ -1,4 +1,5 @@
 import { mountDesignContrastChart, mountDesignSvgScalingChart } from "./essay-charts/design-charts";
+import { mountEconTaxChart } from "./essay-charts/econ-charts";
 import { mountNflLambeauChart } from "./essay-charts/nfl-lambeau-chart";
 import { mountNflCoachChart, mountNflDistanceChart } from "./essay-charts/nfl-season-charts";
 
@@ -10,6 +11,7 @@ const REGISTRY: Record<string, ChartMounter> = {
   "nfl-coach-leaderboard": mountNflCoachChart,
   "design-wcag-contrast": mountDesignContrastChart,
   "design-svg-scaling": mountDesignSvgScalingChart,
+  "econ-tax-asymmetry": mountEconTaxChart,
 };
 
 function initEssayCharts(): void {
