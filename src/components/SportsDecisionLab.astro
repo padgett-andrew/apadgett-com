@@ -59,9 +59,9 @@ const calLinePath = calBins
     <!-- Plain-English Verdict Callout (Single Clean Tonal Band) -->
     <div class="lab-banner-warn mt-5 px-4 py-3.5 text-sm leading-relaxed text-text sm:px-5">
       <strong class="font-semibold text-text">Bottom line:</strong>
-      Kicking cost Green Bay an estimated <strong class="num font-semibold text-amber">&minus;1.8% win chance</strong>
+      Kicking cost Green Bay an estimated <strong class="num font-semibold text-amber">&minus;{Math.abs(actual.ewpa.kick_vs_punt_pct).toFixed(1)}% win chance</strong>
       (the worst long-kick decision of the 2026 season). Freezing crosswind made 59 yards play like
-      <strong class="num">63 yards indoors</strong>, and burning a timeout cost <strong class="num">3&times; more</strong>
+      <strong class="num">{actual.dome_equiv_distance.toFixed(0)} yards indoors</strong>, and burning a timeout cost <strong class="num">3&times; more</strong>
       than taking the 5-yard delay of game.
     </div>
 
@@ -73,7 +73,7 @@ const calLinePath = calBins
           &minus;{Math.abs(actual.ewpa.kick_vs_punt_pct).toFixed(1)}%
         </p>
         <p class="mt-1 text-xs leading-snug text-text-secondary">
-          <span class="num font-medium text-text">0.2%</span> chance kick beat punt
+          <span class="num font-medium text-text">{(actual.ewpa.prob_kick_beats_punt * 100).toFixed(1)}%</span> chance kick beat punt
         </p>
       </div>
 
@@ -223,9 +223,9 @@ const calLinePath = calBins
       aria-live="polite"
     >
       With these settings, <strong class="text-text">taking the delay and punting</strong> beats kicking by
-      <strong class="num text-amber">1.7% win chance</strong>. Your kicker needs to make this
-      <strong class="num text-text">63.5%</strong> of the time to break even&mdash;the model puts them at
-      <strong class="num text-text">47.5%</strong>.
+      <strong class="num text-amber">{Math.abs(actual.ewpa.kick_vs_punt_pct).toFixed(1)}% win chance</strong>. Your kicker needs to make this
+      <strong class="num text-text">{beBurnPct.toFixed(1)}%</strong> of the time to break even&mdash;the model puts them at
+      <strong class="num text-text">{pMakePct.toFixed(1)}%</strong>.
     </div>
 
     <div class="mt-6 grid gap-8 lg:grid-cols-12 lg:gap-10">
@@ -235,25 +235,25 @@ const calLinePath = calBins
         <div class="grid grid-cols-3 gap-4">
           <div>
             <p class="text-xs font-medium text-muted">Win Impact</p>
-            <p id="out-ewpa" class="num mt-1 text-2xl font-semibold text-amber sm:text-3xl">&minus;1.7%</p>
-            <p id="out-ewpa-ci" class="num mt-0.5 text-xs text-muted">&minus;2.8% to &minus;0.7%</p>
+            <p id="out-ewpa" class="num mt-1 text-2xl font-semibold text-amber sm:text-3xl">&minus;{Math.abs(actual.ewpa.kick_vs_punt_pct).toFixed(1)}%</p>
+            <p id="out-ewpa-ci" class="num mt-0.5 text-xs text-muted">{actual.ewpa.kick_vs_punt_p05_pct.toFixed(1)}% to {actual.ewpa.kick_vs_punt_p95_pct.toFixed(1)}%</p>
           </div>
 
           <div>
             <p class="text-xs font-medium text-muted">Make / Needed</p>
             <p class="num mt-1 text-xl font-semibold text-text sm:text-2xl">
-              <span id="out-pmake">47.5%</span>
+              <span id="out-pmake">{pMakePct.toFixed(1)}%</span>
               <span class="block text-xs font-normal text-muted sm:inline">
-                <span class="sm:hidden">vs </span><span class="hidden sm:inline"> / </span><span id="out-breakeven">63.5%</span>
+                <span class="sm:hidden">vs </span><span class="hidden sm:inline"> / </span><span id="out-breakeven">{beBurnPct.toFixed(1)}%</span>
               </span>
             </p>
-            <p id="out-pmake-ci" class="num mt-0.5 text-xs text-muted">38%&ndash;57% range</p>
+            <p id="out-pmake-ci" class="num mt-0.5 text-xs text-muted">{pLoPct.toFixed(0)}%&ndash;{pHiPct.toFixed(0)}% range</p>
           </div>
 
           <div>
             <p class="text-xs font-medium text-muted">Best Choice</p>
             <p id="out-rec" class="mt-1 text-xl font-semibold text-accent-bright sm:text-2xl">Delay + Punt</p>
-            <p id="out-dome-eq" class="num mt-0.5 text-xs text-muted">Feels like 63 yd</p>
+            <p id="out-dome-eq" class="num mt-0.5 text-xs text-muted">Feels like {actual.dome_equiv_distance.toFixed(0)} yd</p>
           </div>
         </div>
 
@@ -285,15 +285,15 @@ const calLinePath = calBins
         <div class="grid grid-cols-3 gap-2.5 text-xs">
           <div id="card-punt" class="tonal-tile px-3 py-2.5">
             <span class="block text-muted">Punt</span>
-            <span id="out-punt-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">81.9%</span>
+            <span id="out-punt-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">{(actual.wp_outcomes.punt_delay * 100).toFixed(1)}%</span>
           </div>
           <div id="card-kick" class="tonal-tile px-3 py-2.5">
             <span class="block text-muted">Kick FG</span>
-            <span id="out-kick-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">80.2%</span>
+            <span id="out-kick-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">{((actual.wp_outcomes.punt_delay + actual.ewpa.kick_vs_punt_pct / 100) * 100).toFixed(1)}%</span>
           </div>
           <div id="card-go" class="tonal-tile px-3 py-2.5">
             <span class="block text-muted">Go (4th&amp;11)</span>
-            <span id="out-go-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">80.3%</span>
+            <span id="out-go-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">{(actual.wp_outcomes.go_for_it * 100).toFixed(1)}%</span>
           </div>
         </div>
 
@@ -404,12 +404,22 @@ const calLinePath = calBins
               </div>
             </div>
 
-            <div>
-              <div class="flex items-center justify-between text-xs">
-                <label for="lab-spread" class="font-medium text-text-secondary">Pre-Game Team Strength (Spread)</label>
-                <span id="lab-spread-val" class="num font-mono text-text">Dog by 2.5</span>
+            <div class="grid grid-cols-2 gap-3.5">
+              <div>
+                <div class="flex items-center justify-between text-xs">
+                  <label for="lab-spread" class="font-medium text-text-secondary">Spread</label>
+                  <span id="lab-spread-val" class="num font-mono text-text">Dog by 2.5</span>
+                </div>
+                <input id="lab-spread" type="range" min="-10" max="10" step="0.5" value="-2.5" class="lab-range mt-1.5 w-full" />
               </div>
-              <input id="lab-spread" type="range" min="-10" max="10" step="0.5" value="-2.5" class="lab-range mt-1.5 w-full" />
+
+              <div>
+                <div class="flex items-center justify-between text-xs">
+                  <label for="lab-total" class="font-medium text-text-secondary">Game Total (O/U)</label>
+                  <span id="lab-total-val" class="num font-mono text-text">51.5 pts</span>
+                </div>
+                <input id="lab-total" type="range" min="34" max="58" step="0.5" value="51.5" class="lab-range mt-1.5 w-full" />
+              </div>
             </div>
           </div>
         </details>

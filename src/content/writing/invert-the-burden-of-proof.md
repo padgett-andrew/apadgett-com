@@ -7,37 +7,31 @@ tags:
   - "Decision Theory"
   - "Product Strategy"
   - "NFL"
-draft: true
+draft: false
 ---
-
-<!--
-  DRAFT STATUS: Set `draft: false` when ready to publish to apadgett.com/writing.
-  Interactive companion lab: /projects/sports-decision-lab
--->
 
 ## 1. Fifteen Seconds on the Lambeau Headset
 
 <!-- Hook: Week 14 SNF (Dec 13, 2026), Lambeau Field, Q3 3:20 remaining.
-     GB leads Buffalo 30–20, facing 4th-and-11 at the BUF 41 (BUF −2.5).
+     GB leads Buffalo 30–20, facing 4th-and-11 at the BUF 41 (BUF −2.5, O/U 51.5).
      LaFleur initially planned to let the play clock expire, take a 5-yard delay-of-game penalty,
      and punt. Instead, a headset discussion convinced him to burn a timeout and send rookie
      Trey Smack out for a 59-yard FG in 30°F air. It came up short, Buffalo took over at own 49,
      scored in 4 plays, and came back to win 40–37.
 
      Thesis setup: Hindsight is cheap—so what did the ex-ante math say? And if a probabilistic
-     model beats elite human decision-makers in moments like this, how far can we push algorithmic
+     model beats elite human decision-makers in moments like this, how far can I push algorithmic
      play calling—or algorithmic executive leadership? -->
 
 ## 2. What the Model Actually Saw
 
-<!-- Link readers to the interactive companion: [Sports Decision Lab](/projects/sports-decision-lab) -->
+*Interactive companion: [Sports Decision Lab](/projects/sports-decision-lab)*
 
-- **Real atmosphere & stadium geometry (`KGRB` METAR):** At Q3 3:20, Green Bay's nearest ASOS station observed **30.0°F**, an **18.0°F dew point**, **29.99 inHg**, and a **9.2 mph SW wind (230°)**—producing a **7.1 mph crosswind** across Lambeau's north–south axis and **1.269 kg/m³ air density (+5.8% denser than a 70°F dome)**. Across 2016–2026 NFL kicks, crosswind penalizes make probability ~45% more per mph than axial wind, and Lambeau's conditions added **+4.0 yards of dome-equivalent distance** (making 59 yards play like **63.0 yards indoors**).
-- **Recency bias vs. partial pooling:** Trey Smack was 5-for-5 from 50+ yards indoors or in warm air (including 59 at U.S. Bank Stadium and 58 in 86°F Tampa), but 0-for-2 below 50°F at Lambeau. A hierarchical Bayesian model shrinks his 22-kick sample toward the league prior: **47.5%** make probability (90% CI: **38.0%–56.8%**).
-- **The hidden variable—timeout option value:** Most public 4th-down bots evaluate `Kick vs. Punt` *after* a timeout is already spent. Taking the 5-yard delay of game and punting from the BUF 46 costs only **0.20% WP** (touchbacks actually drop from 20.2% to 17.7%). Burning Timeout #1 in a game with a **65.8%** probability of entering the final 4 minutes within one score costs **0.65% WP**—more than 3× the delay penalty—pushing the breakeven make rate from **59.8%** to **63.8%**.
-- **Verdict & how it compares across 2026:** **−1.78% EWPA** (90% CI: −2.82% to −0.76%, **0.2%** posterior probability of beating Delay + Punt)—ranking as the **#1 lowest-EWPA gray-zone FG attempt (52–63 yds, non-end-of-half) of the 2026 NFL season**.
-  - **The outcome-bias irony:** The #2 lowest-EWPA attempt of 2026 was Green Bay's *own* Week 1 59-yarder indoors at Minnesota (**−1.55% EWPA**, tied with TB's Week 2 59-yarder at 84°F)—except Smack *made* that one. Good outcomes from negative-EV calls quietly reinforce overconfidence.
-  - **Same distance, completely different math:** By contrast, when the venue, kicker, and score state align, 56–58 yard attempts are huge winners—such as Houston's Week 12 indoor 57-yarder vs. Baltimore (**+10.17% EWPA**, 67.6% make prob) or Week 1 indoor 58-yarder vs. Buffalo (**+6.09% EWPA**). The gap between **+10%** and **−1.78%** isn't yardage; it's weather physics, game state, kicker skill, and timeout cost.
+- **Real atmosphere & stadium geometry (`KGRB` METAR):** At Q3 3:20, Green Bay's nearest ASOS station observed **30.0°F**, an **18.0°F dew point**, **29.99 inHg**, and a **9.2 mph SW wind (230°)**—producing a **7.1 mph crosswind** across Lambeau's north–south axis and **1.269 kg/m³ air density (+5.8% denser than a 70°F dome)**. Across 2016–2026 NFL kicks, crosswind penalizes make probability ~33% more per mph than axial wind, and Lambeau's conditions added **+4.0 yards of dome-equivalent distance** (making 59 yards play like **63.0 yards indoors**).
+- **Recency bias vs. partial pooling:** Trey Smack was 5-for-5 from 50+ yards indoors or in warm air (including 59 at U.S. Bank Stadium and 58 in 86°F Tampa), but 0-for-2 below 50°F at Lambeau. A hierarchical Bayesian model shrinks his 22-kick sample toward the league prior: **47.6%** make probability (90% CI: **38.2%–56.9%**).
+- **The hidden variable—timeout option value:** Most public 4th-down bots evaluate `Kick vs. Punt` *after* a timeout is already spent. Taking the 5-yard delay of game and punting from the BUF 46 costs only **0.19% WP** (touchbacks actually drop from 20.2% to 17.7%). Burning Timeout #1 in a game with a **65.8%** probability of entering the final 4 minutes within one score costs **0.65% WP**—more than 3× the delay penalty—pushing the breakeven make rate from **57.1%** to **61.2%**.
+- **Verdict & how it compares across 2026:** **−1.47% EWPA** (90% CI: −2.49% to −0.46%, **1.1%** posterior probability of beating Delay + Punt)—ranking as the **#1 lowest-EWPA gray-zone FG attempt (52–63 yds, non-end-of-half) of the 2026 NFL season**, nearly twice as costly as #2 (**−0.82%**).
+  - **Same distance, completely different math:** By contrast, when the venue, kicker, and score state align, 56–58 yard attempts are huge winners—such as Houston's Week 12 indoor 57-yarder vs. Baltimore or Week 1 indoor 58-yarder vs. Buffalo. The gap between big winners and **−1.47%** isn't yardage; it's weather physics, game state, kicker skill, and timeout cost.
   - **Selection bias & coaching precedent:** Raw cold-weather averages are further inflated by attempt selection: from opp 40–44, coaches attempt a FG **6.8%** of the time in domes vs. **1.1%** outdoors at ≤35°F, and **85.7%** of freezing 58+ yd attempts occur at the end of a half. Across 2021–2026 in this exact cold outdoor game state, **7 of 7 coaches punted**—including Matt LaFleur himself at Lambeau in 2022.
 
 ## 3. Game Theory: Where Models Dominate vs. Where Opponents Adapt
@@ -71,7 +65,7 @@ draft: true
 <!-- Closing synthesis: don't replace the leader—invert the default. -->
 
 - Instead of *"leader follows intuition and occasionally glances at a dashboard,"* the probabilistic model sets the **default** and forces any override to name the exact belief required to clear the breakeven.
-- On 4th-and-11 at 30°F Lambeau, that turns a rushed 15-second headset debate into one plain question: *"Overriding Delay + Punt here requires believing Trey Smack is **>63.8%** from 59 yards in freezing crosswind—higher than his dome projection. Do we actually believe that?"*
+- On 4th-and-11 at 30°F Lambeau, that turns a rushed 15-second headset debate into one plain question: *"Overriding Delay + Punt here requires believing Trey Smack is **>61.2%** from 59 yards in freezing crosswind—higher than his dome projection. Do we actually believe that?"*
 - Good models don't eliminate leadership; they make the price of intuition explicit—freeing leaders to spend their judgment on the problems where the objective function isn't already written on the scoreboard.
 
 ---

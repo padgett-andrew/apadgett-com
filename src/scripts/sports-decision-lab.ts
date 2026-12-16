@@ -26,6 +26,7 @@ interface LabState {
   scoreDiff: number;
   gsr: number; // game seconds remaining (60..1800 in 2nd half)
   spread: number; // posteam spread (negative = underdog)
+  totalLine: number; // Vegas game total (O/U)
   timeoutsBefore: number;
   burnedTimeout: boolean;
   kickerId: string;
@@ -176,9 +177,11 @@ function predictWp(
   defteamTo: number,
   down = 1,
   ydstogo = 10,
+  totalLine = 45,
 ): number {
   const b = labData.interactive.wp_beta;
   const tFrac = Math.max(0.002, Math.min(1, gsr / 3600));
+  const hsr = gsr > 1800 ? gsr - 1800 : gsr;
   const scoreTimeScaled = scoreDiff / Math.sqrt(gsr + 45);
   const spreadTimeScaled = posteamSpread * Math.sqrt(tFrac);
   const fieldPosAdv = (50 - yardline100) / 50;
@@ -199,6 +202,12 @@ function predictWp(
     Math.exp(-((Math.abs(scoreDiff) / 7.5) ** 1.5)) *
     lateQ4;
 
+  const scoringZoneFp = Math.max(0, fieldPosAdv);
+  const scoringZoneFpSq = scoringZoneFp * scoringZoneFp;
+  const fieldPosLateQ4 = fieldPosAdv * Math.exp(-gsr / 450);
+  const twoMinScoringFp = (hsr <= 120 ? 1 : 0) * scoringZoneFp;
+  const scoreTotalInteraction = scoreTimeScaled * ((totalLine - 45) / 10);
+
   const x = [
     1,
     scoreTimeScaled,
@@ -209,6 +218,10 @@ function predictWp(
     ydstogoPenalty,
     toDiff,
     lateBonus,
+    scoringZoneFpSq,
+    fieldPosLateQ4,
+    twoMinScoringFp,
+    scoreTotalInteraction,
   ];
   let eta = 0;
   for (let i = 0; i < b.length; i++) eta += x[i] * b[i];
@@ -254,6 +267,7 @@ function expectedPuntWp(
   spread: number,
   offTo: number,
   defTo: number,
+  totalLine = 45,
 ): { ewp: number; medianOppOwn: number; tbPct: number } {
   const clamped = Math.max(30, Math.min(60, Math.round(yardline100)));
   const lookup = labData.interactive.punt_lookup as Record<
@@ -263,7 +277,7 @@ function expectedPuntWp(
   const entry = lookup[String(clamped)] ?? lookup["41"];
   let sumOpp = 0;
   for (const oppYl of entry.opp_yl100_quantiles) {
-    sumOpp += predictWp(-scoreDiff, Math.max(5, gsr - 6), oppYl, -spread, defTo, offTo, 1, 10);
+    sumOpp += predictWp(-scoreDiff, Math.max(5, gsr - 6), oppYl, -spread, defTo, offTo, 1, 10, totalLine);
   }
   return {
     ewp: 1 - sumOpp / entry.opp_yl100_quantiles.length,
@@ -287,18 +301,48 @@ function evaluateState(state: LabState, kicker: KickerProfile) {
 
   const defTo = 3;
   const wpMakeKeep =
-    1 - predictWp(-(state.scoreDiff + 3), Math.max(5, state.gsr - 5), 70, -state.spread, defTo, state.timeoutsBefore);
+    1 -
+    predictWp(
+      -(state.scoreDiff + 3),
+      Math.max(5, state.gsr - 5),
+      70,
+      -state.spread,
+      defTo,
+      state.timeoutsBefore,
+      1,
+      10,
+      state.totalLine,
+    );
   const toCostMake = timeoutOptionValue(state.scoreDiff + 3, Math.max(5, state.gsr - 5), state.spread, state.timeoutsBefore);
   const wpMakeBurn = Math.max(0, wpMakeKeep - toCostMake);
 
   const spotFromOwn = Math.max(20, 100 - (yardline100 + 8));
   const oppYlOnMiss = 100 - spotFromOwn;
   const wpMissKeep =
-    1 - predictWp(-state.scoreDiff, Math.max(5, state.gsr - 5), oppYlOnMiss, -state.spread, defTo, state.timeoutsBefore);
+    1 -
+    predictWp(
+      -state.scoreDiff,
+      Math.max(5, state.gsr - 5),
+      oppYlOnMiss,
+      -state.spread,
+      defTo,
+      state.timeoutsBefore,
+      1,
+      10,
+      state.totalLine,
+    );
   const toCostMiss = timeoutOptionValue(state.scoreDiff, state.gsr, state.spread, state.timeoutsBefore);
   const wpMissBurn = Math.max(0, wpMissKeep - toCostMiss);
 
-  const puntNow = expectedPuntWp(yardline100, state.scoreDiff, state.gsr, state.spread, state.timeoutsBefore, defTo);
+  const puntNow = expectedPuntWp(
+    yardline100,
+    state.scoreDiff,
+    state.gsr,
+    state.spread,
+    state.timeoutsBefore,
+    defTo,
+    state.totalLine,
+  );
   const puntDelay = expectedPuntWp(
     Math.min(60, yardline100 + 5),
     state.scoreDiff,
@@ -306,11 +350,19 @@ function evaluateState(state: LabState, kicker: KickerProfile) {
     state.spread,
     state.timeoutsBefore,
     defTo,
+    state.totalLine,
   );
 
-  // 4th-down go-for-it
+  // 4th-down go-for-it (Vegas-implied team scoring adjusted)
   const cb = labData.interactive.conv_beta;
-  const pConv = expit(cb[0] + cb[1] * state.ydstogo + cb[2] * Math.log1p(state.ydstogo) + cb[3] * (yardline100 / 100));
+  const impliedPosPts = 0.5 * (state.totalLine + state.spread);
+  const pConv = expit(
+    cb[0] +
+      cb[1] * state.ydstogo +
+      cb[2] * Math.log1p(state.ydstogo) +
+      cb[3] * (yardline100 / 100) +
+      (cb[4] ?? 0) * ((impliedPosPts - 22.5) / 5),
+  );
   const wpConv = predictWp(
     state.scoreDiff,
     Math.max(5, state.gsr - 6),
@@ -318,9 +370,23 @@ function evaluateState(state: LabState, kicker: KickerProfile) {
     state.spread,
     state.timeoutsBefore,
     defTo,
+    1,
+    10,
+    state.totalLine,
   );
   const wpFail =
-    1 - predictWp(-state.scoreDiff, Math.max(5, state.gsr - 6), 100 - yardline100, -state.spread, defTo, state.timeoutsBefore);
+    1 -
+    predictWp(
+      -state.scoreDiff,
+      Math.max(5, state.gsr - 6),
+      100 - yardline100,
+      -state.spread,
+      defTo,
+      state.timeoutsBefore,
+      1,
+      10,
+      state.totalLine,
+    );
   const ewpGo = pConv * wpConv + (1 - pConv) * wpFail;
 
   const wpMake = state.burnedTimeout ? wpMakeBurn : wpMakeKeep;
@@ -581,6 +647,7 @@ function initLab(): void {
     scoreDiff: 10,
     gsr: 1100,
     spread: -2.5,
+    totalLine: 51.5,
     timeoutsBefore: 3,
     burnedTimeout: true,
     kickerId: smack.id,
@@ -602,6 +669,8 @@ function initLab(): void {
     clockVal: document.getElementById("lab-clock-val") as HTMLElement,
     spread: document.getElementById("lab-spread") as HTMLInputElement,
     spreadVal: document.getElementById("lab-spread-val") as HTMLElement,
+    total: document.getElementById("lab-total") as HTMLInputElement | null,
+    totalVal: document.getElementById("lab-total-val") as HTMLElement | null,
     kicker: document.getElementById("lab-kicker") as HTMLSelectElement,
     burnTo: document.getElementById("lab-burn-to") as HTMLInputElement,
     svg: document.getElementById("ewpa-curve-svg") as unknown as SVGSVGElement,
@@ -643,6 +712,7 @@ function initLab(): void {
     els.score.value = String(state.scoreDiff);
     els.clock.value = String(state.gsr);
     els.spread.value = String(state.spread);
+    if (els.total) els.total.value = String(state.totalLine);
     els.kicker.value = state.kickerId;
     els.burnTo.checked = state.burnedTimeout;
 
@@ -663,6 +733,7 @@ function initLab(): void {
     els.clockVal.textContent = formatClock(state.gsr);
     els.spreadVal.textContent =
       state.spread > 0 ? `Favored by ${state.spread.toFixed(1)}` : state.spread < 0 ? `Dog by ${Math.abs(state.spread).toFixed(1)}` : "Pick'em";
+    if (els.totalVal) els.totalVal.textContent = `${state.totalLine.toFixed(1)} pts`;
 
     els.outEwpa.textContent = fmtSigned(res.ewpaMean, 1, "%");
     els.outEwpa.classList.toggle("text-sage", res.ewpaMean >= 0);
@@ -799,6 +870,11 @@ function initLab(): void {
     setActivePreset(null);
     render();
   });
+  els.total?.addEventListener("input", () => {
+    state.totalLine = Number(els.total?.value ?? 45);
+    setActivePreset(null);
+    render();
+  });
   els.kicker.addEventListener("change", () => {
     state.kickerId = els.kicker.value;
     setActivePreset(null);
@@ -822,6 +898,8 @@ function initLab(): void {
       scoreDiff: 10,
       gsr: 1100,
       spread: -2.5,
+      totalLine: 51.5,
+      ydstogo: 11,
       timeoutsBefore: 3,
       burnedTimeout: true,
       kickerId: smack.id,
@@ -836,6 +914,8 @@ function initLab(): void {
       scoreDiff: 10,
       gsr: 1100,
       spread: -2.5,
+      totalLine: 51.5,
+      ydstogo: 11,
       timeoutsBefore: 3,
       burnedTimeout: false,
       kickerId: smack.id,
@@ -850,6 +930,8 @@ function initLab(): void {
       scoreDiff: 10,
       gsr: 1100,
       spread: -2.5,
+      totalLine: 51.5,
+      ydstogo: 11,
       timeoutsBefore: 3,
       burnedTimeout: false,
       kickerId: smack.id,
@@ -864,6 +946,8 @@ function initLab(): void {
       scoreDiff: 3,
       gsr: 600,
       spread: 0,
+      totalLine: 45.0,
+      ydstogo: 8,
       timeoutsBefore: 3,
       burnedTimeout: false,
       kickerId: "league_avg",
@@ -878,6 +962,8 @@ function initLab(): void {
       scoreDiff: 3,
       gsr: 240,
       spread: -1.5,
+      totalLine: 44.0,
+      ydstogo: 8,
       timeoutsBefore: 2,
       burnedTimeout: true,
       kickerId: "league_avg",
@@ -921,7 +1007,10 @@ function initLab(): void {
   root.querySelectorAll<HTMLButtonElement>("[data-load-play]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const idx = Number(btn.dataset.loadPlay);
-      const play = labData.season_2026_explorer[idx];
+      const play = labData.season_2026_explorer[idx] as (typeof labData.season_2026_explorer)[number] & {
+        posteam_spread?: number;
+        total_line?: number;
+      };
       if (!play) return;
       state.kickDistance = play.kick_distance;
       state.isOutdoor = play.is_outdoor;
@@ -931,7 +1020,9 @@ function initLab(): void {
       state.elevationFt = play.home_team === "DEN" ? 5280 : 640;
       state.scoreDiff = play.score_diff;
       state.gsr = play.qtr === 3 ? 1150 : 480;
-      state.spread = 0;
+      state.spread = typeof play.posteam_spread === "number" ? play.posteam_spread : 0;
+      state.totalLine = typeof play.total_line === "number" ? play.total_line : 45.0;
+      state.ydstogo = play.ydstogo;
       state.burnedTimeout = play.burned_to;
       const foundKicker = kickers.find((k) => k.name === play.kicker);
       state.kickerId = foundKicker ? foundKicker.id : "league_avg";
