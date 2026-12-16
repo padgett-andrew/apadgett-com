@@ -9,63 +9,82 @@ description: >-
 
 # Andrew's Writing Voice (`apadgett.com`)
 
-Use this skill when outlining, drafting, or editing blog posts for `apadgett.com`. It combines the analytical voice from Andrew's college essays (plain-spoken honesty, institutional reasoning, fair steelmanning, dry understatement) with the tighter pacing and site standards of his modern blog posts.
+Use this skill when outlining, drafting, or editing blog posts for `apadgett.com`. It channels the analytical spine of Andrew's college essays into a **sharp, relaxed, high-lexicon essay voice**—closer to thoughtful public essayists like **Derek Thompson** or **Norm Ornstein** than either a stiff term paper or dumbed-down casual copy.
 
 Read [references/exemplars.md](./references/exemplars.md) before drafting full prose to calibrate rhythm, openings, transitions, and closings.
 
 ---
 
-## 1. Core Intellectual Posture
+## 1. Core Posture, Lexicon & Cutting-Editor Discipline
 
-- **Start from rules, norms, and incentives.** Whether writing about economic policy, AI, choir operations, software architecture, or NFL coaching, look underneath surface headlines to ask what the underlying rules, norms, and incentives actually push people to do.
-- **Take a clear stance, then genuinely steelman the other side.** State a direct position without hedging into mush, and give real credit to the strongest kernel of the opposing view. Hold tension honestly rather than mocking strawmen.
-- **Be comfortable with unresolved nuance.** Saying *"There isn't one simple answer..."* or acknowledging trade-offs builds credibility, provided the piece still lands on a concrete, reasoned takeaway.
-- **Anchor ideas in human-scale examples.** Translate abstract mechanisms into concrete situations people can picture (how a specific rule changes day-to-day behavior, a real operational bottleneck, or a clear household financial trade-off).
-- **Thoughtful commentary, not a college term paper.** Preserve analytical rigor without academic scaffolding:
-  - Do **not** write exhaustive literature reviews or citation dumps.
-  - Do **not** use term-paper signposting (*"In this paper, I will discuss..."*, *"For the purpose of this essay..."*).
-  - Reference 1–3 books, frameworks, or thinkers naturally only when they directly sharpen the point.
-
----
-
-## 2. Syntax, Cadence & Punctuation
-
-Derived from stylometric analysis across ~63,000 words of Andrew's unedited human writing alongside his published `apadgett.com` posts:
-
-- **Zero throat-clearing openings.** Enter directly on a concrete observation, number, personal experience, or plain claim in sentence one. Never open with sweeping era statements (*"In today's rapidly evolving world..."*, *"Throughout history..."*).
-- **Sentence rhythm.** Alternate crisp, plain declarative sentences (5–12 words) with steady 18–28-word analytical sentences connected by straightforward subordinators (`because`, `while`, `though`, `since`, `instead`).
-- **Use em-dashes (`—`) sparingly.** In Andrew's natural writing, em-dashes appear less than once per 1,000 words. Cap drafts at **at most 2 em-dashes per 1,000 words**. Prefer commas, short parentheticals, colons, or two separate sentences.
-- **Parenthetical asides over nested clauses.** Brief parentheses work well for sharp clarifications or dry side-notes—e.g. `(read: ...)` or concise qualifiers.
-- **Targeted rhetorical questions for real dilemmas.** Dropping 1–3 direct questions in sequence works well when unpacking a genuinely thorny policy or ethical trade-off. Avoid hollow blog filler questions (*"So what does this mean for the future?"*).
-- **Plain transitions; zero AI-isms.**
-  - **Use:** `Still,`, `Instead,`, `However,`, `Yet`, `While ...`, `Because ...`, `At the same time,`.
-  - **Avoid:** `Furthermore`, `Moreover`, `Additionally`, `Importantly`, `Notably`, `Consequently`, `Crucially`, `Delve`, `Underscore`, `Tapestry`, `Landscape`, and repetitive `"It's not X—it's Y"` antithesis formulas.
-- **Dry, deadpan wit (optional, max 1–2 per piece).** Keep humor understated and self-aware, never forced. No hype exclamation marks.
-- **Grounded closings.** End with a calm, plain synthesis of what matters and what follows—never a theatrical mic-drop or grandiose call to arms.
+- **High lexicon, never talking down.** Write with a rich, precise vocabulary (*incumbency, contestable, exogenous, asymmetric, calcifying, precarious, hegemony, entrenched, nascent*) when exact words carry sharper meaning. Never artificially dumb down phrasing into choppy slang to sound "casual."
+- **Relaxed essayist authority, not academic scaffolding.** The goal is the sweet spot between college-paper stiffness and folksy oversimplification: fluid syntax, natural contractions where they improve rhythm (`can't`, `wouldn't`, `they've`), and plain intellectual confidence.
+- **Cut straight to the point.** Good blog writing gives *just enough* context to support the thesis, then moves on. Cut throat-clearing lead-ins, meta-transitions, and redundant restatements ruthlessly.
+- **Zero prompt leakage.** Never let the wording or steering of a chat prompt bleed into the essay.
+  - Do **not** echo editing instructions inside transitions (e.g., if asked to be concise, never write *"Four areas get straight at that mix."*).
+  - Do **not** argue against ghosts the reader never brought up (e.g., if asked to build on a book rather than reject it, never write *"None of this contradicts Book X..."*).
+  - Audit every sentence from the perspective of a fresh reader who only sees the finished piece.
+- **Essay flow over disguised outlines.** Group related ideas into cohesive `##` sections that build organically, rather than turning outline bullets into rigid numbered sub-buckets with table-of-contents lead-ins.
+- **Start from rules, norms, and incentives.** Look underneath headlines to ask what the underlying institutional rules and incentives actually push people to do.
+- **Take a clear stance, then steelman fairly.** Commit to a real point of view while giving honest credit to the strongest kernel of the other side.
+- **Thoughtful commentary, not a term paper.** No exhaustive literature reviews, formal bibliographies, or academic signposting (*"In this paper, I will discuss..."*). Weave supporting literature in via clean inline hyperlinks instead.
 
 ---
 
-## 3. `apadgett.com` Format & Guardrails
+## 2. Inline Sourcing & Hyperlinks
 
-- **Strict solo first-person singular (`I` / `my`).** Never use editorial `"we"` / `"our"` / `"us"` (even though civic `"we"` appeared in older political theory essays). Replace editorial `"we"` with `"I"` for personal judgment, or name concrete actors (`policymakers`, `households`, `voters`, `companies`, `the US`).
-- **Tight blog pacing.** Keep paragraphs to ~40–85 words (2–5 sentences). Target **~900–1,400 words** for commentary essays; go longer (~1,800–2,500 words) only for data or engineering deep dives backed by tables, benchmarks, or charts.
-- **Restrained structure.** Use plain-English `##` subheadings, occasional short bullet lists, or compact comparison tables only when they genuinely clarify a trade-off.
-- **Frontmatter & safety.** New posts in `src/content/writing/` follow the `writing` schema (`title`, `summary`, `publishedAt`, `tags`, `draft: true` until explicitly ready to publish). Never include personal contact PII, private LAN IPs, or inline HTML `style="..."` / `<script>` tags.
+As a default practice across `apadgett.com` posts, back up factual claims, theoretical frameworks, and empirical context with **inline hyperlinks directly in the prose**—the way strong magazine and Substack essays cite sources without breaking reading flow:
+
+- **What to link:** Peer-reviewed economics/finance/policy literature (NBER, AEA, journal pages, university repositories), authoritative institutional studies (FTC, CBO, Fed, BLS, NobelPrize.org), thoughtful expert analysis, accurate supporting data, and relevant news reporting where applicable.
+- **Natural anchor text:** Link 3–8 descriptive words describing the claim or mechanism (e.g., `[taxes human labor heavily while subsidizing software and capital equipment](...)`). Never use `"here"`, `"this study"`, or bare URLs.
+- **Readable density:** Target roughly 1–3 high-value links per section (~8–15 in a 1,000-word essay) so every link rewards clicking without turning the page into a wall of blue text.
+- **Strict verification:** Always verify URLs via live search or primary sources before inserting them. Never fabricate a URL, and ensure the linked source accurately supports the specific claim in the anchor text.
 
 ---
 
-## 4. Workflow & Pre-Return Self-Edit Pass
+## 3. Punctuation Variety & Anti-AI Voice Rules
 
-1. **Confirm mode before writing:** Outline (~1 page), full commentary draft (~1,000–1,300 words), technical/data post, or voice-polish edit of an existing draft.
-2. **Calibrate against [references/exemplars.md](./references/exemplars.md)** before generating prose.
-3. **Run an explicit Voice & Anti-AI Scrub before finalizing:**
-   - [ ] **Em-dash audit:** ≤ 2 em-dashes per 1,000 words.
+Avoiding the recognizable "AI essay voice" is paramount. Calibrated from ~63,000 words of Andrew's unedited writing alongside his published blog posts:
+
+- **Direct openings, grounded closings.** Enter immediately on a concrete claim, fact, or scene. End with a calm, earned synthesis—never a theatrical mic-drop or hollow slogan.
+- **Vary punctuation—don't lean on any single crutch.**
+  - **Em-dashes (`—`):** ≤ 2 per 1,000 words.
+  - **Colons (`:`):** ≤ 2 per 1,000 words in body prose. **Never** use formulaic `Catchy Label: Explanation` subheadings.
+  - Mix periods, commas, occasional semicolons (where two tight clauses genuinely balance), brief parentheticals, and natural contractions.
+- **Sentence rhythm.** Alternate crisp declarative sentences (6–12 words) with well-crafted 18–28-word analytical sentences linked by clean subordinators (`because`, `while`, `though`, `since`, `yet`).
+- **Targeted rhetorical questions.** Use 1–2 specific questions only when sharpening a genuine dilemma; skip filler questions (*"So what does this mean?"*).
+- **Kill subtle AI tells, not just buzzwords:**
+  - **Banned filler words:** `furthermore`, `moreover`, `additionally`, `importantly`, `notably`, `consequently`, `crucially`, `delve`, `underscore`, `tapestry`, `landscape`, `paradigm`, `nuanced`, `durable north star`, `broad swaths`, `reshapes`, `completes the equation`.
+  - **Banned AI structures:**
+    - Formulaic `Label: Subtitle` headers (`1. Upgrade the X: Y and Z`).
+    - Robotic parallel doublets (*"In finance terms, X. In economic terms, Y."* or *"on one flank ... on the other"*).
+    - Repetitive negation-reframes (*"It isn't just X; it's Y."* / *"Not X—but Y."*).
+    - Throat-clearing meta-transitions (*"One common mistake in public debate is..."*, *"Putting those frameworks in concert clarifies..."*).
+- **Dry, understated wit (optional, max 1–2 per piece).** Never forced; zero hype exclamation marks.
+
+---
+
+## 4. `apadgett.com` Format & Guardrails
+
+- **Strict solo first-person singular (`I` / `my`).** Never use editorial `"we"` / `"our"` / `"us"`. Use `"I"` for personal judgment, or name concrete actors (`policymakers`, `households`, `voters`, `companies`, `the US`).
+- **Tight blog scale.** Target **~800–1,150 words** for commentary essays (go longer ~1,500–2,500 words only for data or engineering deep dives with tables/charts). Keep paragraphs focused (~45–95 words, 2–5 sentences).
+- **Frontmatter & safety.** New posts in `src/content/writing/` follow the `writing` schema (`title`, `summary`, `publishedAt`, `tags`, `draft: true` until ready to publish). Zero personal contact PII, private LAN IPs, or inline HTML `style="..."` / `<script>` tags.
+
+---
+
+## 5. Workflow & Pre-Return Editing Pass
+
+1. **Confirm mode:** Outline, commentary draft (~800–1,150 words), technical/data post, or cutting-editor revision.
+2. **Calibrate against [references/exemplars.md](./references/exemplars.md)** before drafting.
+3. **Run a ruthless editorial & Anti-AI pass before returning:**
+   - [ ] **Prompt-leakage check:** Remove any sentence that echoes chat instructions or argues against a critique the reader never saw.
+   - [ ] **Lexicon & register check:** Rich, exact vocabulary with fluid essayist flow (Derek Thompson / Norm Ornstein)—neither stiff term-paperese nor artificially dumbed-down slang.
+   - [ ] **Inline sourcing check:** Key claims, empirical data, academic frameworks, and policy/news context backed by verified inline hyperlinks on natural anchor phrases.
+   - [ ] **Cut connective fat:** Delete meta-transitions, disguised outline scaffolding, and repeated points.
+   - [ ] **Punctuation audit:** ≤ 2 em-dashes and ≤ 2 body colons per 1,000 words; zero `Label: Subtitle` headers; varied mix of periods, commas, semicolons, and contractions.
+   - [ ] **AI-structure scrub:** Zero symmetric doublets, zero `not X; it's Y` crutch loops, zero buzzword fillers.
    - [ ] **First-person check:** Zero editorial `"we"` / `"our"` / `"us"`.
-   - [ ] **Cliché scrub:** Zero LLM transition crutches (`furthermore`, `moreover`, `crucially`, `underscore`, `delve`, repeated `not X—but Y` inversions).
-   - [ ] **Opening & closing check:** Concrete first sentence; calm, earned final paragraph.
-   - [ ] **Paragraph height:** No walls of text (> 100 words without a natural break).
-   - [ ] **Nuance check:** Clear stance paired with fair treatment of the opposing case; no unrequested literature review.
-4. **Verify repo checks** whenever creating or editing files in `src/content/writing/`:
+4. **Verify repo checks** whenever editing `src/content/writing/` or `.agents/skills/`:
    ```bash
    npm run lint && npm run typecheck && npm run check:sizes && npm run build && npm test
    ```
