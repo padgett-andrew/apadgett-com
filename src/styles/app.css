@@ -8,6 +8,7 @@
   html,
   body {
     line-height: 1.6;
+    overflow-x: clip;
   }
 
   :focus-visible {
@@ -158,11 +159,13 @@
     display: block;
   }
 
-  /* Editorial prose for project deep-dives & future writing */
+  /* Editorial prose for project deep-dives & writing */
   .prose-editorial {
     color: var(--color-text-secondary);
     font-size: 1.02rem;
     line-height: 1.78;
+    min-width: 0;
+    overflow-wrap: break-word;
   }
 
   .prose-editorial > * + * {
@@ -218,6 +221,7 @@
     background: var(--color-surface-elevated);
     border: 1px solid var(--color-border);
     color: var(--color-text);
+    overflow-wrap: anywhere;
   }
 
   .prose-editorial pre {
@@ -235,6 +239,7 @@
     padding: 0;
     border: 0;
     background: transparent;
+    overflow-wrap: normal;
   }
 
   .prose-editorial a {
@@ -248,6 +253,88 @@
     padding-left: 1rem;
     color: var(--color-muted);
     font-style: italic;
+  }
+
+  /* Responsive editorial data tables (full-bleed horizontal scroll on mobile) */
+  .prose-editorial .prose-table-wrap {
+    margin-inline: -1rem;
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .prose-editorial table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .prose-editorial thead th {
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--color-border-strong);
+    white-space: nowrap;
+  }
+
+  .prose-editorial tbody td {
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+    color: var(--color-text-secondary);
+    vertical-align: top;
+    white-space: nowrap;
+  }
+
+  .prose-editorial tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .prose-editorial tbody tr:hover {
+    background: var(--color-surface-calm);
+  }
+
+  .prose-editorial th:first-child,
+  .prose-editorial td:first-child {
+    padding-left: 1rem;
+  }
+
+  .prose-editorial th:last-child,
+  .prose-editorial td:last-child {
+    padding-right: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .prose-editorial .prose-table-wrap {
+      margin-inline: 0;
+    }
+
+    .prose-editorial th:first-child,
+    .prose-editorial td:first-child {
+      padding-left: 0;
+    }
+
+    .prose-editorial th:last-child,
+    .prose-editorial td:last-child {
+      padding-right: 0;
+    }
+  }
+
+  .prose-editorial th[align="right"],
+  .prose-editorial td[align="right"] {
+    text-align: right;
+  }
+
+  .prose-editorial th[align="center"],
+  .prose-editorial td[align="center"] {
+    text-align: center;
   }
 
   /* Interactive Sports Decision Lab controls & SVG charts (extends @apadgett/design v1.1.0) */

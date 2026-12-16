@@ -93,6 +93,17 @@ describe("Static build CSP & privacy invariants", () => {
     expect(fs.existsSync(path.join(distDir, "writing", "welcome-draft", "index.html"))).toBe(false);
   });
 
+  it("wraps Markdown tables in scrollable prose-table-wrap containers", () => {
+    const postHtml = fs.readFileSync(
+      path.join(distDir, "writing", "nfl-fourth-down-gray-zone", "index.html"),
+      "utf8"
+    );
+    const tableCount = (postHtml.match(/<table\b/gi) ?? []).length;
+    const wrappedCount = (postHtml.match(/class="prose-table-wrap"[^>]*>\s*<table\b/gi) ?? []).length;
+    expect(tableCount).toBeGreaterThanOrEqual(5);
+    expect(wrappedCount).toBe(tableCount);
+  });
+
   it("keeps public/theme-init.js in sync with @apadgett/design", () => {
     const source = fs.readFileSync(
       path.join(rootDir, "node_modules", "@apadgett", "design", "src", "theme-init.js"),
