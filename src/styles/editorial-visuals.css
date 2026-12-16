@@ -1,0 +1,348 @@
+/* Journalistic pull-quotes, tonal stat callouts, and open-canvas essay SVG charts (strict CSP) */
+
+@layer components {
+  /* Magazine-style pull-quote: Newsreader serif flanked by crisp hairline rules */
+  .prose-editorial .editorial-pullquote {
+    margin-block: 2.25rem;
+    padding: 1.35rem 0 1.35rem 1.25rem;
+    border-top: 1px solid color-mix(in srgb, var(--color-accent) 32%, var(--color-border));
+    border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 20%, var(--color-border));
+    border-left: 3px solid var(--color-accent);
+    background: transparent;
+  }
+
+  .prose-editorial .editorial-pullquote p {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: 1.35rem;
+    font-style: normal;
+    font-weight: 500;
+    line-height: 1.36;
+    letter-spacing: -0.015em;
+    color: var(--color-text);
+    margin: 0;
+  }
+
+  .prose-editorial .editorial-pullquote cite {
+    display: block;
+    margin-top: 0.7rem;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  @media (min-width: 640px) {
+    .prose-editorial .editorial-pullquote p {
+      font-size: 1.48rem;
+    }
+  }
+
+  /* Borderless tonal key-figure strip (max 1 containment level, zero nested borders) */
+  .prose-editorial .editorial-stat-strip {
+    margin-block: 2rem;
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-calm);
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .prose-editorial .editorial-stat-strip {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      padding: 1.2rem 0.5rem;
+    }
+
+    .prose-editorial .editorial-stat-item {
+      padding-inline: 1rem;
+    }
+
+    .prose-editorial .editorial-stat-item + .editorial-stat-item {
+      border-left: 1px solid color-mix(in srgb, var(--color-border-strong) 70%, transparent);
+    }
+  }
+
+  .prose-editorial .editorial-stat-eyebrow {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin: 0;
+  }
+
+  .prose-editorial .editorial-stat-value {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    font-size: 1.85rem;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+    margin: 0.25rem 0 0;
+  }
+
+  .prose-editorial .editorial-stat-value-accent {
+    color: var(--color-accent-bright);
+  }
+
+  .prose-editorial .editorial-stat-value-warn {
+    color: var(--color-amber);
+  }
+
+  .prose-editorial .editorial-stat-note {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--color-text-secondary);
+    margin: 0.3rem 0 0;
+  }
+
+  /* Quiet journalistic key-takeaway callout card */
+  .prose-editorial .editorial-callout {
+    margin-block: 2rem;
+    padding: 1.1rem 1.25rem;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-calm);
+    border-left: 3px solid var(--color-accent);
+  }
+
+  .prose-editorial .editorial-callout-eyebrow {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-accent-bright);
+    margin: 0 0 0.4rem;
+  }
+
+  .prose-editorial .editorial-callout p:last-child {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.62;
+    color: var(--color-text);
+  }
+
+  /* Open-canvas, 1:1 responsive essay chart figure (NYT Upshot / Economist styling) */
+  .prose-editorial .editorial-chart {
+    margin-block: 2.35rem;
+    padding-top: 1.15rem;
+    border-top: 1px solid var(--color-border-strong);
+  }
+
+  @media (max-width: 639px) {
+    .prose-editorial .editorial-chart.bleed-mobile .editorial-chart-head,
+    .prose-editorial .editorial-chart.bleed-mobile .editorial-chart-controls,
+    .prose-editorial .editorial-chart.bleed-mobile .editorial-chart-caption {
+      padding-inline: 1rem;
+    }
+
+    .prose-editorial .editorial-chart.bleed-mobile .editorial-chart-stage {
+      padding-inline: 0.5rem;
+    }
+  }
+
+  .prose-editorial .editorial-chart-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .prose-editorial .editorial-chart-kicker {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-accent-bright);
+    margin: 0;
+  }
+
+  .prose-editorial .editorial-chart-title {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: 1.22rem;
+    font-weight: 500;
+    line-height: 1.28;
+    letter-spacing: -0.015em;
+    color: var(--color-text);
+    margin: 0;
+  }
+
+  .prose-editorial .editorial-chart-sub {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--color-muted);
+    margin: 0;
+  }
+
+  .prose-editorial .editorial-chart-controls {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.15rem;
+  }
+
+  .prose-editorial .editorial-chart-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .prose-editorial .editorial-tab {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.45rem 0.9rem;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background: var(--color-surface-elevated);
+    color: var(--color-text-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
+  }
+
+  .prose-editorial .editorial-tab:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+
+  .prose-editorial .editorial-tab[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-bright);
+  }
+
+  @media (min-width: 640px) {
+    .prose-editorial .editorial-tab {
+      min-height: 36px;
+      padding: 0.35rem 0.85rem;
+    }
+  }
+
+  .prose-editorial .editorial-chart-stage {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .prose-editorial .editorial-chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: pan-y;
+    overflow: visible;
+  }
+
+  .prose-editorial .editorial-chart-caption {
+    margin-top: 0.65rem;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--color-muted);
+  }
+
+  /* Semantic SVG chart primitives (Dark + Light adaptive) */
+  .ec-grid { stroke: var(--color-chart-grid); stroke-width: 1; }
+  .ec-axis-line { stroke: var(--color-chart-crosshair); stroke-width: 1.25; }
+  .ec-threshold-line { stroke: var(--color-amber); stroke-width: 1.75; stroke-dasharray: 4 3; }
+
+  .ec-label,
+  .ec-label-strong {
+    font-family: var(--font-sans);
+    font-size: 12px;
+  }
+
+  .ec-label { fill: var(--color-chart-axis); }
+  .ec-label-strong { fill: var(--color-text); font-weight: 600; }
+
+  .ec-num,
+  .ec-num-muted,
+  .ec-num-pos,
+  .ec-num-warn,
+  .ec-num-accent {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ec-num { fill: var(--color-text); font-weight: 600; }
+  .ec-num-muted { fill: var(--color-chart-axis); }
+  .ec-num-pos { fill: var(--color-sage-bright); font-weight: 600; }
+  .ec-num-warn { fill: var(--color-amber); font-weight: 600; }
+  .ec-num-accent { fill: var(--color-accent-bright); font-weight: 600; }
+
+  .ec-halo {
+    paint-order: stroke;
+    stroke: var(--color-bg);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+
+  .ec-bar-muted { fill: var(--color-surface-hover); }
+  .ec-bar-track { fill: var(--color-track); }
+  .ec-bar-accent { fill: var(--color-accent); }
+  .ec-bar-sage { fill: var(--color-sage); }
+  .ec-band { fill: var(--color-accent); fill-opacity: 0.22; }
+
+  .ec-stem { stroke: var(--color-border-strong); stroke-width: 2; stroke-linecap: round; }
+  .ec-stem-accent { stroke: var(--color-accent); stroke-width: 2.5; stroke-linecap: round; }
+
+  .ec-dot-muted,
+  .ec-dot-accent,
+  .ec-dot-sage,
+  .ec-dot-amber,
+  .ec-dot-fail {
+    stroke: var(--color-bg);
+    stroke-width: 2;
+  }
+
+  .ec-dot-muted { fill: var(--color-muted); }
+  .ec-dot-accent { fill: var(--color-accent-bright); }
+  .ec-dot-sage { fill: var(--color-sage); }
+  .ec-dot-amber { fill: var(--color-amber); }
+  .ec-dot-fail { fill: var(--color-rose); }
+
+  /* Accent-specific fills for the design system contrast dumbbell */
+  .ec-fill-blue { fill: var(--pd-color-blue-bright); }
+  .ec-fill-sage { fill: var(--pd-color-sage-bright); }
+  .ec-fill-terracotta { fill: var(--pd-color-terracotta-bright); }
+  .ec-fill-cerulean { fill: var(--pd-color-cerulean-bright); }
+  .ec-fill-plum { fill: var(--pd-color-plum-bright); }
+
+  .ec-card-surface { fill: var(--color-surface-calm); }
+
+  .ec-mini-curve,
+  .ec-mini-curve-muted {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ec-mini-curve { stroke: var(--color-accent-bright); stroke-width: 2.25; }
+  .ec-mini-curve-muted { stroke: var(--color-amber); stroke-width: 1.8; }
+
+  .ec-shrunk-label { fill: var(--color-chart-axis); font-family: var(--font-mono); font-size: 6px; }
+  .ec-shrunk-desktop { fill: var(--color-chart-axis); font-family: var(--font-mono); font-size: 10.2px; }
+}
+
+@media print {
+  .prose-editorial .editorial-pullquote,
+  .prose-editorial .editorial-stat-strip,
+  .prose-editorial .editorial-callout,
+  .prose-editorial .editorial-chart {
+    break-inside: avoid;
+  }
+}

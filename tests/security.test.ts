@@ -117,6 +117,7 @@ describe("Static build CSP & privacy invariants", () => {
     expect(fs.existsSync(path.join(distDir, "_redirects"))).toBe(true);
     const redirects = fs.readFileSync(path.join(distDir, "_redirects"), "utf8");
     expect(redirects).toContain("/projects/sports-decision-lab /projects/decision-lab/ 301");
+    expect(redirects).toContain("/writing/nfl-fourth-down-gray-zone /writing/invert-the-burden-of-proof/ 301");
     const sitemap = fs.readFileSync(path.join(distDir, "sitemap.xml"), "utf8");
     const rss = fs.readFileSync(path.join(distDir, "rss.xml"), "utf8");
 
@@ -147,6 +148,8 @@ describe("Static build CSP & privacy invariants", () => {
     }
 
     expect(publishedIds).toContain("building-a-shared-design-system");
+    expect(publishedIds).toContain("invert-the-burden-of-proof");
+    expect(publishedIds).not.toContain("nfl-fourth-down-gray-zone");
   });
 
   it("emits zero inline <script>, inline style=, <style>, javascript: URLs, or srcdoc attributes", () => {
@@ -200,13 +203,32 @@ describe("Static build CSP & privacy invariants", () => {
 
   it("wraps Markdown tables in scrollable prose-table-wrap containers", () => {
     const postHtml = fs.readFileSync(
-      path.join(distDir, "writing", "nfl-fourth-down-gray-zone", "index.html"),
+      path.join(distDir, "writing", "building-a-shared-design-system", "index.html"),
       "utf8"
     );
     const tableCount = (postHtml.match(/<table\b/gi) ?? []).length;
     const wrappedCount = (postHtml.match(/class="prose-table-wrap"[^>]*>\s*<table\b/gi) ?? []).length;
-    expect(tableCount).toBeGreaterThanOrEqual(5);
+    expect(tableCount).toBeGreaterThanOrEqual(1);
     expect(wrappedCount).toBe(tableCount);
+  });
+
+  it("renders editorial charts and pull-quotes with external scripts on visual essays", () => {
+    const nflHtml = fs.readFileSync(
+      path.join(distDir, "writing", "invert-the-burden-of-proof", "index.html"),
+      "utf8"
+    );
+    const designHtml = fs.readFileSync(
+      path.join(distDir, "writing", "building-a-shared-design-system", "index.html"),
+      "utf8"
+    );
+
+    expect(nflHtml).toContain('data-essay-chart="nfl-lambeau-gap"');
+    expect(nflHtml).toContain('data-essay-chart="nfl-distance-gap"');
+    expect(nflHtml).toContain('data-essay-chart="nfl-coach-leaderboard"');
+    expect(nflHtml).toContain('class="editorial-pullquote"');
+    expect(designHtml).toContain('data-essay-chart="design-wcag-contrast"');
+    expect(designHtml).toContain('data-essay-chart="design-svg-scaling"');
+    expect(designHtml).toContain('class="editorial-pullquote"');
   });
 
   it("keeps public/theme-init.js byte-for-byte in sync with @apadgett/design", () => {

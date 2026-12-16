@@ -42,7 +42,18 @@ As a default practice across `apadgett.com` posts, back up factual claims, theor
 
 ---
 
-## 3. Punctuation Variety & Anti-AI Voice Rules
+## 3. Visual Elements, Charts & Journalistic Emphasis
+
+Strong essays reward visual breathing room and data clarity alongside sharp prose:
+
+- **Graphs and interactive visuals:** When a comparison, threshold, spread, or trade-off is clearer visually than in prose or a dense Markdown table, build an open-canvas, 1:1 responsive `ResizeObserver` SVG chart (`<figure class="editorial-chart">`) backed by a bundled TypeScript module under `src/scripts/essay-charts/`. Follow `@apadgett/design` chart rules: zero inline `style=` (strict CSP), semantic `--color-*` tokens that adapt to Dark and Light themes, `>=12px` axis labels, clean *Economist* / *NYT Upshot*-style title + subtitle + source caption, and `>=44px` mobile touch targets on any interactive toggle chips.
+- **Journalistic emphasis (pull-quotes & key-number callouts):** Follow magazine editorial standards (*The Atlantic*, *The Economist*, *NYT Upshot*) to spotlight pivotal ideas or headline figures as the reader scrolls:
+  - **Pull-quote (`<aside class="editorial-pullquote">`):** Large display serif (`Newsreader Variable`) set off by clean horizontal rules and generous whitespace. Use **1–2 per essay at most** to echo a genuinely central sentence—never decorate trivial transitions.
+  - **Key-figure strip or takeaway callout (`<aside class="editorial-stat-strip">` / `<aside class="editorial-callout">`):** Borderless tonal surface (`--color-surface-calm`, max 1 containment level—never stacked bordered boxes) for 2–4 tabular `.num` headline metrics or a concise journalistic takeaway.
+
+---
+
+## 4. Punctuation Variety & Anti-AI Voice Rules
 
 Avoiding the recognizable "AI essay voice" is paramount. Calibrated from ~63,000 words of Andrew's unedited writing alongside his published blog posts:
 
@@ -64,7 +75,7 @@ Avoiding the recognizable "AI essay voice" is paramount. Calibrated from ~63,000
 
 ---
 
-## 4. `apadgett.com` Format & Guardrails
+## 5. `apadgett.com` Format & Guardrails
 
 - **Strict solo first-person singular (`I` / `my`).** Never use editorial `"we"` / `"our"` / `"us"`. Use `"I"` for personal judgment, or name concrete actors (`policymakers`, `households`, `voters`, `companies`, `the US`).
 - **Tight blog scale.** Target **~800–1,150 words** for commentary essays (go longer ~1,500–2,500 words only for data or engineering deep dives with tables/charts). Keep paragraphs focused (~45–95 words, 2–5 sentences).
@@ -72,7 +83,7 @@ Avoiding the recognizable "AI essay voice" is paramount. Calibrated from ~63,000
 
 ---
 
-## 5. Workflow & Pre-Return Editing Pass
+## 6. Workflow & Pre-Return Editing Pass
 
 1. **Confirm mode:** Outline, commentary draft (~800–1,150 words), technical/data post, or cutting-editor revision.
 2. **Calibrate against [references/exemplars.md](./references/exemplars.md)** before drafting.
@@ -80,6 +91,7 @@ Avoiding the recognizable "AI essay voice" is paramount. Calibrated from ~63,000
    - [ ] **Prompt-leakage check:** Remove any sentence that echoes chat instructions or argues against a critique the reader never saw.
    - [ ] **Lexicon & register check:** Rich, exact vocabulary with fluid essayist flow (Derek Thompson / Norm Ornstein)—neither stiff term-paperese nor artificially dumbed-down slang.
    - [ ] **Inline sourcing check:** Key claims, empirical data, academic frameworks, and policy/news context backed by verified inline hyperlinks on natural anchor phrases.
+   - [ ] **Visuals & editorial emphasis check:** Where data or architecture shines visually, include clean 1:1 responsive SVG charts or restrained pull-quotes/stat strips (strict CSP, zero inline `style=`).
    - [ ] **Cut connective fat:** Delete meta-transitions, disguised outline scaffolding, and repeated points.
    - [ ] **Punctuation audit:** ≤ 2 em-dashes and ≤ 2 body colons per 1,000 words; zero `Label: Subtitle` headers; varied mix of periods, commas, semicolons, and contractions.
    - [ ] **AI-structure scrub:** Zero symmetric doublets, zero `not X; it's Y` crutch loops, zero buzzword fillers.

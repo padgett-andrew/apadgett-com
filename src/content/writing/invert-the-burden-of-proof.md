@@ -1,82 +1,115 @@
 ---
-title: "Invert the Burden of Proof: What a 59-Yard Field Goal Teaches Us About Algorithmic Leadership"
-summary: "Analyzing Green Bay's freezing 59-yard field goal attempt against Buffalo—and what economics and game theory say about replacing human play callers, managers, and CEOs with probabilistic models."
-publishedAt: 2026-12-15
+title: "Invert the Burden of Proof: What Six Seasons of NFL 4th Downs Reveal About Algorithmic Leadership"
+summary: "Starting from Green Bay's freezing 59-yard field goal against Buffalo and expanding across 2,260 gray-zone 4th downs, an empirical look at where NFL coaches leave wins on the table and why probabilistic models should set the default."
+publishedAt: 2026-12-16
 tags:
   - "Data Science"
   - "Decision Theory"
-  - "Product Strategy"
   - "NFL"
+  - "Product Strategy"
 draft: false
 ---
 
-## 1. Fifteen Seconds on the Lambeau Headset
+Late in the third quarter of Week 14 Sunday Night Football at Lambeau Field, Green Bay led Buffalo 30–20 and faced 4th-and-11 at the Bills' 41-yard line. Matt LaFleur's first instinct was sound. He planned to let the play clock expire, absorb a 5-yard delay-of-game penalty, and punt into the corner. During the final fifteen seconds on the headset, someone talked him out of it. LaFleur burned a second-half timeout and sent rookie kicker Trey Smack out for a 59-yard field goal in 30°F air and a 9 mph wind. The kick fell short, Buffalo took over near midfield, scored in four plays, and rallied to win 40–37.
 
-<!-- Hook: Week 14 SNF (Dec 13, 2026), Lambeau Field, Q3 3:20 remaining.
-     GB leads Buffalo 30–20, facing 4th-and-11 at the BUF 41 (BUF −2.5, O/U 51.5).
-     LaFleur initially planned to let the play clock expire, take a 5-yard delay-of-game penalty,
-     and punt. Instead, a headset discussion convinced him to burn a timeout and send rookie
-     Trey Smack out for a 59-yard FG in 30°F air. It came up short, Buffalo took over at own 49,
-     scored in 4 plays, and came back to win 40–37.
+Hindsight is easy, so I built a [weather-adjusted kicking and 4th-down model](/projects/decision-lab) trained on eleven seasons of `nflverse` play-by-play data and hourly airport weather observations to see what the ex-ante math actually said. Expanding that model across 2,260 gray-zone 4th downs from 2021 to 2026 reframed both the Lambeau miss and a much broader question in economics and management. When probabilistic models consistently outperform seasoned experts, what should human discretion look like?
 
-     Thesis setup: Hindsight is cheap—so what did the ex-ante math say? And if a probabilistic
-     model beats elite human decision-makers in moments like this, how far can I push algorithmic
-     play calling—or algorithmic executive leadership? -->
+## What the Model Saw at Lambeau
 
-## 2. What the Model Actually Saw
+At kickoff temperature and air pressure, Green Bay's nearest weather station recorded 30.0°F air, an 18.0°F dew point, and a 7.1 mph crosswind across Lambeau's north–south axis. That combination made the air 5.8% denser than a 70°F dome and added nearly four yards of effective distance, turning a 59-yard try into roughly a 63-yard indoor kick. Smack had gone 5-for-5 from 50+ yards in warm air or domes earlier in the season, which made him look invincible on highlights, yet a hierarchical Bayesian model shrinks a 22-kick rookie sample back toward league reality. His true make probability in those conditions sat at **47.6%** (with a 90% interval from 38.2% to 56.9%).
 
-*Interactive companion: [Decision Lab](/projects/decision-lab)*
+The quieter error was the timeout. Taking an intentional 5-yard delay of game and punting from the 46 costs just 0.19% in expected win probability (touchbacks actually drop from 20.2% to 17.7%). Burning a second-half timeout in a game with a 65.8% probability of remaining within one score inside the final four minutes costs 0.65% win probability, more than three times the penalty. That decision pushed the breakeven make rate from 57.1% up to 61.2%, leaving the kick worth **−1.47% in expected win probability**, the worst non-end-of-half gray-zone field goal attempt of the 2026 NFL season.
 
-- **Real atmosphere & stadium geometry (`KGRB` METAR):** At Q3 3:20, Green Bay's nearest ASOS station observed **30.0°F**, an **18.0°F dew point**, **29.99 inHg**, and a **9.2 mph SW wind (230°)**—producing a **7.1 mph crosswind** across Lambeau's north–south axis and **1.269 kg/m³ air density (+5.8% denser than a 70°F dome)**. Across 2016–2026 NFL kicks, crosswind penalizes make probability ~33% more per mph than axial wind, and Lambeau's conditions added **+4.0 yards of dome-equivalent distance** (making 59 yards play like **63.0 yards indoors**).
-- **Recency bias vs. partial pooling:** Trey Smack was 5-for-5 from 50+ yards indoors or in warm air (including 59 at U.S. Bank Stadium and 58 in 86°F Tampa), but 0-for-2 below 50°F at Lambeau. A hierarchical Bayesian model shrinks his 22-kick sample toward the league prior: **47.6%** make probability (90% CI: **38.2%–56.9%**).
-- **The hidden variable—timeout option value:** Most public 4th-down bots evaluate `Kick vs. Punt` *after* a timeout is already spent. Taking the 5-yard delay of game and punting from the BUF 46 costs only **0.19% WP** (touchbacks actually drop from 20.2% to 17.7%). Burning Timeout #1 in a game with a **65.8%** probability of entering the final 4 minutes within one score costs **0.65% WP**—more than 3× the delay penalty—pushing the breakeven make rate from **57.1%** to **61.2%**.
-- **Verdict & how it compares across 2026:** **−1.47% EWPA** (90% CI: −2.49% to −0.46%, **1.1%** posterior probability of beating Delay + Punt)—ranking as the **#1 lowest-EWPA gray-zone FG attempt (52–63 yds, non-end-of-half) of the 2026 NFL season**, nearly twice as costly as #2 (**−0.82%**).
-  - **Same distance, completely different math:** By contrast, when the venue, kicker, and score state align, 56–58 yard attempts are huge winners—such as Houston's Week 12 indoor 57-yarder vs. Baltimore or Week 1 indoor 58-yarder vs. Buffalo. The gap between big winners and **−1.47%** isn't yardage; it's weather physics, game state, kicker skill, and timeout cost.
-  - **Selection bias & coaching precedent:** Raw cold-weather averages are further inflated by attempt selection: from opp 40–44, coaches attempt a FG **6.8%** of the time in domes vs. **1.1%** outdoors at ≤35°F, and **85.7%** of freezing 58+ yd attempts occur at the end of a half. Across 2021–2026 in this exact cold outdoor game state, **7 of 7 coaches punted**—including Matt LaFleur himself at Lambeau in 2022.
+<aside class="editorial-stat-strip" aria-label="Lambeau 4th-and-11 headline numbers">
+  <div class="editorial-stat-item">
+    <p class="editorial-stat-eyebrow">Projected Make Odds</p>
+    <p class="editorial-stat-value editorial-stat-value-accent">47.6%</p>
+    <p class="editorial-stat-note">Bayesian estimate in 30°F air and 7.1 mph crosswind (62.8 yd dome equivalent).</p>
+  </div>
+  <div class="editorial-stat-item">
+    <p class="editorial-stat-eyebrow">Breakeven After Timeout</p>
+    <p class="editorial-stat-value editorial-stat-value-warn">61.2%</p>
+    <p class="editorial-stat-note">Burning Timeout #1 added +4.1 points to the required make threshold.</p>
+  </div>
+  <div class="editorial-stat-item">
+    <p class="editorial-stat-eyebrow">Expected Win Impact</p>
+    <p class="editorial-stat-value editorial-stat-value-warn">−1.47%</p>
+    <p class="editorial-stat-note">1.1% posterior probability of beating Delay + Punt; #1 worst gray-zone FG of 2026.</p>
+  </div>
+</aside>
 
-## 3. Game Theory: Where Models Dominate vs. Where Opponents Adapt
+<figure class="editorial-chart bleed-mobile" data-essay-chart="nfl-lambeau-gap">
+  <div class="editorial-chart-head">
+    <p class="editorial-chart-kicker">Weather Physics &amp; Timeout Cost</p>
+    <p class="editorial-chart-title">How Cold Air and One Timeout Opened a 13.6-Point Shortfall</p>
+    <p class="editorial-chart-sub">Projected 59-yard make probability (shaded 90% credible interval) versus the breakeven make rate needed to beat Delay + Punt.</p>
+  </div>
+  <div class="editorial-chart-stage">
+    <svg class="editorial-chart-svg" role="img" aria-label="Comparison of projected field goal make probability against breakeven thresholds across dome, cold outdoor, and burned timeout scenarios"></svg>
+  </div>
+  <figcaption class="editorial-chart-caption">Source: Weather-adjusted hierarchical kicking and win-probability model trained on 2016–2026 nflverse play-by-play and hourly ASOS/METAR observations. Interactive simulator available in the <a href="/projects/decision-lab">Decision Lab</a>.</figcaption>
+</figure>
 
-<!-- Address the core counterargument: "If you always follow the model, won't opponents adapt?" -->
+Raw cold-weather make rates obscure this gap through severe selection bias. From the opponent's 40 to 44 yard line, coaches attempt field goals 6.8% of the time indoors versus just 1.1% outdoors at or below 35°F, and 85.7% of freezing 58+ yard attempts happen at the end of a half when punting isn't an option. Across six seasons in that exact cold second-half game state, seven of seven coaches punted, including LaFleur himself at Lambeau in 2022.
 
-- **Sequential decisions against nature (`Kick vs. Punt`):** Once the field goal or punt unit trots out, there is no hidden information left. Predictability does not help the defense stop a punt.
-  - **Romer (2006):** Showed in *Journal of Political Economy* that even in hyper-competitive NFL markets, coaches depart systematically from Win-Probability-maximizing 4th-down decisions.
-- **Simultaneous mixed-strategy games (`Run vs. Pass`, blitz cadence):** Here predictability *is* punished—yet human intuition is bad at randomizing too.
-  - **Kovash & Levitt (2009):** Showed NFL play-callers and MLB pitchers fail to play minimax, exhibiting predictable serial patterns (repeating successes, over-correcting after failures). Sampling from a calibrated probabilistic distribution beats gut feel here too.
-- **Where the coach still matters:** Private information invisible to the model (injuries, pre-snap tells, warmups—ironically, Smack's warmups pointed *even harder* toward punting), play invention, teaching, and keeping 53 humans aligned.
+## The Larger Leak Across Six Seasons
 
-## 4. Applying CEO-Automation Research to the Sideline
+Focusing only on botched kicks hides the bigger league-wide mistake. Matching hourly airport weather to all 2,260 non-end-of-half gray-zone 4th downs from 2021 to 2026 (opponent 34 to 45 yard line, within 14 points, at least three minutes left) reveals that aggressive misses are rare. In 2026, fewer than one in ten gray-zone field goals lost win probability relative to punting, whereas 76% of gray-zone punts were worse than kicking.
 
-<!-- Flip the usual analogy: there is already a serious academic literature studying how far
-     algorithms can automate or replace high-stakes executive and CEO decisions. Applying that
-     exact framework *to NFL head coaches* makes the case even sharper—because an NFL coach's
-     in-game decision problem is strictly easier to automate than a CEO's. -->
+Once going for it enters the three-way equation, conservatism dwarfs everything else. Refusing to go for it accounted for **80% of all expected win probability lost** across those 2,260 plays. Coaches have largely solved 4th-and-1 and 4th-and-2, going for it 88% of the time. The real blind spot sits on 4th-and-3 through 4th-and-5, where teams still settle for a punt or long kick more than half the time even though the math favors going for it nearly nine times out of ten.
 
-- **What executive & institutional decision research shows about human discretion:**
-  - **Kleinberg et al. (2018):** Bail algorithms substantially outperformed human judges because judges mistook salient surface noise for predictive signal.
-  - **Hoffman, Kahn & Li (2018):** Hiring managers who frequently overruled algorithmic test recommendations systematically ended up with worse hires—showing executive discretion often injects bias rather than private insight.
-  - **Dietvorst, Simmons & Massey (2015, 2018):** *Algorithm aversion*—leaders abandon a superior model after a single visible miss while forgiving noisier human errors, reinforced by principal-agent career risk (failing conventionally is safer than failing unconventionally). Giving decision-makers a small, bounded adjustment lever dramatically improves adoption without surrendering calibration.
-- **Why *Prediction Machines* makes head-coach automation strictly easier than CEO automation:**
-  - **Agrawal, Gans & Goldfarb (2018):** *Prediction Machines* frames the limit of CEO automation around **prediction** (estimating probabilities—what models excel at) versus **judgment** (defining the payoff/utility function—what keeps CEOs hard to replace).
-  - For a CEO, the hard part *is* judgment: deciding how to weight 12-month margin against 5-year brand trust, navigating Knightian uncertainty with no clean training set, guarding against Goodhart's Law, and aligning thousands of employees around contested goals.
-  - **Apply that exact lens to an NFL head coach on Sunday afternoon, and almost every barrier to CEO automation disappears:** the reward function is already settled (`maximize P(win)`), the rules and 100-yard geometry are fixed, and 45,000 cleanly labeled plays per season provide rich ground truth. On 4th downs, clock management, and timeout budgeting, the job is overwhelmingly **prediction**, not contested judgment—so whatever economic case exists for algorithmic defaults in the C-suite applies *with even greater force* on the sideline.
+<figure class="editorial-chart bleed-mobile" data-essay-chart="nfl-distance-gap">
+  <div class="editorial-chart-head">
+    <p class="editorial-chart-kicker">Six Seasons · 2,260 Gray-Zone Plays</p>
+    <p class="editorial-chart-title">Coaches Have Solved 4th-and-Short, Yet Still Blink on 4th-and-Medium</p>
+    <p class="editorial-chart-sub">Actual NFL go-for-it rates versus model-optimal recommendations across 2021–2026, or switch to the share of total win probability lost by mistake type.</p>
+  </div>
+  <div class="editorial-chart-controls" role="group" aria-label="Chart metric view">
+    <button type="button" class="editorial-tab" data-chart-mode="distance" aria-pressed="true">Go Rate by Distance</button>
+    <button type="button" class="editorial-tab" data-chart-mode="mistakes" aria-pressed="false">Share of WP Lost</button>
+  </div>
+  <div class="editorial-chart-stage">
+    <svg class="editorial-chart-svg" role="img" aria-label="Grouped bar chart comparing NFL coach go-for-it rates against model-optimal rates by distance to go"></svg>
+  </div>
+  <figcaption class="editorial-chart-caption">Source: Out-of-sample walk-forward 4th-down model across 2021–2026 gray-zone situations (opponent 34–45 yard line, within 14 points, ≥3 minutes remaining).</figcaption>
+</figure>
 
-## 5. Invert the Burden of Proof
+Comparing coaches strictly against theoretical perfection still conflates routine league-wide conservatism with genuinely bizarre calls. To separate the two, I fit an out-of-sample "typical coach" model predicting how an average NFL staff behaves in each exact spot, then graded every play against peer expectations.
 
-<!-- Closing synthesis: don't replace the leader—invert the default. -->
+That peer-adjusted lens clarifies two things immediately. First, two distinct temperaments beat the league. Aggressive contrarians like **Mike Vrabel** (+0.36% WP per play over six seasons, with zero rogue blunders), **Nick Sirianni**, and **Sean McVay** hunt the 4th-and-4 to 4th-and-6 spots where three-quarters of their peers kick or punt, while disciplined coaches like **Dan Campbell** pile up gains by refusing to blink on 4th-and-short. Second, zooming out rescues Matt LaFleur from caricature. Over six seasons, he grades slightly above a typical NFL coach (+0.05% per play), goes for it well above the league average (47% versus 34%), and Sunday against Buffalo was his only rogue gray-zone blunder in six years.
 
-- Instead of *"leader follows intuition and occasionally glances at a dashboard,"* the probabilistic model sets the **default** and forces any override to name the exact belief required to clear the breakeven.
-- On 4th-and-11 at 30°F Lambeau, that turns a rushed 15-second headset debate into one plain question: *"Overriding Delay + Punt here requires believing Trey Smack is **>61.2%** from 59 yards in freezing crosswind—higher than his dome projection. Is that actually believable?"*
-- Good models don't eliminate leadership; they make the price of intuition explicit—freeing leaders to spend their judgment on the problems where the objective function isn't already written on the scoreboard.
+<figure class="editorial-chart bleed-mobile" data-essay-chart="nfl-coach-leaderboard">
+  <div class="editorial-chart-head">
+    <p class="editorial-chart-kicker">Peer-Adjusted Coaching Grade</p>
+    <p class="editorial-chart-title">Who Consistently Beats the Typical NFL Coach?</p>
+    <p class="editorial-chart-sub">Average expected win probability gained or lost per gray-zone play relative to an average NFL staff in the same situation.</p>
+  </div>
+  <div class="editorial-chart-controls" role="group" aria-label="Coach leaderboard window">
+    <button type="button" class="editorial-tab" data-chart-mode="six" aria-pressed="true">2021–2026 (6 Seasons)</button>
+    <button type="button" class="editorial-tab" data-chart-mode="three" aria-pressed="false">2024–2026 (3 Seasons)</button>
+  </div>
+  <div class="editorial-chart-stage">
+    <svg class="editorial-chart-svg" role="img" aria-label="Diverging horizontal dot plot of NFL head coaches ranked by win probability over a typical coach"></svg>
+  </div>
+  <figcaption class="editorial-chart-caption">Minimum 35 qualifying gray-zone plays for 2021–2026 and 20 plays for 2024–2026. Positive values reflect superior ex-ante decision-making independent of whether individual plays converted.</figcaption>
+</figure>
 
----
+## Why Experienced Leaders Overrule Better Math
 
-## References
+Even in hyper-competitive sports markets, human decision-makers leave systematic value on the table. Twenty years ago, David Romer demonstrated in the *Journal of Political Economy* that NFL coaches [systematically depart from win-maximizing 4th-down choices](https://ideas.repec.org/a/ucp/jpolec/v114y2006i2p340-365.html). One common pushback is that opponents would adapt if play-calling followed a model too rigidly. On sequential decisions against nature like kicking versus punting, predictability costs nothing once the special teams unit trots out. Even in simultaneous mixed-strategy games like run versus pass, Kenneth Kovash and Steven Levitt found that [NFL play-callers and MLB pitchers fail to randomize cleanly](https://www.nber.org/papers/w15347), exhibiting serial patterns that calibrated probabilistic sampling beats anyway.
 
-- **Agrawal, A., Gans, J., & Goldfarb, A. (2018).** *Prediction Machines: The Simple Economics of Artificial Intelligence.* Harvard Business Review Press.
-- **Dietvorst, B. J., Simmons, J. P., & Massey, C. (2015).** "Algorithm Aversion: People Erroneously Avoid Algorithms After Seeing Them Err." *Journal of Experimental Psychology: General*, 144(1), 114–126.
-- **Dietvorst, B. J., Simmons, J. P., & Massey, C. (2018).** "Overcoming Algorithm Aversion: People Will Use Imperfect Algorithms If They Can (Even Slightly) Modify Them." *Management Science*, 64(3), 1155–1170.
-- **Hoffman, M., Kahn, L. B., & Li, D. (2018).** "Discretion in Hiring." *Quarterly Journal of Economics*, 133(2), 765–800.
-- **Kleinberg, J., Lakkaraju, H., Leskovec, J., Ludwig, J., & Mullainathan, S. (2018).** "Human Decisions and Machine Predictions." *Quarterly Journal of Economics*, 133(1), 237–293.
-- **Kovash, K., & Levitt, S. D. (2009).** "Professionals Do Not Play Minimax: Evidence from Major League Baseball and the National Football League." *NBER Working Paper No. 15347*.
-- **Meehl, P. E. (1954).** *Clinical versus Statistical Prediction: A Theoretical Analysis and a Review of the Evidence.* University of Minnesota Press.
-- **Romer, D. (2006).** "Do Firms Maximize? Evidence from Professional Football." *Journal of Political Economy*, 114(2), 340–365.
+The deeper obstacle is psychological and institutional. Studies of [bail judges](https://academic.oup.com/qje/article-abstract/133/1/237/4095198) and [hiring managers](https://academic.oup.com/qje/article-abstract/133/2/765/4430650) repeatedly find that human overrides of statistical models inject salient surface noise more often than genuine private insight. Berkeley Dietvorst, Joseph Simmons, and Cade Massey identified a reinforcing mechanism they call [algorithm aversion](https://marketing.wharton.upenn.edu/wp-content/uploads/2016/10/Dietvorst-Simmons-Massey-2014.pdf): people abandon a superior model after watching it miss once while forgiving noisier human mistakes. Career incentives compound that instinct. In the NFL, losing after punting draws a shrug; losing after a failed 4th-and-5 triggers a week of talk-radio outrage.
+
+<aside class="editorial-pullquote">
+  <p>Apply the economics of CEO automation to an NFL head coach on Sunday afternoon, and almost every barrier disappears. The objective function is already written on the scoreboard.</p>
+</aside>
+
+In [*Prediction Machines*](https://www.predictionmachines.ai/), Ajay Agrawal, Joshua Gans, and Avi Goldfarb divide high-stakes decisions into **prediction** (estimating probabilities) and **judgment** (weighing competing values when goals conflict). Executive leadership resists automation because corporate strategy consists largely of judgment, balancing near-term margin against long-term brand trust, navigating novel uncertainty, and keeping an organization aligned around contested priorities. On a Sunday sideline, that barrier shrinks dramatically. The rules and 100-yard geometry are fixed, maximizing win probability is unambiguous, and tens of thousands of cleanly labeled plays provide reliable ground truth.
+
+## Invert the Burden of Proof
+
+Even on the sideline, the head coach remains indispensable. Models can't detect an undisclosed hamstring tweak, conjure a new red-zone coverage beater, or hold fifty-three players together across an eighteen-week season. What the evidence calls for is inverting the default.
+
+Instead of treating intuition as the baseline and glancing at an analytics card when convenient, teams should let the calibrated model set the default and require any override to name the exact belief needed to beat breakeven. Follow-up work by Dietvorst and colleagues shows that [giving human experts a bounded adjustment lever](https://ideas.repec.org/a/inm/ormnsc/v64y2018i3p1155-1170.html) sharply reduces algorithm aversion without surrendering calibration.
+
+At 30°F Lambeau, inverting the default turns a rushed fifteen-second headset debate into a single plain question. Overriding Delay + Punt required believing a rookie kicker was better than 61.2% from 59 yards in freezing crosswind—higher than his own indoor projection. Stated out loud, that threshold answers itself. Good models price intuition honestly, freeing decision-makers to spend their judgment on the problems where the trade-offs remain genuinely contested.

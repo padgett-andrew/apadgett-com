@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
+import EssayChartsScript from "../../components/EssayChartsScript.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { estimateReadingMinutes } from "../../lib/reading-time";
 
@@ -15,6 +16,7 @@ const { post } = Astro.props;
 const { data } = post;
 const { Content } = await render(post);
 const readingMinutes = estimateReadingMinutes(post.body);
+const hasCharts = post.body?.includes("data-essay-chart") ?? false;
 ---
 
 <BaseLayout
@@ -83,4 +85,5 @@ const readingMinutes = estimateReadingMinutes(post.body);
       </a>
     </footer>
   </article>
+  {hasCharts && <EssayChartsScript />}
 </BaseLayout>
