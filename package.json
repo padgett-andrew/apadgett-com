@@ -8,13 +8,14 @@
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
     "preview": "wrangler dev",
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
+    "typecheck": "npm run check",
     "lint": "biome lint --diagnostic-level=error",
     "lint:fix": "biome lint --write",
     "format": "biome format --write",
     "check:sizes": "node scripts/check-sizes.mjs",
     "test": "vitest run",
-    "deploy": "npm run lint && npm run check && npm run check:sizes && npm run build && npm run test && wrangler deploy",
-    "cf:dry-run": "npm run build && wrangler deploy --dry-run"
+    "deploy": "npm run lint && npm run typecheck && npm run check:sizes && npm run build && npm test && npx --no-install wrangler deploy",
+    "cf:dry-run": "npm run build && npx --no-install wrangler deploy --dry-run"
   },
   "dependencies": {
     "@apadgett/design": "github:padgett-andrew/padgett-design#v1.4.0",
@@ -24,7 +25,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.11",
     "@fontsource/newsreader": "^5.3.1",
     "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@types/node": "^22.15.0",
@@ -32,6 +33,6 @@
     "sharp": "^0.34.5",
     "typescript": "^5.8.2",
     "vitest": "^3.1.0",
-    "wrangler": "^4.14.0"
+    "wrangler": "^4.174.0"
   }
 }
