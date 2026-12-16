@@ -116,7 +116,7 @@ describe("Static build CSP & privacy invariants", () => {
     expect(fs.existsSync(path.join(distDir, "_headers"))).toBe(true);
     expect(fs.existsSync(path.join(distDir, "_redirects"))).toBe(true);
     const redirects = fs.readFileSync(path.join(distDir, "_redirects"), "utf8");
-    expect(redirects).toContain("/projects/sports-decision-lab /projects/decision-lab 301");
+    expect(redirects).toContain("/projects/sports-decision-lab /projects/decision-lab/ 301");
     const sitemap = fs.readFileSync(path.join(distDir, "sitemap.xml"), "utf8");
     const rss = fs.readFileSync(path.join(distDir, "rss.xml"), "utf8");
 
