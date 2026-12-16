@@ -18,8 +18,10 @@ This repository powers **apadgett.com** (Astro 5 static output + Tailwind CSS v4
 - **Zero inline scripts or inline `style="..."` attributes** in rendered HTML (enforced by `tests/security.test.ts` and `public/_headers` without `'unsafe-inline'`). Move interactive client logic to bundled TypeScript modules under `src/scripts/` or external same-origin scripts in `public/`.
 
 ## 4. Required Verification Before Completing Work
-Run and pass all checks before committing or deploying:
-1. `npm run check` (`astro check`)
-2. `npm run build` (`astro build`)
-3. `npm test` (`vitest run` — CSP, privacy, and `theme-init.js` sync invariants)
-4. `npm run cf:dry-run` (whenever `wrangler.jsonc`, `public/_headers`, or build output structure changes)
+Run and pass all checks before committing or deploying (Node 24 per `.node-version`; automated via `.github/workflows/ci-cd.yml` calling `padgett-andrew/workflows@v1`):
+1. `npm run lint` (`biome lint --diagnostic-level=error`)
+2. `npm run typecheck` (`astro check`, aliased as `npm run check`)
+3. `npm run check:sizes` (400-line target, 500-line hard ceiling)
+4. `npm run build` (`astro build`)
+5. `npm test` (`vitest run` — CSP, privacy, RSS, OG, and `theme-init.js` sync invariants)
+6. `npm run cf:dry-run` (whenever `wrangler.jsonc`, `public/_headers`, or build output structure changes)
