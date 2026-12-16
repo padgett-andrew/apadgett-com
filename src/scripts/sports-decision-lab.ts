@@ -1,4 +1,4 @@
-import labData from "../data/sports-decision-lab.json";
+import labData from "../data/decision-lab-nfl.json";
 import { fmtSigned, formatClock, renderEwpaChart } from "./sports-lab/chart";
 import {
   evaluateState,
@@ -60,7 +60,7 @@ function renderNarrative(el: HTMLElement, state: LabState, res: EvalResult): voi
 }
 
 function initLab(): void {
-  const root = document.getElementById("sports-decision-lab");
+  const root = document.getElementById("decision-lab");
   if (!root) return;
 
   const kickers = labData.interactive.kickers as KickerProfile[];

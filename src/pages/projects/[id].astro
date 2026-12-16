@@ -3,7 +3,7 @@ import { Image } from "astro:assets";
 import { getCollection, render } from "astro:content";
 import DesignSystemShowcase from "../../components/DesignSystemShowcase.astro";
 import PreviewThemeToggle from "../../components/PreviewThemeToggle.astro";
-import SportsDecisionLab from "../../components/SportsDecisionLab.astro";
+import DecisionLab from "../../components/DecisionLab.astro";
 import { desktopGalleries, financeScreens } from "../../data/project-screens";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { accentPillClass } from "../../lib/project-ui";
@@ -21,15 +21,15 @@ const { data, id } = project;
 const { Content } = await render(project);
 
 const isFinance = id === "personal-finance";
-const isSportsLab = id === "sports-decision-lab";
+const isDecisionLab = id === "decision-lab";
 const isDesignSystem = id === "padgett-design";
 const pillClass = accentPillClass(data.accent);
 const desktopScreens = desktopGalleries[id] ?? [];
 const hasDualThemeDesktop = desktopScreens.some((screen) => screen.darkSrc && screen.lightSrc);
 const galleryLabel = isDesignSystem
   ? "Interactive design system showcase"
-  : isSportsLab
-    ? "Interactive sports decision lab"
+  : isDecisionLab
+    ? "Interactive decision lab"
     : "Product screenshots";
 ---
 
@@ -109,8 +109,8 @@ const galleryLabel = isDesignSystem
       {
         isDesignSystem ? (
           <DesignSystemShowcase />
-        ) : isSportsLab ? (
-          <SportsDecisionLab />
+        ) : isDecisionLab ? (
+          <DecisionLab />
         ) : isFinance ? (
           <div data-preview-stage data-preview-theme="auto">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">

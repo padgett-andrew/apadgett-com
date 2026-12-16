@@ -1,4 +1,4 @@
-import labData from "../../data/sports-decision-lab.json";
+import labData from "../../data/decision-lab-nfl.json";
 import type { KickerProfile, KickPosterior } from "./types";
 
 export const STANDARD_DOME_AIR_DENSITY = labData.meta.standard_dome_air_density;

@@ -25,7 +25,7 @@ draft: false
 
 ## 2. What the Model Actually Saw
 
-*Interactive companion: [Sports Decision Lab](/projects/sports-decision-lab)*
+*Interactive companion: [Decision Lab](/projects/decision-lab)*
 
 - **Real atmosphere & stadium geometry (`KGRB` METAR):** At Q3 3:20, Green Bay's nearest ASOS station observed **30.0°F**, an **18.0°F dew point**, **29.99 inHg**, and a **9.2 mph SW wind (230°)**—producing a **7.1 mph crosswind** across Lambeau's north–south axis and **1.269 kg/m³ air density (+5.8% denser than a 70°F dome)**. Across 2016–2026 NFL kicks, crosswind penalizes make probability ~33% more per mph than axial wind, and Lambeau's conditions added **+4.0 yards of dome-equivalent distance** (making 59 yards play like **63.0 yards indoors**).
 - **Recency bias vs. partial pooling:** Trey Smack was 5-for-5 from 50+ yards indoors or in warm air (including 59 at U.S. Bank Stadium and 58 in 86°F Tampa), but 0-for-2 below 50°F at Lambeau. A hierarchical Bayesian model shrinks his 22-kick sample toward the league prior: **47.6%** make probability (90% CI: **38.2%–56.9%**).
