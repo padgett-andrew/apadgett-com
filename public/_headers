@@ -10,3 +10,7 @@
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+/og/*
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=86400

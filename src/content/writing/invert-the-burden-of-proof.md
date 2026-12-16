@@ -65,7 +65,7 @@ draft: false
 <!-- Closing synthesis: don't replace the leader—invert the default. -->
 
 - Instead of *"leader follows intuition and occasionally glances at a dashboard,"* the probabilistic model sets the **default** and forces any override to name the exact belief required to clear the breakeven.
-- On 4th-and-11 at 30°F Lambeau, that turns a rushed 15-second headset debate into one plain question: *"Overriding Delay + Punt here requires believing Trey Smack is **>61.2%** from 59 yards in freezing crosswind—higher than his dome projection. Do we actually believe that?"*
+- On 4th-and-11 at 30°F Lambeau, that turns a rushed 15-second headset debate into one plain question: *"Overriding Delay + Punt here requires believing Trey Smack is **>61.2%** from 59 yards in freezing crosswind—higher than his dome projection. Is that actually believable?"*
 - Good models don't eliminate leadership; they make the price of intuition explicit—freeing leaders to spend their judgment on the problems where the objective function isn't already written on the scoreboard.
 
 ---

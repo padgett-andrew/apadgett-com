@@ -11,8 +11,8 @@ My first concert was for *Día de los Muertos* in late October, which was also m
 
 - The site was outdated and not mobile-friendly.
 - Tickets were sold through Squarespace's generic ecommerce checkout rather than dedicated ticketing software.
-- Season pass holders required manual outreach from our director just to confirm which concerts they were attending.
-- Ticket buyers weren't connected to our mailing list.
+- Season pass holders required manual outreach from the director just to confirm which concerts they were attending.
+- Ticket buyers weren't connected to the choir's mailing list.
 
 Inside the choir, I noticed a different kind of gap. Kantorei's leadership—led by Adam Reinwald, only the choir's second director in 39 years—had written unusually thoughtful governance documentation: mission statements, conflict policies, attendance expectations, and more. As a policy wonk at heart, I know that unglamorous groundwork is what keeps an organization healthy for decades. Yet members had no easy way to find any of it. Rehearsal notes, sheet music links, volunteer signups, and handbooks were all buried in scattered email threads.
 
@@ -28,7 +28,7 @@ Among all the musicians and educators in the room, I happen to be the only produ
 
 Compare two pitches:
 
-> "I want to fix the website—can we schedule a few meetings to gather requirements and align on design?"
+> "I want to fix the website—can I set up a few meetings to gather requirements and align on design?"
 
 versus:
 

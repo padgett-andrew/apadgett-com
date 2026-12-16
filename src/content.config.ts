@@ -10,7 +10,9 @@ const projects = defineCollection({
     category: z.string(),
     role: z.string(),
     timeframe: z.string(),
-    accent: z.enum(["accent", "sage", "plum", "amber", "teal"]).default("accent"),
+    accent: z
+      .enum(["accent", "sage", "plum", "amber", "teal", "terracotta", "cerulean"])
+      .default("accent"),
     featured: z.boolean().default(true),
     order: z.number().int().default(10),
     stack: z.array(z.string()),

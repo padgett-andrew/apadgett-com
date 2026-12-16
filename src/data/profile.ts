@@ -54,7 +54,7 @@ export const profile: ProfileConfig = {
   location: "Minneapolis, MN",
   homeLead: "Technical Product Manager building financial products and full-stack software.",
   homeBio:
-    "I lead Bill Pay product strategy at Optum Financial, where our platform moves $600M+ a year for over 500k monthly active users. Outside of work, I design and build focused web applications from scratch, pairing product judgment with hands-on engineering.",
+    "I lead Bill Pay product strategy at Optum Financial, where the platform moves $600M+ a year for over 500k monthly active users. Outside of work, I design and build focused web applications from scratch, pairing product judgment with hands-on engineering.",
   cvSummary:
     "Technical Product Manager with a Data Science background and a track record of scaling high-volume financial products from initial architecture through maturity. Experienced across payments, annuity operations, analytics, and hands-on AI and full-stack prototyping.",
   links: {

@@ -8,19 +8,28 @@
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
     "preview": "wrangler dev",
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
+    "lint": "biome lint --diagnostic-level=error",
+    "lint:fix": "biome lint --write",
+    "format": "biome format --write",
+    "check:sizes": "node scripts/check-sizes.mjs",
     "test": "vitest run",
-    "deploy": "npm run check && npm run build && npm run test && wrangler deploy",
+    "deploy": "npm run lint && npm run check && npm run check:sizes && npm run build && npm run test && wrangler deploy",
     "cf:dry-run": "npm run build && wrangler deploy --dry-run"
   },
   "dependencies": {
-    "@apadgett/design": "github:padgett-andrew/padgett-design#v1.3.0",
+    "@apadgett/design": "github:padgett-andrew/padgett-design#v1.4.0",
     "@tailwindcss/vite": "^4.1.0",
     "astro": "^5.7.0",
     "tailwindcss": "^4.1.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
+    "@biomejs/biome": "^2.6.9",
+    "@fontsource/newsreader": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@types/node": "^22.15.0",
+    "satori": "^0.65.0",
+    "sharp": "^0.34.5",
     "typescript": "^5.8.2",
     "vitest": "^3.1.0",
     "wrangler": "^4.14.0"

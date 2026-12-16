@@ -1,0 +1,215 @@
+---
+import labData from "../../data/sports-decision-lab.json";
+
+const { meta, flagship, validation } = labData;
+
+const calW = 320;
+const calH = 220;
+const calPadL = 40;
+const calPadR = 12;
+const calPadT = 14;
+const calPadB = 30;
+const calPlotW = calW - calPadL - calPadR;
+const calPlotH = calH - calPadT - calPadB;
+const calX = (v: number) => calPadL + ((v - 0.5) / 0.5) * calPlotW;
+const calY = (v: number) => calPadT + ((1.0 - v) / 0.5) * calPlotH;
+const calBins = validation.kick_calibration_bins;
+const calLinePath = calBins
+  .map(
+    (b, i) => `${i === 0 ? "M" : "L"}${calX(b.pred_mean).toFixed(1)},${calY(b.obs_rate).toFixed(1)}`
+  )
+  .join(" ");
+---
+
+<div class="grid items-start gap-10 border-t border-border/50 pt-10 sm:pt-12 lg:grid-cols-12">
+  <!-- Trust & Accuracy -->
+  <div class="lg:col-span-5">
+    <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Model Accuracy Check</p>
+    <h3 class="font-display mt-1 text-xl font-medium text-text">
+      When It Predicts 70%, Kickers Make ~70%
+    </h3>
+    <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+      I trained the model only on 2016&ndash;2023 kicks, then tested it blindly on{" "}
+      <strong class="num font-semibold text-text">
+        {validation.kick_walkforward.test_n.toLocaleString()} kicks from 2024&ndash;2026
+      </strong>
+      . Adding weather physics beats a distance-only model on 50+ yard kicks.
+    </p>
+
+    <svg
+      viewBox={`0 0 ${calW} ${calH}`}
+      class="mt-4 block h-auto w-full"
+      role="img"
+      aria-label="Predicted make chance versus actual observed make rate on 2024 to 2026 kicks"
+    >
+      <line x1={calX(0.5)} y1={calY(0.5)} x2={calX(1.0)} y2={calY(1.0)} class="lab-dome-curve" />
+      {
+        [0.5, 0.65, 0.8, 0.95].map((t) => (
+          <>
+            <line x1={calPadL} y1={calY(t)} x2={calW - calPadR} y2={calY(t)} class="lab-grid-line" />
+            <text x={calPadL - 6} y={calY(t) + 4} text-anchor="end" class="lab-axis-label">
+              {Math.round(t * 100)}%
+            </text>
+            <text x={calX(t)} y={calH - 10} text-anchor="middle" class="lab-axis-label">
+              {Math.round(t * 100)}%
+            </text>
+          </>
+        ))
+      }
+      <path d={calLinePath} class="lab-active-curve" />
+      {
+        calBins.map((b) => (
+          <circle
+            cx={calX(b.pred_mean).toFixed(1)}
+            cy={calY(b.obs_rate).toFixed(1)}
+            r="4.5"
+            class="lab-cal-dot"
+          >
+            <title>
+              Predicted {(b.pred_mean * 100).toFixed(1)}% vs Actual {(b.obs_rate * 100).toFixed(1)}%
+              ({b.n} kicks)
+            </title>
+          </circle>
+        ))
+      }
+    </svg>
+    <p class="mt-1 text-center text-xs text-muted">Predicted Make Chance &rarr;</p>
+
+    <details class="lab-details tonal-tile mt-5">
+      <summary class="lab-summary cursor-pointer px-4 py-3 text-xs font-semibold text-text-secondary hover:text-text">
+        Under the Hood: Metrics &amp; Glossary
+      </summary>
+      <div class="space-y-2.5 border-t border-border/50 px-4 py-3.5 text-xs leading-relaxed text-text-secondary">
+        <div class="grid grid-cols-2 gap-3 font-mono text-xs">
+          <div>
+            <span class="block text-[11px] text-muted">50+ yd Brier</span>
+            <span class="font-semibold text-text">
+              {validation.kick_walkforward.brier_50plus_full} vs{" "}
+              {validation.kick_walkforward.brier_50plus_dist_only}
+            </span>
+          </div>
+          <div>
+            <span class="block text-[11px] text-muted">METAR Matched</span>
+            <span class="font-semibold text-text">
+              {meta.metar_match_pct}% ({meta.metar_matched_outdoor_kicks.toLocaleString()})
+            </span>
+          </div>
+        </div>
+        <p>
+          <strong class="text-text">Win Impact (EWPA):</strong> Expected change in win probability
+          from kicking instead of punting, averaged across makes and misses.
+        </p>
+        <p>
+          <strong class="text-text">Breakeven Odds:</strong> Minimum make rate needed just to tie
+          punting&rsquo;s expected win probability.
+        </p>
+        <p>
+          <strong class="text-text">Partial Pooling:</strong> Shrinks small-sample rookies toward
+          the NFL average so 20 kicks aren&rsquo;t over-trusted like 250 kicks.
+        </p>
+      </div>
+    </details>
+  </div>
+
+  <!-- Selection Bias + Smack Split -->
+  <div class="space-y-10 lg:col-span-7">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+        Hidden Trap in the Data
+      </p>
+      <h3 class="font-display mt-1 text-xl font-medium text-text">
+        Why Cold-Weather Kick Stats Look Better Than They Are
+      </h3>
+      <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+        From the opponent&rsquo;s 40&ndash;44 yard line (57&ndash;61 yd kicks, outside the end of a
+        half), coaches try a field goal <strong class="text-text">6&times; less often</strong> in
+        freezing weather than indoors&mdash;and{" "}
+        <strong class="num text-text">
+          {validation.selection_diagnostics.cold_58plus_end_of_half_share_pct}%
+        </strong>{" "}
+        of freezing 58+ yard attempts happen right before halftime when a miss has no downside.
+      </p>
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-[13px]">
+          <thead>
+            <tr class="border-b border-border/60 text-xs text-muted">
+              <th class="py-2 pr-3 font-medium">Conditions</th>
+              <th class="hidden px-3 py-2 text-right font-medium sm:table-cell">4th Downs</th>
+              <th class="px-2 py-2 text-right font-medium sm:px-3">Kicks</th>
+              <th class="px-2 py-2 text-right font-medium sm:px-3">Kick Rate</th>
+              <th class="py-2 pl-2 text-right font-medium sm:pl-3">Made</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border/40">
+            {
+              validation.selection_diagnostics.attempt_rate_by_env.map((row) => (
+                <tr>
+                  <td class="py-2.5 pr-3 font-medium text-text">{row.bucket}</td>
+                  <td class="num hidden px-3 py-2.5 text-right font-mono text-text-secondary sm:table-cell">
+                    {row.fourth_downs}
+                  </td>
+                  <td class="num px-2 py-2.5 text-right font-mono text-text-secondary sm:px-3">
+                    {row.fg_attempts}
+                  </td>
+                  <td class="num px-2 py-2.5 text-right font-mono font-semibold text-text sm:px-3">
+                    {row.attempt_rate_pct}%
+                  </td>
+                  <td class="num py-2.5 pl-2 text-right font-mono text-text-secondary sm:pl-3">
+                    {row.fg_make_rate_pct !== null ? `${row.fg_make_rate_pct}%` : "—"}
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+        Trey Smack&rsquo;s 2026 Long Kicks (50+ Yards)
+      </p>
+      <h3 class="font-display mt-1 text-xl font-medium text-text">
+        5-for-5 Indoors or Warm &middot; 0-for-2 in Cold Lambeau Air
+      </h3>
+      <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+        The headset staff remembered his 59-yarder in Minneapolis and 58-yarder in 86&deg;F
+        Tampa&mdash;without discounting for 30&deg;F wind.
+      </p>
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-[13px]">
+          <thead>
+            <tr class="border-b border-border/60 text-xs text-muted">
+              <th class="py-2 pr-2 font-medium">Wk</th>
+              <th class="px-2 py-2 font-medium">Game &amp; Conditions</th>
+              <th class="px-2 py-2 text-right font-medium">Dist</th>
+              <th class="py-2 pl-2 text-right font-medium">Result</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border/40">
+            {
+              flagship.smack_50plus_2026.map((k) => (
+                <tr>
+                  <td class="num py-2.5 pr-2 font-mono text-muted">W{k.week}</td>
+                  <td class="px-2 py-2.5">
+                    <span class="font-medium text-text">vs {k.opponent}</span>
+                    <span class="block text-xs text-muted sm:ml-1.5 sm:inline">
+                      {k.is_outdoor ? `${k.temp_f}°F, ${k.wind_mph} mph` : "Indoor Dome"}
+                    </span>
+                  </td>
+                  <td class="num px-2 py-2.5 text-right font-mono text-text">{k.distance} yd</td>
+                  <td class="py-2.5 pl-2 text-right">
+                    <span class={k.result === "made" ? "font-semibold text-sage" : "font-semibold text-amber"}>
+                      {k.result}
+                    </span>
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

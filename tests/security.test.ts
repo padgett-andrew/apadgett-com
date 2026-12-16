@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
 const headersPath = path.join(rootDir, "public", "_headers");
+const projectsDir = path.join(rootDir, "src", "content", "projects");
+const writingDir = path.join(rootDir, "src", "content", "writing");
 
 function collectFiles(dir: string, ext: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -20,44 +22,136 @@ function collectFiles(dir: string, ext: string): string[] {
   return results;
 }
 
+function parseHeaderBlocks(raw: string): Map<string, Map<string, string>> {
+  const blocks = new Map<string, Map<string, string>>();
+  let currentPath: string | null = null;
+  for (const line of raw.split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+    if (!/^\s/.test(line)) {
+      currentPath = line.trim();
+      blocks.set(currentPath, new Map());
+    } else if (currentPath) {
+      const colon = line.indexOf(":");
+      if (colon > 0) {
+        const key = line.slice(0, colon).trim().toLowerCase();
+        const val = line.slice(colon + 1).trim();
+        blocks.get(currentPath)?.set(key, val);
+      }
+    }
+  }
+  return blocks;
+}
+
+function extractFrontmatter(raw: string): string {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  return match ? match[1] : "";
+}
+
 describe("Cloudflare security headers", () => {
-  it("enforces strict CSP and hardening headers without unsafe-inline", () => {
+  it("enforces strict CSP and hardening headers without unsafe-inline, plus /og/* cross-origin CORP", () => {
     const headers = fs.readFileSync(headersPath, "utf8");
-    expect(headers).toContain("Content-Security-Policy:");
-    expect(headers).toContain("default-src 'self'");
-    expect(headers).toContain("script-src 'self'");
-    expect(headers).toContain("style-src 'self'");
-    expect(headers).toContain("object-src 'none'");
-    expect(headers).toContain("frame-ancestors 'none'");
+    const blocks = parseHeaderBlocks(headers);
+    const rootHeaders = blocks.get("/*");
+    const ogHeaders = blocks.get("/og/*");
+
+    expect(rootHeaders).toBeDefined();
+    const csp = rootHeaders?.get("content-security-policy") ?? "";
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("style-src 'self'");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("frame-ancestors 'none'");
     expect(headers).not.toContain("unsafe-inline");
     expect(headers).not.toContain("unsafe-eval");
-    expect(headers).toContain("Strict-Transport-Security:");
-    expect(headers).toContain("X-Content-Type-Options: nosniff");
-    expect(headers).toContain("X-Frame-Options: DENY");
-    expect(headers).toContain("Referrer-Policy: strict-origin-when-cross-origin");
-    expect(headers).toContain("Permissions-Policy:");
+    expect(rootHeaders?.get("strict-transport-security")).toContain("max-age=31536000");
+    expect(rootHeaders?.get("x-content-type-options")).toBe("nosniff");
+    expect(rootHeaders?.get("x-frame-options")).toBe("DENY");
+    expect(rootHeaders?.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+    expect(rootHeaders?.get("permissions-policy")).toBeTruthy();
+    expect(rootHeaders?.get("cross-origin-resource-policy")).toBe("same-origin");
+
+    expect(ogHeaders).toBeDefined();
+    expect(ogHeaders?.get("cross-origin-resource-policy")).toBe("cross-origin");
+    expect(ogHeaders?.get("cache-control")).toContain("public");
+  });
+});
+
+describe("Content & voice invariants", () => {
+  it("assigns unique integer order values across all projects", () => {
+    const files = fs.readdirSync(projectsDir).filter((f) => f.endsWith(".md"));
+    expect(files.length).toBeGreaterThanOrEqual(6);
+
+    const orders: number[] = [];
+    for (const file of files) {
+      const fm = extractFrontmatter(fs.readFileSync(path.join(projectsDir, file), "utf8"));
+      const match = fm.match(/^order:\s*(\d+)/m);
+      expect(match, `missing order in ${file}`).not.toBeNull();
+      orders.push(Number(match![1]));
+    }
+
+    expect(new Set(orders).size).toBe(orders.length);
+  });
+
+  it("uses solo first-person voice (no first-person plural we/our) across content and profile", () => {
+    const pluralRe = /\b(we|our|ours|ourselves)\b/i;
+    const files = [
+      ...collectFiles(projectsDir, ".md"),
+      ...collectFiles(writingDir, ".md"),
+      path.join(rootDir, "src", "data", "profile.ts"),
+    ];
+
+    for (const file of files) {
+      const raw = fs.readFileSync(file, "utf8");
+      const rel = path.relative(rootDir, file);
+      expect(pluralRe.test(raw), `first-person plural word found in ${rel}`).toBe(false);
+    }
   });
 });
 
 describe("Static build CSP & privacy invariants", () => {
   const htmlFiles = collectFiles(distDir, ".html");
 
-  it("produces expected static HTML pages and sitemap.xml", () => {
-    expect(htmlFiles.length).toBeGreaterThanOrEqual(5);
+  it("produces expected static HTML pages, sitemap.xml, and rss.xml with zero draft leaks", () => {
+    expect(htmlFiles.length).toBeGreaterThanOrEqual(10);
     expect(fs.existsSync(path.join(distDir, "_headers"))).toBe(true);
-    const sitemapPath = path.join(distDir, "sitemap.xml");
-    expect(fs.existsSync(sitemapPath)).toBe(true);
-    const sitemap = fs.readFileSync(sitemapPath, "utf8");
+    const sitemap = fs.readFileSync(path.join(distDir, "sitemap.xml"), "utf8");
+    const rss = fs.readFileSync(path.join(distDir, "rss.xml"), "utf8");
+
     expect(sitemap).toContain("https://apadgett.com/");
     expect(sitemap).toContain("https://apadgett.com/cv");
+    expect(sitemap).toContain("https://apadgett.com/projects/padgett-design");
     expect(sitemap).not.toContain("welcome-draft");
+    expect(rss).not.toContain("welcome-draft");
+
+    const writingFiles = fs.readdirSync(writingDir).filter((f) => f.endsWith(".md"));
+    const publishedIds: string[] = [];
+    for (const file of writingFiles) {
+      const id = file.replace(/\.md$/, "");
+      const fm = extractFrontmatter(fs.readFileSync(path.join(writingDir, file), "utf8"));
+      const isPublished = /^draft:\s*false\b/m.test(fm);
+      const htmlPath = path.join(distDir, "writing", id, "index.html");
+      if (isPublished) {
+        publishedIds.push(id);
+        expect(fs.existsSync(htmlPath), `missing built post ${id}`).toBe(true);
+        expect(sitemap).toContain(`https://apadgett.com/writing/${id}`);
+        expect(rss).toContain(`https://apadgett.com/writing/${id}`);
+      } else {
+        expect(fs.existsSync(htmlPath), `draft post leaked to dist: ${id}`).toBe(false);
+        expect(sitemap).not.toContain(`/writing/${id}`);
+        expect(rss).not.toContain(`/writing/${id}`);
+      }
+    }
+
+    expect(publishedIds).toContain("building-a-shared-design-system");
   });
 
-  it("emits zero executable inline <script> blocks or inline style attributes", () => {
+  it("emits zero inline <script>, inline style=, <style>, javascript: URLs, or srcdoc attributes", () => {
     const inlineScriptRe =
       /<script\b(?![^>]*\bsrc=)(?![^>]*\btype=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/gi;
     const inlineStyleAttrRe = /\sstyle\s*=/gi;
     const inlineStyleTagRe = /<style\b[^>]*>/gi;
+    const jsUrlRe = /\b(?:href|src|action)\s*=\s*["']\s*javascript:/gi;
+    const srcdocRe = /\bsrcdoc\s*=/gi;
 
     for (const file of htmlFiles) {
       const html = fs.readFileSync(file, "utf8");
@@ -65,10 +159,12 @@ describe("Static build CSP & privacy invariants", () => {
       expect(html.match(inlineScriptRe), `inline <script> found in ${rel}`).toBeNull();
       expect(html.match(inlineStyleAttrRe), `inline style= found in ${rel}`).toBeNull();
       expect(html.match(inlineStyleTagRe), `inline <style> tag found in ${rel}`).toBeNull();
+      expect(html.match(jsUrlRe), `javascript: URL found in ${rel}`).toBeNull();
+      expect(html.match(srcdocRe), `srcdoc attribute found in ${rel}`).toBeNull();
     }
   });
 
-  it("does not leak private IPs, homelab hostnames, personal contact PII, or draft writing posts", () => {
+  it("does not leak private IPs, homelab hostnames, personal contact PII, or draft posts", () => {
     const forbiddenPatterns = [
       /\b192\.168\.\d{1,3}\.\d{1,3}\b/,
       /\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/,
@@ -81,15 +177,20 @@ describe("Static build CSP & privacy invariants", () => {
       /\b\d{3}[-.\s]\d{3}[-.\s]\d{4}\b/,
     ];
 
-    for (const file of htmlFiles) {
-      const html = fs.readFileSync(file, "utf8");
+    const targets = [
+      ...htmlFiles,
+      path.join(distDir, "sitemap.xml"),
+      path.join(distDir, "rss.xml"),
+    ];
+
+    for (const file of targets) {
+      const content = fs.readFileSync(file, "utf8");
       const rel = path.relative(distDir, file);
       for (const pattern of forbiddenPatterns) {
-        expect(pattern.test(html), `forbidden pattern ${pattern} matched in ${rel}`).toBe(false);
+        expect(pattern.test(content), `forbidden pattern ${pattern} matched in ${rel}`).toBe(false);
       }
     }
 
-    // Draft blog post should not be emitted into dist/writing/
     expect(fs.existsSync(path.join(distDir, "writing", "welcome-draft", "index.html"))).toBe(false);
   });
 
@@ -104,7 +205,7 @@ describe("Static build CSP & privacy invariants", () => {
     expect(wrappedCount).toBe(tableCount);
   });
 
-  it("keeps public/theme-init.js in sync with @apadgett/design", () => {
+  it("keeps public/theme-init.js byte-for-byte in sync with @apadgett/design", () => {
     const source = fs.readFileSync(
       path.join(rootDir, "node_modules", "@apadgett", "design", "src", "theme-init.js"),
       "utf8"

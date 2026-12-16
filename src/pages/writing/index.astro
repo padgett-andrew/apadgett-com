@@ -1,25 +1,41 @@
 ---
 import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { estimateReadingMinutes } from "../../lib/reading-time";
 
 const posts = (await getCollection("writing", ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime(),
+  (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime()
 );
 ---
 
 <BaseLayout
   title="Writing"
-  description="Notes and essays on financial products, software architecture, and side projects by Andrew Padgett."
+  description="Notes and essays on financial products, design systems, software architecture, and side projects by Andrew Padgett."
+  ogImage="/og/writing.png"
 >
   <section class="max-w-3xl">
-    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-      Notes &amp; Essays
-    </p>
-    <h1 class="font-display mt-1.5 text-3xl font-medium tracking-tight text-text sm:text-5xl">
-      Writing
-    </h1>
-    <p class="mt-3 text-base text-text-secondary">
-      Occasional notes on product strategy, financial systems, and things I&rsquo;m building.
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+          Notes &amp; Essays
+        </p>
+        <h1 class="font-display mt-1.5 text-3xl font-medium tracking-tight text-text sm:text-5xl">
+          Writing
+        </h1>
+      </div>
+
+      <a
+        href="/rss.xml"
+        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-surface-elevated px-3.5 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text sm:min-h-[34px]"
+      >
+        <span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+        RSS Feed
+      </a>
+    </div>
+
+    <p class="mt-3 text-base leading-relaxed text-text-secondary">
+      Occasional essays on product strategy, financial systems, design systems, and things
+      I&rsquo;m building.
     </p>
 
     {
@@ -27,45 +43,41 @@ const posts = (await getCollection("writing", ({ data }) => !data.draft)).sort(
         <div class="mt-10 border-t border-border pt-8">
           <p class="font-display text-xl font-medium text-text">First posts coming soon.</p>
           <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-            I&rsquo;ll share write-ups here on product lessons, architecture trade-offs, and
-            side projects as I publish them. In the meantime, you can browse my{" "}
-            <a href="/projects" class="font-medium text-accent-bright underline underline-offset-4">
-              featured projects
-            </a>{" "}
-            or{" "}
-            <a href="/cv" class="font-medium text-accent-bright underline underline-offset-4">
-              CV
-            </a>
-            .
+            I&rsquo;ll share write-ups here on product lessons, architecture trade-offs, and side
+            projects as I publish them.
           </p>
         </div>
       ) : (
         <div class="mt-10 divide-y divide-border border-t border-border">
-          {posts.map((post) => (
-            <a href={`/writing/${post.id}`} class="group block py-6 transition-colors">
-              <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 class="font-display text-xl font-medium text-text transition-colors group-hover:text-accent-bright sm:text-2xl">
-                  {post.data.title}
-                </h2>
-                <time
-                  datetime={post.data.publishedAt.toISOString()}
-                  class="num text-xs font-medium text-muted"
-                >
-                  {post.data.publishedAt.toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </time>
-              </div>
-              <p class="mt-2 text-sm leading-relaxed text-text-secondary">{post.data.summary}</p>
-              {post.data.tags.length > 0 && (
-                <p class="mt-3 font-mono text-xs text-muted">
-                  {post.data.tags.join(" · ")}
+          {posts.map((post) => {
+            const minutes = estimateReadingMinutes(post.body);
+            return (
+              <a href={`/writing/${post.id}`} class="group block py-6 transition-colors">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 class="font-display text-xl font-medium text-text transition-colors group-hover:text-accent-bright sm:text-2xl">
+                    {post.data.title}
+                  </h2>
+                  <span class="num text-xs font-medium text-muted">
+                    <time datetime={post.data.publishedAt.toISOString()}>
+                      {post.data.publishedAt.toLocaleDateString("en-US", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </time>
+                    {" · "}
+                    {minutes} min read
+                  </span>
+                </div>
+                <p class="mt-2 max-w-[66ch] text-sm leading-relaxed text-text-secondary">
+                  {post.data.summary}
                 </p>
-              )}
-            </a>
-          ))}
+                {post.data.tags.length > 0 && (
+                  <p class="mt-3 font-mono text-xs text-muted">{post.data.tags.join(" · ")}</p>
+                )}
+              </a>
+            );
+          })}
         </div>
       )
     }
