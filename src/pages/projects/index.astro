@@ -1,25 +1,27 @@
 ---
 import { getCollection } from "astro:content";
+import DesignSystemBanner from "../../components/DesignSystemBanner.astro";
 import ProjectCompactCard from "../../components/ProjectCompactCard.astro";
 import ProjectShowcase from "../../components/ProjectShowcase.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 const allProjects = (await getCollection("projects")).sort(
-  (a, b) => a.data.order - b.data.order,
+  (a, b) => a.data.order - b.data.order
 );
 const featuredProjects = allProjects.filter((p) => p.data.featured);
 const additionalProjects = allProjects.filter((p) => !p.data.featured);
+const compactProjects = additionalProjects.filter((p) => p.id !== "padgett-design");
+const designSystemProject = additionalProjects.find((p) => p.id === "padgett-design");
 ---
 
 <BaseLayout
   title="Projects"
-  description="Side projects, product case studies, and full-stack platforms built by Andrew Padgett."
+  description="Side projects, product case studies, an interactive design system, and full-stack platforms built by Andrew Padgett."
+  ogImage="/og/projects.png"
 >
   <section>
     <div class="max-w-2xl pb-8">
-      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-        Side Projects
-      </p>
+      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Side Projects</p>
       <h1 class="font-display mt-1.5 text-3xl font-medium tracking-tight text-text sm:text-5xl">
         Built From Scratch
       </h1>
@@ -41,26 +43,26 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
           aria-labelledby="more-projects-heading"
         >
           <div class="max-w-2xl pb-7">
-            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-              Also Built
-            </p>
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Also Built</p>
             <h2
               id="more-projects-heading"
               class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl"
             >
-              Smaller Personal Apps
+              Smaller Personal Apps &amp; Shared Foundation
             </h2>
             <p class="mt-2 text-sm text-text-secondary sm:text-base">
-              Focused personal utilities for nutrition, training, and local meteorology—lighter in
-              scope than my flagship projects above, each still live and documented.
+              Focused personal utilities for nutrition, training, and local meteorology—plus the
+              shared design system powering all five of my web apps.
             </p>
           </div>
 
           <div class="grid gap-6 md:grid-cols-2">
-            {additionalProjects.map((project) => (
+            {compactProjects.map((project) => (
               <ProjectCompactCard project={project} />
             ))}
           </div>
+
+          {designSystemProject && <DesignSystemBanner project={designSystemProject} />}
         </div>
       )
     }

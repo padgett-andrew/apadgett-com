@@ -1,0 +1,352 @@
+---
+const accentOptions = [
+  { id: "blue", label: "Blue · apadgett.com", swatch: "ds-swatch-blue" },
+  { id: "sage", label: "Sage · personal-finance", swatch: "ds-swatch-sage" },
+  { id: "terracotta", label: "Terracotta · macros", swatch: "ds-swatch-terracotta" },
+  { id: "cerulean", label: "Cerulean · weather", swatch: "ds-swatch-cerulean" },
+  { id: "plum", label: "Plum · padgett-home", swatch: "ds-swatch-plum" },
+];
+
+const themePanels = [
+  {
+    mode: "dark",
+    scopeClass: "ds-theme-dark",
+    eyebrow: "Warm Midnight Sanctuary · Dark",
+    surfaceHex: "#0d1016 / #151922",
+    accentHexId: "ds-dark-accent-hex",
+    defaultAccentHex: "#7bbbe3 / #a3d2ee",
+    note: "Elevated planes separate hierarchy without stacked wireframe borders.",
+  },
+  {
+    mode: "light",
+    scopeClass: "ds-theme-light",
+    eyebrow: "Warm Alabaster Linen · Light",
+    surfaceHex: "#f6f4ef / #fcfbf9",
+    accentHexId: "ds-light-accent-hex",
+    defaultAccentHex: "#276084 / #1d4a66",
+    note: "Warm stone linen reduces glare while preserving deep mineral ink contrast.",
+  },
+];
+
+const mineralPills = [
+  { label: "Active Accent", cls: "pill-accent" },
+  { label: "Blue", cls: "pill-blue" },
+  { label: "Sage", cls: "pill-sage" },
+  { label: "Terracotta", cls: "pill-terracotta" },
+  { label: "Cerulean", cls: "pill-cerulean" },
+  { label: "Plum", cls: "pill-plum" },
+  { label: "Teal", cls: "pill-teal" },
+  { label: "Amber", cls: "pill-amber" },
+  { label: "Violet", cls: "pill-violet" },
+  { label: "Rose", cls: "pill-rose" },
+];
+
+const surfaceLadder = [
+  { step: "01", name: "Canvas", token: "--pd-color-bg", cls: "ds-ladder-bg" },
+  { step: "02", name: "Surface", token: "--pd-color-surface", cls: "ds-ladder-surface" },
+  { step: "03", name: "Calm Tile", token: "--pd-color-surface-calm", cls: "ds-ladder-calm" },
+  { step: "04", name: "Elevated", token: "--pd-color-surface-elevated", cls: "ds-ladder-elevated" },
+];
+---
+
+<section
+  id="design-showcase"
+  data-accent="blue"
+  class="space-y-10 sm:space-y-12"
+  aria-label="Interactive @apadgett/design showcase"
+>
+  <!-- 1. Live 5-Accent Switcher -->
+  <div class="tonal-panel min-w-0 p-5 sm:p-6">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+          Signature App Accents
+        </p>
+        <h2 class="font-display mt-1 text-2xl font-medium tracking-tight text-text">
+          Switch Accents Live Across Five Apps
+        </h2>
+      </div>
+      <span id="ds-active-app" class="pill pill-accent">Mineral Blue &middot; apadgett.com</span>
+    </div>
+
+    <div class="scroll-strip mt-4" role="group" aria-label="Select signature accent">
+      {
+        accentOptions.map((opt, idx) => (
+          <button
+            type="button"
+            data-ds-accent={opt.id}
+            aria-pressed={idx === 0 ? "true" : "false"}
+            class:list={["ds-accent-btn", idx === 0 && "ds-accent-btn-active"]}
+          >
+            <span class:list={["ds-swatch", opt.swatch]} aria-hidden="true" />
+            <span>{opt.label}</span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="mt-5 grid gap-4 md:grid-cols-12 md:items-center">
+      <div class="tonal-tile p-4 md:col-span-7">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="pill pill-accent">Active Accent</span>
+          <span class="num rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-xs text-accent-bright">
+            Dark <span id="ds-active-hex-dark">#7bbbe3</span>
+          </span>
+          <span class="num rounded-full bg-surface-elevated px-2.5 py-0.5 font-mono text-xs text-text-secondary">
+            Light <span id="ds-active-hex-light">#276084</span>
+          </span>
+          <span id="ds-active-contrast" class="num font-mono text-xs text-accent">AA &gt;= 6.4:1</span>
+        </div>
+        <p id="ds-active-summary" class="mt-2.5 text-sm leading-relaxed text-text-secondary">
+          Editorial slate-blue anchor for portfolio reading, case studies, and writing.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 md:col-span-5 md:justify-end">
+        <span class="btn-primary pointer-events-none select-none" aria-hidden="true">
+          Primary Action
+        </span>
+        <span class="btn-secondary pointer-events-none select-none" aria-hidden="true">
+          Secondary
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Interactive Warm Midnight Dark vs. Warm Alabaster Linen Light Comparison -->
+  <div>
+    <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+          Dual-Atmosphere Token Pairing
+        </p>
+        <h2 class="font-display mt-1 text-2xl font-medium tracking-tight text-text">
+          Warm Midnight Dark vs. Warm Alabaster Light
+        </h2>
+      </div>
+
+      <div class="scroll-strip" role="group" aria-label="Theme comparison view">
+        <button
+          type="button"
+          data-ds-compare-set="split"
+          aria-pressed="true"
+          class="ds-compare-btn ds-compare-btn-active"
+        >
+          Side-by-Side
+        </button>
+        <button type="button" data-ds-compare-set="dark" aria-pressed="false" class="ds-compare-btn">
+          Dark Only
+        </button>
+        <button type="button" data-ds-compare-set="light" aria-pressed="false" class="ds-compare-btn">
+          Light Only
+        </button>
+      </div>
+    </div>
+
+    <div id="ds-compare-grid" data-ds-compare="split" class="ds-compare-grid">
+      {
+        themePanels.map((panel) => (
+          <div class:list={["ds-theme-scope min-w-0", panel.scopeClass]} data-ds-surface={panel.mode}>
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-[0.1em] text-muted">
+                {panel.eyebrow}
+              </span>
+              <span class="num font-mono text-xs text-muted">{panel.surfaceHex}</span>
+            </div>
+
+            <div class="ds-scope-card space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="pill pill-accent">Active Accent</span>
+                <span id={panel.accentHexId} class="num font-mono text-xs text-accent-bright">
+                  {panel.defaultAccentHex}
+                </span>
+              </div>
+
+              <div>
+                <p class="font-display text-xl font-medium tracking-tight text-text">
+                  Calm surfaces, calibrated mineral color.
+                </p>
+                <p class="mt-1 text-xs leading-relaxed text-text-secondary">{panel.note}</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div class="tonal-tile p-3">
+                  <span class="block text-[11px] font-medium text-muted">Contrast Check</span>
+                  <span class="num mt-1 block font-mono text-sm font-semibold text-accent-bright">
+                    WCAG AA Pass
+                  </span>
+                </div>
+                <div class="tonal-tile p-3">
+                  <span class="block text-[11px] font-medium text-muted">Mobile Ergonomics</span>
+                  <span class="num mt-1 block font-mono text-sm font-semibold text-text">
+                    44px Tap Target
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="btn-primary pointer-events-none select-none" aria-hidden="true">
+                  Save Preference
+                </span>
+                <span class="btn-secondary pointer-events-none select-none" aria-hidden="true">
+                  Inspect Tokens
+                </span>
+              </div>
+
+              <div class="tonal-tile flex items-center gap-3 p-3" aria-hidden="true">
+                <span class="skeleton-circle h-8 w-8 shrink-0"></span>
+                <div class="flex-1 space-y-2">
+                  <span class="skeleton-text w-2/3"></span>
+                  <span class="skeleton-text w-5/12"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <!-- 3. Typography, Four-Step Tonal Depth & Mineral Palette + Skeleton Demo -->
+  <div class="grid gap-6 lg:grid-cols-12">
+    <div class="tonal-panel min-w-0 p-5 sm:p-6 lg:col-span-6">
+      <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+        Typography &amp; Tonal Depth
+      </p>
+      <h3 class="font-display mt-1 text-xl font-medium text-text">
+        Self-Hosted Variable Type &amp; Surface Ladder
+      </h3>
+
+      <div class="mt-4 space-y-3">
+        <div class="tonal-tile p-3.5">
+          <p class="font-mono text-[11px] text-muted">Display &middot; Newsreader Variable</p>
+          <p class="font-display mt-1 text-2xl font-medium tracking-tight text-text">
+            Editorial Clarity in Motion
+          </p>
+        </div>
+        <div class="tonal-tile p-3.5">
+          <p class="font-mono text-[11px] text-muted">UI Sans &middot; Plus Jakarta Sans Variable</p>
+          <p class="mt-1 text-sm leading-relaxed text-text-secondary">
+            Clean geometric body copy paired with tabular figures for financial and weather data.
+          </p>
+        </div>
+        <div class="tonal-tile p-3.5">
+          <p class="font-mono text-[11px] text-muted">Tabular Numerals &middot; .num</p>
+          <p class="num mt-1 font-mono text-base font-semibold text-accent-bright">
+            $331,420.00 &middot; 64.2&deg;F &middot; 92.4%
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {
+          surfaceLadder.map((item) => (
+            <div class:list={["min-w-0 rounded-[12px] p-3", item.cls]}>
+              <span class="num block font-mono text-[11px] text-muted">{item.step}</span>
+              <span class="mt-1 block text-xs font-semibold text-text">{item.name}</span>
+              <span class="mt-0.5 block truncate font-mono text-[10px] text-muted">
+                {item.token}
+              </span>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="tonal-panel flex min-w-0 flex-col justify-between gap-5 p-5 sm:p-6 lg:col-span-6">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+          Mineral Palette &amp; Borderless Skeletons
+        </p>
+        <h3 class="font-display mt-1 text-xl font-medium text-text">
+          AA-Verified Pills &amp; Reduced-Motion Loading
+        </h3>
+        <p class="mt-2 text-xs leading-relaxed text-text-secondary">
+          Soft pills pair <code>*-bright</code> ink with <code>*-soft</code> tints so every mineral
+          tone passes WCAG 2.1 AA in both Dark and Light themes.
+        </p>
+
+        <div class="scroll-strip mt-4" aria-label="Full mineral pill palette">
+          {mineralPills.map((pill) => <span class:list={["pill shrink-0", pill.cls]}>{pill.label}</span>)}
+        </div>
+      </div>
+
+      <div class="space-y-3 border-t border-border/50 pt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-text">Interactive Skeleton State</span>
+          <button id="ds-skeleton-toggle" type="button" aria-pressed="false" class="ds-compare-btn">
+            Preview loading skeleton
+          </button>
+        </div>
+
+        <div class="tonal-tile p-4">
+          <div id="ds-skeleton-live" class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <span
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft font-mono text-xs font-semibold text-accent-bright"
+              >
+                AA
+              </span>
+              <div>
+                <p class="text-sm font-semibold text-text">21-Day Consistency Index</p>
+                <p class="text-xs text-muted">Borderless tonal tile &middot; zero nested borders</p>
+              </div>
+            </div>
+            <span class="num font-mono text-lg font-semibold text-accent-bright">68.9%</span>
+          </div>
+
+          <div id="ds-skeleton-placeholder" class="hidden space-y-2.5" aria-label="Loading preview">
+            <div class="flex items-center gap-3">
+              <span class="skeleton-circle h-10 w-10 shrink-0"></span>
+              <div class="flex-1 space-y-2">
+                <span class="skeleton-text w-1/2"></span>
+                <span class="skeleton-text w-3/4"></span>
+              </div>
+            </div>
+            <span class="skeleton h-4 w-full"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Open-Canvas 1:1 Responsive SVG Chart Demo -->
+  <div class="chart-card p-5 sm:p-6">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+          @apadgett/design/charts
+        </p>
+        <h2 class="font-display mt-1 text-2xl font-medium tracking-tight text-text">
+          Open-Canvas 1:1 Responsive SVG Chart
+        </h2>
+        <p class="mt-1 text-xs leading-relaxed text-text-secondary">
+          Measured with <code>ResizeObserver</code> so <code>viewBox</code> stays 1:1 CSS pixels on
+          mobile, with collision-free X ticks and <code>touch-pan-y</code> scrubbing.
+        </p>
+      </div>
+      <span id="ds-chart-viewbox" class="num pill font-mono text-xs">viewBox 360&times;224 @ 1:1</span>
+    </div>
+
+    <div class="mt-4 flex min-h-[52px] flex-wrap items-center justify-between gap-2 sm:min-h-[40px]">
+      <p id="ds-chart-readout" class="num font-mono text-xs text-text-secondary" aria-live="polite">
+        Hover or drag horizontally across the curve to scrub P10&ndash;P90 spread (tap to pin).
+      </p>
+      <button id="ds-chart-unpin" type="button" class="ds-compare-btn hidden">Clear pin</button>
+    </div>
+
+    <div id="ds-chart-wrap" class="mt-2 w-full select-none">
+      <svg
+        id="ds-chart-svg"
+        role="img"
+        aria-label="Interactive 1:1 responsive ensemble trend chart demonstrating @apadgett/design/charts"
+        viewBox="0 0 360 224"
+        class="block h-auto w-full touch-pan-y overflow-visible"
+      ></svg>
+    </div>
+  </div>
+</section>
+
+<script>
+  import "../scripts/design-showcase";
+</script>

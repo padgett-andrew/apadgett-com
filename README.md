@@ -9,9 +9,11 @@ Built with **Astro 5 (100% static output) + Tailwind CSS v4** and powered by the
 ```bash
 npm install
 npm run dev          # Astro dev server on http://localhost:4321
+npm run lint         # Biome lint check
 npm run check        # Strict Astro + TypeScript check
-npm run build        # Static build into ./dist
-npm run test         # Security, CSP, and privacy regression tests
+npm run check:sizes  # 500-line source file size ceiling check
+npm run build        # Static build into ./dist (includes OG PNG cards & /rss.xml)
+npm run test         # Security, CSP, privacy, RSS, OG & Sports Lab tests
 npm run preview      # Local Cloudflare Workers Static Assets preview
 npm run cf:dry-run   # Build + Wrangler dry-run check
 ```

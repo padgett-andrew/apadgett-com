@@ -5,9 +5,9 @@ summary: "Built to look past vague '30% chance of rain' icons by breaking foreca
 category: "Meteorology Utility"
 role: "Product & Engineering"
 timeframe: "2026"
-accent: "teal"
+accent: "cerulean"
 featured: false
-order: 4
+order: 5
 stack:
   - "SolidJS 2.0"
   - "Vite 8 + Hono"

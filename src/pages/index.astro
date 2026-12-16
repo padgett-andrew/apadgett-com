@@ -1,22 +1,26 @@
 ---
 import { getCollection } from "astro:content";
+import DesignSystemBanner from "../components/DesignSystemBanner.astro";
 import ProjectCompactCard from "../components/ProjectCompactCard.astro";
 import ProjectShowcase from "../components/ProjectShowcase.astro";
 import { profile } from "../data/profile";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { estimateReadingMinutes } from "../lib/reading-time";
 
 const allProjects = (await getCollection("projects")).sort(
-  (a, b) => a.data.order - b.data.order,
+  (a, b) => a.data.order - b.data.order
 );
 const featuredProjects = allProjects.filter((p) => p.data.featured);
 const additionalProjects = allProjects.filter((p) => !p.data.featured);
+const compactProjects = additionalProjects.filter((p) => p.id !== "padgett-design");
+const designSystemProject = additionalProjects.find((p) => p.id === "padgett-design");
 
 const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
   .sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime())
   .slice(0, 3);
 ---
 
-<BaseLayout>
+<BaseLayout ogImage="/og/home.png">
   <!-- Editorial Hero -->
   <section class="max-w-3xl pt-1 pb-10 sm:pt-6 sm:pb-16">
     <p class="text-xs font-medium tracking-[0.14em] uppercase text-muted">
@@ -40,14 +44,12 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
         See selected projects
         <span aria-hidden="true">&darr;</span>
       </a>
-      <a href="/cv" class="btn-secondary">
-        Experience &amp; CV
-      </a>
+      <a href="/cv" class="btn-secondary">Experience &amp; CV</a>
       <a
         href={profile.links.linkedin}
         target="_blank"
         rel="noopener noreferrer"
-        class="text-sm font-medium text-muted transition-colors hover:text-text"
+        class="inline-flex min-h-[44px] items-center text-sm font-medium text-muted transition-colors hover:text-text sm:min-h-0"
       >
         LinkedIn &nearr;
       </a>
@@ -55,7 +57,7 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
         href={profile.links.github}
         target="_blank"
         rel="noopener noreferrer"
-        class="text-sm font-medium text-muted transition-colors hover:text-text"
+        class="inline-flex min-h-[44px] items-center text-sm font-medium text-muted transition-colors hover:text-text sm:min-h-0"
       >
         GitHub &nearr;
       </a>
@@ -63,7 +65,7 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
         profile.links.email && (
           <a
             href={`mailto:${profile.links.email}`}
-            class="text-sm font-medium text-muted transition-colors hover:text-text"
+            class="inline-flex min-h-[44px] items-center text-sm font-medium text-muted transition-colors hover:text-text sm:min-h-0"
           >
             Email
           </a>
@@ -79,13 +81,16 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
         <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
           Selected Side Projects
         </p>
-        <h2 id="projects-heading" class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl">
+        <h2
+          id="projects-heading"
+          class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl"
+        >
           Built From Scratch
         </h2>
       </div>
       <a
         href="/projects"
-        class="text-sm font-medium text-accent-bright transition-opacity hover:opacity-80"
+        class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
       >
         All projects &rarr;
       </a>
@@ -97,7 +102,10 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
 
     {
       additionalProjects.length > 0 && (
-        <div class="mt-14 border-t border-border/60 pt-10 sm:mt-16" aria-labelledby="more-projects-heading">
+        <div
+          class="mt-14 border-t border-border/60 pt-10 sm:mt-16"
+          aria-labelledby="more-projects-heading"
+        >
           <div class="flex flex-wrap items-end justify-between gap-4 pb-6">
             <div>
               <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
@@ -107,38 +115,41 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
                 id="more-projects-heading"
                 class="font-display mt-1 text-xl font-medium tracking-tight text-text sm:text-2xl"
               >
-                Smaller Personal Apps
+                Smaller Personal Apps &amp; Shared Foundation
               </h3>
             </div>
             <p class="max-w-md text-sm text-muted">
-              Focused everyday utilities built alongside my larger portfolio projects.
+              Focused everyday utilities alongside the shared design system that unifies them.
             </p>
           </div>
 
           <div class="grid gap-6 md:grid-cols-2">
-            {additionalProjects.map((project) => (
+            {compactProjects.map((project) => (
               <ProjectCompactCard project={project} />
             ))}
           </div>
+
+          {designSystemProject && <DesignSystemBanner project={designSystemProject} />}
         </div>
       )
     }
   </section>
 
-  <!-- Concise Career Strip (Borderless Editorial) -->
-  <section class="mt-14 border-t border-border/60 pt-10 sm:mt-20 sm:pt-12" aria-labelledby="background-heading">
+  <!-- Concise Career Strip -->
+  <section
+    class="mt-14 border-t border-border/60 pt-10 sm:mt-20 sm:pt-12"
+    aria-labelledby="background-heading"
+  >
     <div class="flex flex-wrap items-baseline justify-between gap-4">
       <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-          Experience
-        </p>
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Experience</p>
         <h2 id="background-heading" class="font-display mt-1 text-2xl font-medium tracking-tight text-text">
           Day Job &amp; Career
         </h2>
       </div>
       <a
         href="/cv"
-        class="text-sm font-medium text-accent-bright transition-opacity hover:opacity-80"
+        class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
       >
         Read full CV &rarr;
       </a>
@@ -157,51 +168,58 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
     </div>
   </section>
 
-  <!-- Recent Writing (auto-appears once a non-draft post is published) -->
+  <!-- Recent Writing -->
   {
     recentPosts.length > 0 && (
-      <section class="mt-14 border-t border-border/60 pt-10 sm:mt-20 sm:pt-12" aria-labelledby="writing-heading">
+      <section
+        class="mt-14 border-t border-border/60 pt-10 sm:mt-20 sm:pt-12"
+        aria-labelledby="writing-heading"
+      >
         <div class="flex items-end justify-between gap-4">
           <div>
             <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
               Notes &amp; Articles
             </p>
-            <h2 id="writing-heading" class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl">
+            <h2
+              id="writing-heading"
+              class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl"
+            >
               Recent Writing
             </h2>
           </div>
           <a
             href="/writing"
-            class="text-sm font-medium text-accent-bright transition-opacity hover:opacity-80"
+            class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
           >
             All writing &rarr;
           </a>
         </div>
 
         <div class="mt-6 divide-y divide-border">
-          {recentPosts.map((post) => (
-            <a
-              href={`/writing/${post.id}`}
-              class="group block py-5 transition-colors"
-            >
-              <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 class="font-display text-lg font-medium text-text transition-colors group-hover:text-accent-bright sm:text-xl">
-                  {post.data.title}
-                </h3>
-                <time
-                  datetime={post.data.publishedAt.toISOString()}
-                  class="num text-xs font-medium text-muted"
-                >
-                  {post.data.publishedAt.toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </time>
-              </div>
-              <p class="mt-1.5 text-sm text-text-secondary">{post.data.summary}</p>
-            </a>
-          ))}
+          {recentPosts.map((post) => {
+            const minutes = estimateReadingMinutes(post.body);
+            return (
+              <a href={`/writing/${post.id}`} class="group block py-5 transition-colors">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 class="font-display text-lg font-medium text-text transition-colors group-hover:text-accent-bright sm:text-xl">
+                    {post.data.title}
+                  </h3>
+                  <span class="num text-xs font-medium text-muted">
+                    <time datetime={post.data.publishedAt.toISOString()}>
+                      {post.data.publishedAt.toLocaleDateString("en-US", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </time>
+                    {" · "}
+                    {minutes} min read
+                  </span>
+                </div>
+                <p class="mt-1.5 text-sm text-text-secondary">{post.data.summary}</p>
+              </a>
+            );
+          })}
         </div>
       </section>
     )

@@ -8,17 +8,26 @@ interface Props {
   title?: string;
   description?: string;
   canonicalPath?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: "website" | "article";
 }
 
 const {
   title,
   description = `${profile.name} — ${profile.headline}. Selected software engineering projects, architecture notes, and CV.`,
   canonicalPath,
+  ogImage = "/og/home.png",
+  ogImageAlt,
+  ogType = "website",
 } = Astro.props;
 
+const siteBase = Astro.site ?? "https://apadgett.com";
 const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} — ${profile.headline}`;
 const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
-const canonicalUrl = new URL(canonicalPath ?? currentPath, Astro.site ?? "https://apadgett.com").toString();
+const canonicalUrl = new URL(canonicalPath ?? currentPath, siteBase).toString();
+const ogImageUrl = new URL(ogImage, siteBase).toString();
+const resolvedOgAlt = ogImageAlt ?? `${pageTitle} — social preview card`;
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -53,13 +62,25 @@ const structuredData = {
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta property="og:type" content="website" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${profile.name} — Writing`}
+      href="/rss.xml"
+    />
+    <meta property="og:type" content={ogType} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={resolvedOgAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={resolvedOgAlt} />
     <title>{pageTitle}</title>
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
     <script is:inline src="/theme-init.js" data-storage-key="apadgett-theme"></script>
@@ -77,7 +98,10 @@ const structuredData = {
     <div class="relative z-10 flex min-h-dvh flex-col">
       <Header currentPath={currentPath} />
 
-      <main id="main-content" class="mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 pt-7 pb-4 sm:px-8 sm:pt-14">
+      <main
+        id="main-content"
+        class="mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 pt-7 pb-4 sm:px-8 sm:pt-14"
+      >
         <slot />
       </main>
 

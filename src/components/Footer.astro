@@ -6,17 +6,17 @@ const currentYear = new Date().getFullYear();
 
 <footer class="mt-16 border-t border-border/60 no-print sm:mt-20">
   <div
-    class="safe-pb mx-auto flex max-w-5xl flex-col gap-3 px-4 pt-7 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:pt-8"
+    class="safe-pb mx-auto flex max-w-5xl flex-col gap-2 px-4 pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-8 sm:pt-8"
   >
     <p class="num">
       &copy; {currentYear} {profile.name} &middot; apadgett.com
     </p>
-    <div class="flex flex-wrap items-center gap-5">
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
       <a
         href={profile.links.github}
         target="_blank"
         rel="noopener noreferrer"
-        class="transition-colors hover:text-text"
+        class="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
       >
         GitHub
       </a>
@@ -24,7 +24,7 @@ const currentYear = new Date().getFullYear();
         href={profile.links.linkedin}
         target="_blank"
         rel="noopener noreferrer"
-        class="transition-colors hover:text-text"
+        class="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
       >
         LinkedIn
       </a>
@@ -32,13 +32,22 @@ const currentYear = new Date().getFullYear();
         profile.links.email && (
           <a
             href={`mailto:${profile.links.email}`}
-            class="transition-colors hover:text-text"
+            class="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
           >
             Email
           </a>
         )
       }
-      <a href="/cv" class="transition-colors hover:text-text">
+      <a
+        href="/rss.xml"
+        class="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
+      >
+        RSS
+      </a>
+      <a
+        href="/cv"
+        class="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
+      >
         CV
       </a>
     </div>

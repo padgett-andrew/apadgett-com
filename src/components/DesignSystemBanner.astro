@@ -1,0 +1,69 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { accentPillClass } from "../lib/project-ui";
+
+interface Props {
+  project: CollectionEntry<"projects">;
+}
+
+const { project } = Astro.props;
+const { data, id } = project;
+const pillClass = accentPillClass(data.accent);
+
+const signatureAccents = [
+  { label: "Blue · apadgett.com", cls: "pill-blue" },
+  { label: "Sage · Finance", cls: "pill-sage" },
+  { label: "Terracotta · Macros", cls: "pill-terracotta" },
+  { label: "Cerulean · Weather", cls: "pill-cerulean" },
+  { label: "Plum · padgett-home", cls: "pill-plum" },
+];
+---
+
+<article class="reflection-card mt-6 p-6 sm:p-7">
+  <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+    <div class="min-w-0 max-w-2xl">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class:list={["pill", pillClass]}>{data.category}</span>
+        <span class="num text-xs font-medium text-muted">{data.timeframe}</span>
+        <span class="font-mono text-xs text-muted">v1.4.0 &middot; Strict CSP</span>
+      </div>
+
+      <h3 class="font-display mt-3.5 text-xl font-medium tracking-tight text-text sm:text-2xl">
+        <a href={`/projects/${id}`} class="transition-colors hover:text-accent-bright">
+          {data.title}
+        </a>
+      </h3>
+
+      <p class="mt-2 text-sm leading-relaxed text-text-secondary sm:text-[15px]">
+        {data.summary}
+      </p>
+
+      <div class="scroll-strip mt-4" aria-label="Five signature app accents">
+        {
+          signatureAccents.map((accent) => (
+            <span class:list={["pill shrink-0", accent.cls]}>{accent.label}</span>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="flex shrink-0 flex-wrap items-center gap-3 lg:flex-col lg:items-stretch">
+      <a href={`/projects/${id}`} class="btn-primary">
+        Explore interactive showcase
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+      {
+        data.repoUrl && (
+          <a
+            href={data.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-secondary"
+          >
+            GitHub &nearr;
+          </a>
+        )
+      }
+    </div>
+  </div>
+</article>

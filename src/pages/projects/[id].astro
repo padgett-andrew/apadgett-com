@@ -1,30 +1,12 @@
 ---
 import { Image } from "astro:assets";
 import { getCollection, render } from "astro:content";
-import financeMobileAccountsDark from "../../assets/projects/finance-mobile-accounts-dark.png";
-import financeMobileAccountsLight from "../../assets/projects/finance-mobile-accounts-light.png";
-import financeMobileNetworthDark from "../../assets/projects/finance-mobile-networth-dark.png";
-import financeMobileNetworthLight from "../../assets/projects/finance-mobile-networth-light.png";
-import financeMobileSpendDark from "../../assets/projects/finance-mobile-spend-dark.png";
-import financeMobileSpendLight from "../../assets/projects/finance-mobile-spend-light.png";
-import financeMobileTargetDark from "../../assets/projects/finance-mobile-target-dark.png";
-import financeMobileTargetLight from "../../assets/projects/finance-mobile-target-light.png";
-import financeMobileTodayDark from "../../assets/projects/finance-mobile-today-dark.png";
-import financeMobileTodayLight from "../../assets/projects/finance-mobile-today-light.png";
-import financeMobileXrayDark from "../../assets/projects/finance-mobile-xray-dark.png";
-import financeMobileXrayLight from "../../assets/projects/finance-mobile-xray-light.png";
-import kantoreiHome from "../../assets/projects/kantorei-home.png";
-import kantoreiPortal from "../../assets/projects/kantorei-portal.png";
-import macrosLogDark from "../../assets/projects/macros-log-dark.png";
-import macrosLogLight from "../../assets/projects/macros-log-light.png";
-import macrosTrainingDark from "../../assets/projects/macros-training-dark.png";
-import macrosTrainingLight from "../../assets/projects/macros-training-light.png";
-import weatherModelsDark from "../../assets/projects/weather-models-dark.png";
-import weatherModelsLight from "../../assets/projects/weather-models-light.png";
-import weatherOverviewDark from "../../assets/projects/weather-overview-dark.png";
-import weatherOverviewLight from "../../assets/projects/weather-overview-light.png";
+import DesignSystemShowcase from "../../components/DesignSystemShowcase.astro";
+import PreviewThemeToggle from "../../components/PreviewThemeToggle.astro";
 import SportsDecisionLab from "../../components/SportsDecisionLab.astro";
+import { desktopGalleries, financeScreens } from "../../data/project-screens";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { accentPillClass } from "../../lib/project-ui";
 
 export async function getStaticPaths() {
   const projects = await getCollection("projects");
@@ -40,147 +22,34 @@ const { Content } = await render(project);
 
 const isFinance = id === "personal-finance";
 const isSportsLab = id === "sports-decision-lab";
-const pillClass =
-  data.accent === "sage"
-    ? "pill-sage"
-    : data.accent === "plum"
-      ? "pill-plum"
-      : data.accent === "amber"
-        ? "pill-amber"
-        : data.accent === "teal"
-          ? "pill-teal"
-          : "pill-accent";
-
-interface DesktopScreen {
-  chromeLabel: string;
-  caption: string;
-  alt: string;
-  src?: ImageMetadata;
-  darkSrc?: ImageMetadata;
-  lightSrc?: ImageMetadata;
-}
-
-const desktopGalleries: Record<string, DesktopScreen[]> = {
-  kantorei: [
-    {
-      chromeLabel: "Public Concert Site",
-      src: kantoreiHome,
-      alt: "Kantorei public homepage featuring concert photography, editorial typography, and upcoming performance card",
-      caption:
-        "Public site: Editorial concert season showcase, ticket reservations, and media library fed directly from Google Sheets.",
-    },
-    {
-      chromeLabel: "Singer Portal · Repertoire",
-      src: kantoreiPortal,
-      alt: "Kantorei authenticated Singer Portal showing Concert Scores and Rehearsal Tracks arranged in concert order",
-      caption:
-        "Singer Portal: Authenticated music library with director's markings, PDF score previews, and voice-part rehearsal tracks.",
-    },
-  ],
-  macros: [
-    {
-      chromeLabel: "Training & Body Trends",
-      darkSrc: macrosTrainingDark,
-      lightSrc: macrosTrainingLight,
-      alt: "Macros Training & Body Trends view showing smoothed EWMA body weight trend, resting heart rate baseline, and 7-day training stimulus",
-      caption:
-        "Training & Body Trends: EWMA-smoothed weight curve filters out daily water swings alongside resting heart rate and Strava-synced activity load.",
-    },
-    {
-      chromeLabel: "Nutrition Timeline",
-      darkSrc: macrosLogDark,
-      lightSrc: macrosLogLight,
-      alt: "Macros Nutrition Timeline showing 14-day energy band, protein floor cadence, logged meals, and satiety tags",
-      caption:
-        "Nutrition Timeline: Tracks daily meals against a protein floor and ±10% flexible energy band with satiety tagging and quick meal logging.",
-    },
-  ],
-  weather: [
-    {
-      chromeLabel: "Today · PoP Deconstruction",
-      darkSrc: weatherOverviewDark,
-      lightSrc: weatherOverviewLight,
-      alt: "Minneapolis Weather Today view showing live NWS observations, 122-member ensemble agreement, and Why This Forecast breakdown",
-      caption:
-        "Today & PoP Deconstruction: Breaks precipitation probability into 122-member GEFS/ECMWF/ICON agreement, conditional wet intensity, dew point comfort, and pressure trends.",
-    },
-    {
-      chromeLabel: "Models · 72h Ensemble & 5-Model Lab",
-      darkSrc: weatherModelsDark,
-      lightSrc: weatherModelsLight,
-      alt: "Minneapolis Weather Models view showing 72-hour P10/P50/P90 ensemble spread fan chart and 5-model guidance comparison table",
-      caption:
-        "Models Lab: 72-hour P10/P50/P90 ensemble spread fan chart paired with side-by-side guidance across NOAA NBM, HRRR, GFS, ECMWF IFS, and ICON.",
-    },
-  ],
-};
-
+const isDesignSystem = id === "padgett-design";
+const pillClass = accentPillClass(data.accent);
 const desktopScreens = desktopGalleries[id] ?? [];
-
-const financeScreens = [
-  {
-    title: "Today Hub",
-    caption:
-      "A 10-second daily financial check-in inspired by health trackers: Foundation score ring, momentum briefing, and anomaly alerts instead of noisy spreadsheets.",
-    darkSrc: financeMobileTodayDark,
-    lightSrc: financeMobileTodayLight,
-    alt: "Mobile Today Hub showing Foundation score 81, monthly momentum briefing, and Worth a Look alerts",
-  },
-  {
-    title: "Net Worth History",
-    caption:
-      "Daily balance history graph with multi-range horizons (1M to ALL), projected net worth tracking, and account-group filtering.",
-    darkSrc: financeMobileNetworthDark,
-    lightSrc: financeMobileNetworthLight,
-    alt: "Mobile Net Worth History chart showing 6-month growth curve and daily balance history",
-  },
-  {
-    title: "Advanced X-Ray & Leverage Exposure",
-    caption:
-      "Advanced Investor Mode segments holdings across account groups (Long-Term Retirement, Medium-Term Growth, Short-Term Stability) and computes leverage-adjusted Market Exposure.",
-    darkSrc: financeMobileXrayDark,
-    lightSrc: financeMobileXrayLight,
-    alt: "Mobile Advanced X-Ray view showing account group tabs, leverage-aware Market Exposure percentage, and global stock and bond weights",
-  },
-  {
-    title: "Asset Mix vs. Target & Rebalancing",
-    caption:
-      "Look-through breakdown across US Large Core, International Developed, Emerging Markets, Small Core, and Bonds, paired with a buy-only new-cash rebalancing calculator.",
-    darkSrc: financeMobileTargetDark,
-    lightSrc: financeMobileTargetLight,
-    alt: "Mobile Asset Mix vs Target bars, Where to Invest New Cash calculator, and per-holding include/exclude toggles",
-  },
-  {
-    title: "Spend & Monthly Pace",
-    caption:
-      "Cash-flow budgeting with savings rate, fixed vs. flex split, and a cumulative monthly spending curve compared against projected pace.",
-    darkSrc: financeMobileSpendDark,
-    lightSrc: financeMobileSpendLight,
-    alt: "Mobile Spend view showing net cash flow, 29% savings rate, fixed and flex split, and cumulative spending curve",
-  },
-  {
-    title: "Household Accounts",
-    caption:
-      "Multi-ownership account directory separating Joint, Primary, and Partner accounts with bank sync, manual accounts, and CSV import.",
-    darkSrc: financeMobileAccountsDark,
-    lightSrc: financeMobileAccountsLight,
-    alt: "Mobile Accounts view showing Joint banking accounts and Partner 401(k) investments alongside bank connect and CSV import controls",
-  },
-];
+const hasDualThemeDesktop = desktopScreens.some((screen) => screen.darkSrc && screen.lightSrc);
+const galleryLabel = isDesignSystem
+  ? "Interactive design system showcase"
+  : isSportsLab
+    ? "Interactive sports decision lab"
+    : "Product screenshots";
 ---
 
-<BaseLayout title={data.title} description={data.summary}>
+<BaseLayout
+  title={data.title}
+  description={data.summary}
+  ogImage={`/og/projects/${id}.png`}
+  ogImageAlt={`${data.title} — ${data.category} case study by Andrew Padgett`}
+>
   <article>
     <a
       href="/projects"
-      class="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-text"
+      class="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-text sm:min-h-0"
     >
       <span aria-hidden="true">&larr;</span>
       Back to projects
     </a>
 
     <!-- Case Study Header -->
-    <header class="mt-6 max-w-3xl">
+    <header class="mt-5 max-w-3xl">
       <div class="flex flex-wrap items-center gap-3">
         <span class:list={["pill", pillClass]}>{data.category}</span>
         <span class="num text-xs font-medium text-muted">{data.timeframe}</span>
@@ -202,12 +71,7 @@ const financeScreens = [
         (data.liveUrl || data.repoUrl) && (
           <div class="mt-6 flex flex-wrap items-center gap-3">
             {data.liveUrl && (
-              <a
-                href={data.liveUrl}
-                target="_blank"
-                rel="noopener"
-                class="btn-primary"
-              >
+              <a href={data.liveUrl} target="_blank" rel="noopener" class="btn-primary">
                 {data.liveLabel ?? "Visit live site"} &nearr;
               </a>
             )}
@@ -240,19 +104,23 @@ const financeScreens = [
       }
     </header>
 
-    <!-- Visual Product Gallery or Interactive Lab (Full max-w-5xl Width) -->
-    <section
-      class="mt-10 space-y-6"
-      aria-label={isSportsLab ? "Interactive sports decision lab" : "Product screenshots"}
-    >
+    <!-- Visual Product Gallery or Interactive Showcase -->
+    <section class="mt-10 space-y-6" aria-label={galleryLabel}>
       {
-        isSportsLab ? (
+        isDesignSystem ? (
+          <DesignSystemShowcase />
+        ) : isSportsLab ? (
           <SportsDecisionLab />
         ) : isFinance ? (
-          <div>
-            <p class="mb-3 text-xs font-medium text-muted sm:hidden">
-              Swipe screens &rarr;
-            </p>
+          <div data-preview-stage data-preview-theme="auto">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <p class="text-xs font-medium text-muted">
+                <span class="sm:hidden">Swipe 6 screens &rarr;</span>
+                <span class="hidden sm:inline">Theme preview &middot; 6 mobile screens</span>
+              </p>
+              <PreviewThemeToggle label="Household Finance gallery theme" />
+            </div>
+
             <div class="mobile-snap-row">
               {financeScreens.map((screen) => (
                 <figure class="mobile-snap-item flex flex-col items-center">
@@ -263,6 +131,7 @@ const financeScreens = [
                         alt={`${screen.alt} (dark mode)`}
                         widths={[360, 560, 780]}
                         sizes="(max-width: 640px) 82vw, (max-width: 1024px) 44vw, 290px"
+                        loading="eager"
                         class="theme-img-dark h-auto w-full"
                       />
                       <Image
@@ -270,6 +139,7 @@ const financeScreens = [
                         alt={`${screen.alt} (light mode)`}
                         widths={[360, 560, 780]}
                         sizes="(max-width: 640px) 82vw, (max-width: 1024px) 44vw, 290px"
+                        loading="eager"
                         class="theme-img-light h-auto w-full"
                       />
                     </div>
@@ -283,51 +153,66 @@ const financeScreens = [
             </div>
           </div>
         ) : desktopScreens.length > 0 ? (
-          <div class="grid gap-6 lg:grid-cols-2">
-            {desktopScreens.map((screen) => (
-              <figure>
-                <div class="screenshot-frame">
-                  <div class="screenshot-chrome hidden sm:flex" aria-hidden="true">
-                    <div class="flex items-center gap-1.5">
-                      <span class="screenshot-dot" />
-                      <span class="screenshot-dot" />
-                      <span class="screenshot-dot" />
+          <div
+            data-preview-stage={hasDualThemeDesktop ? "" : undefined}
+            data-preview-theme={hasDualThemeDesktop ? "auto" : undefined}
+          >
+            {hasDualThemeDesktop && (
+              <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <span class="text-xs font-medium text-muted">Theme preview</span>
+                <PreviewThemeToggle label={`${data.title} gallery theme`} />
+              </div>
+            )}
+
+            <div class="grid gap-6 lg:grid-cols-2">
+              {desktopScreens.map((screen) => (
+                <figure>
+                  <div class="screenshot-frame">
+                    <div class="screenshot-chrome hidden sm:flex" aria-hidden="true">
+                      <div class="flex items-center gap-1.5">
+                        <span class="screenshot-dot" />
+                        <span class="screenshot-dot" />
+                        <span class="screenshot-dot" />
+                      </div>
+                      <span class="font-mono text-[11px] text-muted">{screen.chromeLabel}</span>
+                      <span class="w-8" />
                     </div>
-                    <span class="font-mono text-[11px] text-muted">{screen.chromeLabel}</span>
-                    <span class="w-8" />
+                    {screen.darkSrc && screen.lightSrc ? (
+                      <>
+                        <Image
+                          src={screen.darkSrc}
+                          alt={`${screen.alt} (dark mode)`}
+                          widths={[640, 1024, 1440]}
+                          sizes="(max-width: 1024px) 100vw, 490px"
+                          loading="eager"
+                          class="theme-img-dark h-auto w-full"
+                        />
+                        <Image
+                          src={screen.lightSrc}
+                          alt={`${screen.alt} (light mode)`}
+                          widths={[640, 1024, 1440]}
+                          sizes="(max-width: 1024px) 100vw, 490px"
+                          loading="eager"
+                          class="theme-img-light h-auto w-full"
+                        />
+                      </>
+                    ) : (
+                      screen.src && (
+                        <Image
+                          src={screen.src}
+                          alt={screen.alt}
+                          widths={[640, 1024, 1440]}
+                          sizes="(max-width: 1024px) 100vw, 490px"
+                          loading="eager"
+                          class="block h-auto w-full"
+                        />
+                      )
+                    )}
                   </div>
-                  {screen.darkSrc && screen.lightSrc ? (
-                    <>
-                      <Image
-                        src={screen.darkSrc}
-                        alt={`${screen.alt} (dark mode)`}
-                        widths={[640, 1024, 1440]}
-                        sizes="(max-width: 1024px) 100vw, 490px"
-                        class="theme-img-dark h-auto w-full"
-                      />
-                      <Image
-                        src={screen.lightSrc}
-                        alt={`${screen.alt} (light mode)`}
-                        widths={[640, 1024, 1440]}
-                        sizes="(max-width: 1024px) 100vw, 490px"
-                        class="theme-img-light h-auto w-full"
-                      />
-                    </>
-                  ) : (
-                    screen.src && (
-                      <Image
-                        src={screen.src}
-                        alt={screen.alt}
-                        widths={[640, 1024, 1440]}
-                        sizes="(max-width: 1024px) 100vw, 490px"
-                        class="block h-auto w-full"
-                      />
-                    )
-                  )}
-                </div>
-                <figcaption class="mt-2.5 text-xs text-muted">{screen.caption}</figcaption>
-              </figure>
-            ))}
+                  <figcaption class="mt-2.5 text-xs text-muted">{screen.caption}</figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         ) : null
       }
@@ -335,7 +220,7 @@ const financeScreens = [
       {data.privacyNote && <p class="text-xs text-muted">{data.privacyNote}</p>}
     </section>
 
-    <!-- Editorial Write-Up (Comfortable Reading Measure) -->
+    <!-- Editorial Write-Up -->
     <div class="mt-12 max-w-3xl border-t border-border pt-10">
       <div class="prose-editorial">
         <Content />

@@ -5,9 +5,9 @@ summary: "Built around a protein floor and flexible ±10% energy band rather tha
 category: "Health & Fitness"
 role: "Product & Engineering"
 timeframe: "2025 – Present"
-accent: "amber"
+accent: "terracotta"
 featured: false
-order: 3
+order: 4
 stack:
   - "Go + Huma v2"
   - "PostgreSQL 17 + sqlc"
