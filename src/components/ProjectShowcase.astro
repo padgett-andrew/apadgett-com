@@ -6,7 +6,7 @@ import financeMobileNetworthLight from "../assets/projects/finance-mobile-networ
 import financeMobileTodayDark from "../assets/projects/finance-mobile-today-dark.png";
 import financeMobileTodayLight from "../assets/projects/finance-mobile-today-light.png";
 import kantoreiHome from "../assets/projects/kantorei-home.png";
-import sportsLabData from "../data/sports-decision-lab.json";
+import decisionLabData from "../data/decision-lab-nfl.json";
 import { accentPillClass } from "../lib/project-ui";
 import PreviewThemeToggle from "./PreviewThemeToggle.astro";
 
@@ -18,7 +18,7 @@ const { project } = Astro.props;
 const { data, id } = project;
 
 const isFinance = id === "personal-finance";
-const isSportsLab = id === "sports-decision-lab";
+const isDecisionLab = id === "decision-lab";
 const pillClass = accentPillClass(data.accent);
 ---
 
@@ -47,7 +47,7 @@ const pillClass = accentPillClass(data.accent);
             <span
               class:list={[
                 "mt-2 h-1.5 w-1.5 shrink-0 rounded-full",
-                isFinance ? "bg-sage" : isSportsLab ? "bg-plum" : "bg-accent",
+                isFinance ? "bg-sage" : isDecisionLab ? "bg-plum" : "bg-accent",
               ]}
               aria-hidden="true"
             />
@@ -69,8 +69,8 @@ const pillClass = accentPillClass(data.accent);
           </a>
         )
       }
-      <a href={`/projects/${id}`} class={isSportsLab ? "btn-primary" : "btn-secondary"}>
-        {isFinance ? "Case study & 6 screens" : isSportsLab ? "Open interactive lab" : "Read case study"}
+      <a href={`/projects/${id}`} class={isDecisionLab ? "btn-primary" : "btn-secondary"}>
+        {isFinance ? "Case study & 6 screens" : isDecisionLab ? "Open interactive lab" : "Read case study"}
         <span aria-hidden="true">&rarr;</span>
       </a>
     </div>
@@ -146,44 +146,44 @@ const pillClass = accentPillClass(data.accent);
             </div>
           </a>
         </div>
-      ) : isSportsLab ? (
+      ) : isDecisionLab ? (
         <a
           href={`/projects/${id}`}
           class="tonal-panel tonal-panel-interactive block p-5 sm:p-6"
-          aria-label={`Open ${data.title} interactive Bayesian lab`}
+          aria-label={`Open ${data.title} interactive lab`}
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="font-mono text-xs uppercase tracking-[0.1em] text-muted">
-              Packers vs. Bills &middot; Week 14 SNF
+              Study 01 &middot; Packers vs. Bills &middot; Week 14 SNF
             </p>
             <span class="pill pill-amber">
-              Win Impact {sportsLabData.flagship.actual_burn_to.ewpa.kick_vs_punt_pct.toFixed(1)}%
+              Win Impact {decisionLabData.flagship.actual_burn_to.ewpa.kick_vs_punt_pct.toFixed(1)}%
             </span>
           </div>
           <p class="font-display mt-2.5 text-lg font-medium text-text sm:text-xl">
             59-Yard Kick at 30&deg;F Lambeau + Burned Timeout vs. Punting
           </p>
           <p class="mt-1.5 text-sm text-text-secondary">
-            {sportsLabData.flagship.metar_obs.temp_f}&deg;F &middot;{" "}
-            {sportsLabData.flagship.metar_obs.wind_mph} mph wind (
-            {sportsLabData.flagship.metar_obs.crosswind_mph} mph crosswind, +
-            {sportsLabData.flagship.metar_obs.air_density_pct_vs_dome}% denser air)
+            {decisionLabData.flagship.metar_obs.temp_f}&deg;F &middot;{" "}
+            {decisionLabData.flagship.metar_obs.wind_mph} mph wind (
+            {decisionLabData.flagship.metar_obs.crosswind_mph} mph crosswind, +
+            {decisionLabData.flagship.metar_obs.air_density_pct_vs_dome}% denser air)
           </p>
 
           <div class="mt-5 grid grid-cols-3 gap-4 text-left">
             <div>
               <span class="block text-xs font-medium text-muted">Make Odds</span>
               <span class="num mt-1 block text-lg font-semibold text-text sm:text-xl">
-                {(sportsLabData.flagship.actual_burn_to.p_make.mean * 100).toFixed(1)}%
+                {(decisionLabData.flagship.actual_burn_to.p_make.mean * 100).toFixed(1)}%
               </span>
               <span class="num mt-0.5 block text-xs text-muted">
-                ~{sportsLabData.flagship.actual_burn_to.dome_equiv_distance.toFixed(0)} yd dome
+                ~{decisionLabData.flagship.actual_burn_to.dome_equiv_distance.toFixed(0)} yd dome
               </span>
             </div>
             <div>
               <span class="block text-xs font-medium text-muted">Needed</span>
               <span class="num mt-1 block text-lg font-semibold text-text sm:text-xl">
-                {sportsLabData.flagship.actual_burn_to.ewpa.breakeven_burn_to_pct.toFixed(1)}%
+                {decisionLabData.flagship.actual_burn_to.ewpa.breakeven_burn_to_pct.toFixed(1)}%
               </span>
               <span class="num mt-0.5 block text-xs text-muted">With TO</span>
             </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import labData from "../src/data/sports-decision-lab.json";
+import labData from "../src/data/decision-lab-nfl.json";
 import {
   computeAirDensity,
   evaluateState,
@@ -18,7 +18,7 @@ const kickers = labData.interactive.kickers as KickerProfile[];
 const smack = kickers.find((k) => k.name.includes("Smack")) ?? kickers[0];
 const leagueAvg = kickers.find((k) => k.id === "league_avg") ?? kickers[0];
 
-describe("Sports Decision Lab statistical & physics model", () => {
+describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => {
   it("computes realistic moist air density across cold, dome, and Denver altitude", () => {
     const coldLambeau = computeAirDensity(30, 640, true);
     const warmDome = computeAirDensity(70, 10, false);

@@ -1,9 +1,9 @@
 ---
-title: "Sports Decision Lab — Weather, Timeouts & NFL 4th Downs"
-subtitle: "Why Green Bay's freezing 59-yard field goal attempt against Buffalo was the worst kicking decision of the 2026 NFL season—and an interactive tool to see why"
-summary: "After watching the Packers burn a timeout to attempt a 59-yard field goal in 30°F Lambeau wind, I modeled 11 seasons of NFL kicks and real airport weather to grade the call. It turned out to be the worst long-kick decision of the 2026 season—so I built an interactive tool to help anyone see how cold air, crosswind, and timeouts flip a 4th-down call."
+title: "Decision Lab — Decision Science & Policy Modeling"
+subtitle: "My quantitative workspace for modeling real-world decisions and policy trade-offs under uncertainty—starting with weather-adjusted NFL 4th-down & kicking decisions"
+summary: "I built Decision Lab as a general home for modeling tough decisions and policy trade-offs under uncertainty using Bayesian inference, option value, and out-of-sample calibration. Its first published case study models 11 seasons of NFL kicks and real airport weather to grade 4th-down calls—including Green Bay's freezing 59-yard attempt against Buffalo."
 category: "Data Science & Modeling"
-role: "Data Science & Engineering"
+role: "Data Science & Policy Modeling"
 timeframe: "2026"
 accent: "plum"
 featured: true
@@ -15,15 +15,19 @@ stack:
   - "nflverse + IEM ASOS/METAR"
   - "Interactive Static SVG"
 highlights:
-  - "Shows why freezing crosswind made 59 yards play like 63 yards indoors—and why burning a timeout cost 3× more win probability than taking a 5-yard delay of game and punting."
-  - "Powered by a Python model trained on 11 seasons of NFL play-by-play data and real hourly airport weather, running live in your browser with no backend required."
+  - "Structured as a reusable multi-study Python lab (`decision_lab.core` + domain studies) so future policy and decision models share the same uncertainty and calibration primitives."
+  - "Study 01 shows why freezing crosswind made 59 yards play like 63 yards indoors—and why burning a timeout cost 3× more win probability than taking a 5-yard delay of game and punting."
   - "Walk-forward validated on 2,548 held-out 2024–2026 kicks, beating a distance-only baseline on 50+ yard attempts with full uncertainty ranges."
   - "Includes a filterable 2026 season explorer so you can load any notable long kick straight into the what-if simulator."
-repoUrl: "https://github.com/padgett-andrew/sports-decision-lab"
-privacyNote: "All data comes from public nflverse play-by-play archives and Iowa Environmental Mesonet (IEM) hourly ASOS weather stations."
+repoUrl: "https://github.com/padgett-andrew/decision-lab"
+privacyNote: "All Study 01 data comes from public nflverse play-by-play archives and Iowa Environmental Mesonet (IEM) hourly ASOS weather stations."
 ---
 
-## Why I Built It
+## A Workspace for Decision & Policy Analysis
+
+I created **Decision Lab** as a general place to think rigorously about decision-making and public policy trade-offs—modeling actual counterfactuals, propagating parameter uncertainty end-to-end, and validating probabilistic claims out of sample rather than relying on hindsight or simplified heuristics. The repository separates domain-agnostic evaluation and calibration tools (`decision_lab.core`) from self-contained case studies (`decision_lab.studies/*`) so future policy and resource-allocation models can drop in alongside this first study.
+
+## Study 01: Weather, Timeouts & NFL 4th Downs
 
 During Week 14 Sunday Night Football at Lambeau Field (Dec 13, 2026), Green Bay led Buffalo 30–20 with 3:20 left in the third quarter, facing 4th-and-11 at the Buffalo 41. Matt LaFleur initially planned to take a 5-yard delay-of-game penalty and punt—then burned a timeout on the headset and sent rookie Trey Smack out for a 59-yard field goal in 30°F air. The kick came up short, Buffalo took over at their own 49, scored in four plays, and won 40–37.
 

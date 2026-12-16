@@ -114,12 +114,16 @@ describe("Static build CSP & privacy invariants", () => {
   it("produces expected static HTML pages, sitemap.xml, and rss.xml with zero draft leaks", () => {
     expect(htmlFiles.length).toBeGreaterThanOrEqual(10);
     expect(fs.existsSync(path.join(distDir, "_headers"))).toBe(true);
+    expect(fs.existsSync(path.join(distDir, "_redirects"))).toBe(true);
+    const redirects = fs.readFileSync(path.join(distDir, "_redirects"), "utf8");
+    expect(redirects).toContain("/projects/sports-decision-lab /projects/decision-lab 301");
     const sitemap = fs.readFileSync(path.join(distDir, "sitemap.xml"), "utf8");
     const rss = fs.readFileSync(path.join(distDir, "rss.xml"), "utf8");
 
     expect(sitemap).toContain("https://apadgett.com/");
     expect(sitemap).toContain("https://apadgett.com/cv");
     expect(sitemap).toContain("https://apadgett.com/projects/padgett-design");
+    expect(sitemap).toContain("https://apadgett.com/projects/decision-lab");
     expect(sitemap).not.toContain("welcome-draft");
     expect(rss).not.toContain("welcome-draft");
 

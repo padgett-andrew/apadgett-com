@@ -9,7 +9,7 @@ tags:
 draft: false
 ---
 
-After watching Matt LaFleur burn a timeout in 30°F Lambeau wind to send rookie Trey Smack out for a 59-yard field goal against Buffalo, I built a [weather-adjusted kicking and 4th-down model](/projects/sports-decision-lab) trained on 11 seasons of `nflverse` play-by-play data and hourly airport weather (`ASOS/METAR`).
+After watching Matt LaFleur burn a timeout in 30°F Lambeau wind to send rookie Trey Smack out for a 59-yard field goal against Buffalo, I built a [weather-adjusted kicking and 4th-down model](/projects/decision-lab) trained on 11 seasons of `nflverse` play-by-play data and hourly airport weather (`ASOS/METAR`).
 
 The result on that play was straightforward. Denser cold air and a 7 mph crosswind turned 59 yards into roughly 63 yards indoors, dropping Smack's make odds to 47.6%. Taking the 5-yard delay of game and punting from the 46 only costs 0.19% in win probability, while burning a second-half timeout in a game with a 66% chance of still being within one score late costs 0.65%. That pushed the breakeven make rate from 57.1% up to 61.2% and made the call worth -1.47% in expected win probability, the worst non-end-of-half long field goal attempt of 2026 by nearly a factor of two.
 
