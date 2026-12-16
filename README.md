@@ -33,6 +33,12 @@ npm run cf:dry-run   # Build + Wrangler dry-run check
 
 ## Deploying to Cloudflare
 
+### Automated (GitHub Actions)
+Pushes to `main` automatically run `.github/workflows/deploy.yml` (`check`, `build`, `test`, `wrangler deploy`, and a post-deploy smoke check against `https://apadgett.com/`). Configure these GitHub repository/environment settings:
+- Secret: `CLOUDFLARE_API_TOKEN`
+- Variable (or secret): `CLOUDFLARE_ACCOUNT_ID`
+
+### Manual (Wrangler CLI)
 1. Authenticate Wrangler once: `npx wrangler login`
 2. Deploy: `npm run deploy`
 3. In the Cloudflare Dashboard, attach the custom domain `apadgett.com` (and optionally redirect `www.apadgett.com` → `apadgett.com`) to the `apadgett-com` Worker.
