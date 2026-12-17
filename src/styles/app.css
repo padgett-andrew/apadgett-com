@@ -57,8 +57,8 @@
 
   /* Sleek mobile PWA device frame */
   .phone-frame {
-    border-radius: 30px;
-    padding: 8px;
+    border-radius: 13px;
+    padding: 5px;
     border: 1px solid var(--color-border-strong);
     background: linear-gradient(160deg, #212836 0%, #141923 100%);
     box-shadow:
@@ -95,7 +95,7 @@
   }
 
   .phone-screen {
-    border-radius: 22px;
+    border-radius: 8px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.05);
     background: var(--color-bg);

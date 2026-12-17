@@ -1,10 +1,7 @@
 ---
-import { Image } from "astro:assets";
 import type { CollectionEntry } from "astro:content";
-import macrosTrainingDark from "../assets/projects/macros-training-dark.png";
-import macrosTrainingLight from "../assets/projects/macros-training-light.png";
-import weatherOverviewDark from "../assets/projects/weather-overview-dark.png";
-import weatherOverviewLight from "../assets/projects/weather-overview-light.png";
+import { projectGalleries } from "../data/project-screens";
+import AdaptiveScreenImage from "./AdaptiveScreenImage.astro";
 
 interface Props {
   project: CollectionEntry<"projects">;
@@ -12,56 +9,48 @@ interface Props {
 
 const { project } = Astro.props;
 const { data, id } = project;
-
-const previews: Record<
-  string,
-  {
-    darkSrc: ImageMetadata;
-    lightSrc: ImageMetadata;
-    alt: string;
-  }
-> = {
-  macros: {
-    darkSrc: macrosTrainingDark,
-    lightSrc: macrosTrainingLight,
-    alt: "Macros Training & Body Trends view showing 21-day smoothed body weight curve, resting heart rate, and training stimulus",
-  },
-  weather: {
-    darkSrc: weatherOverviewDark,
-    lightSrc: weatherOverviewLight,
-    alt: "Minneapolis Weather dashboard showing live conditions, 122-member ensemble agreement, and Why This Forecast breakdown",
-  },
-};
-
-const preview = previews[id];
+const gallery = projectGalleries[id];
 ---
 
 <article class="tonal-panel tonal-panel-interactive flex flex-col overflow-hidden">
   {
-    preview && (
+    gallery && (
       <a
         href={`/projects/${id}`}
         class="block bg-surface-elevated/40"
         aria-label={`View ${data.title} case study and screenshots`}
       >
-        <div class="aspect-[16/10] w-full overflow-hidden bg-bg">
-          <Image
-            src={preview.darkSrc}
-            alt={`${preview.alt} (dark mode)`}
-            widths={[480, 760, 1080]}
-            sizes="(max-width: 768px) 100vw, 480px"
-            loading="eager"
-            class="theme-img-dark h-full w-full object-cover object-top"
-          />
-          <Image
-            src={preview.lightSrc}
-            alt={`${preview.alt} (light mode)`}
-            widths={[480, 760, 1080]}
-            sizes="(max-width: 768px) 100vw, 480px"
-            loading="eager"
-            class="theme-img-light h-full w-full object-cover object-top"
-          />
+        <div class="grid grid-cols-2 items-start gap-3 px-4 pt-5 pb-4 md:hidden">
+          {gallery.mobile.slice(0, 2).map((screen, idx) => (
+            <div
+              class:list={[
+                "phone-frame phone-frame-interactive mx-auto w-full max-w-[210px]",
+                idx === 1 && "mt-4",
+              ]}
+            >
+              <div class="phone-screen">
+                <AdaptiveScreenImage
+                  screen={screen}
+                  widths={[320, 480, 780]}
+                  sizes="(max-width: 767px) 42vw, 210px"
+                  loading="eager"
+                />
+              </div>
+            </div>
+          ))}
         </div>
+
+        {gallery.desktop[0] && (
+          <div class="hidden aspect-[16/10] w-full overflow-hidden bg-bg md:block">
+            <AdaptiveScreenImage
+              screen={gallery.desktop[0]}
+              widths={[480, 760, 1080]}
+              sizes="(max-width: 1024px) 50vw, 480px"
+              loading="eager"
+              imgClass="h-full w-full object-cover object-top"
+            />
+          </div>
+        )}
       </a>
     )
   }
