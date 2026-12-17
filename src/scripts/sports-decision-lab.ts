@@ -228,8 +228,47 @@ function initLab(): void {
     });
   });
 
+  const flagshipGapSvg = document.getElementById("flagship-gap-svg") as unknown as SVGSVGElement | null;
+  function syncFlagshipGapBar(): void {
+    if (!flagshipGapSvg) return;
+    const width = Math.round(flagshipGapSvg.getBoundingClientRect().width);
+    if (width < 120) return;
+    const pad = 8;
+    const trackW = Math.max(100, width - pad * 2);
+    const pctX = (pct: number) => pad + (Math.max(0, Math.min(100, pct)) / 100) * trackW;
+    const pMake = Number(flagshipGapSvg.dataset.pMake ?? "0");
+    const pLo = Number(flagshipGapSvg.dataset.pLo ?? "0");
+    const pHi = Number(flagshipGapSvg.dataset.pHi ?? "0");
+    const beKeep = Number(flagshipGapSvg.dataset.beKeep ?? "0");
+    const beBurn = Number(flagshipGapSvg.dataset.beBurn ?? "0");
+
+    flagshipGapSvg.setAttribute("viewBox", `0 0 ${width} 34`);
+    flagshipGapSvg.querySelector("[data-gap-track]")?.setAttribute("width", trackW.toFixed(1));
+
+    const rangeEl = flagshipGapSvg.querySelector("[data-gap-range]");
+    rangeEl?.setAttribute("x", pctX(pLo).toFixed(1));
+    rangeEl?.setAttribute("width", (pctX(pHi) - pctX(pLo)).toFixed(1));
+
+    const shiftEl = flagshipGapSvg.querySelector("[data-gap-shift]");
+    shiftEl?.setAttribute("x", pctX(beKeep).toFixed(1));
+    shiftEl?.setAttribute("width", Math.max(0, pctX(beBurn) - pctX(beKeep)).toFixed(1));
+
+    flagshipGapSvg.querySelector("[data-gap-dot]")?.setAttribute("cx", pctX(pMake).toFixed(1));
+
+    const keepEl = flagshipGapSvg.querySelector("[data-gap-keep]");
+    const keepX = pctX(beKeep).toFixed(1);
+    keepEl?.setAttribute("x1", keepX);
+    keepEl?.setAttribute("x2", keepX);
+
+    const burnEl = flagshipGapSvg.querySelector("[data-gap-burn]");
+    const burnX = pctX(beBurn).toFixed(1);
+    burnEl?.setAttribute("x1", burnX);
+    burnEl?.setAttribute("x2", burnX);
+  }
+
   syncControls();
   render();
+  syncFlagshipGapBar();
 
   if (typeof ResizeObserver !== "undefined") {
     let lastW = Math.round(els.svg.getBoundingClientRect().width);
@@ -239,8 +278,10 @@ function initLab(): void {
         lastW = nextW;
         renderEwpaChart(els.svg, state, currentKicker());
       }
+      syncFlagshipGapBar();
     });
     ro.observe(els.svg);
+    if (flagshipGapSvg) ro.observe(flagshipGapSvg);
   }
 }
 

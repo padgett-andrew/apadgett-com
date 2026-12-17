@@ -49,16 +49,16 @@ export interface ProfileConfig {
 export const profile: ProfileConfig = {
   name: "Andrew Padgett",
   monogram: "AP",
-  headline: "Technical Product Manager",
+  headline: "Product Leader · Payments, Data & AI Systems",
   location: "Minneapolis, MN",
   homeBio:
-    "I lead Bill Pay product strategy at Optum Financial, moving $600M+ a year for over 500k monthly users. Outside of work, I build personal web apps and quantitative models.",
+    "I lead Bill Pay product strategy at Optum Financial, moving $600M+ a year for over 500k monthly users. Across payments platforms, consumer tools, and statistical models, I pair deterministic engineering with practical AI so people have clear, honest context for confident decisions.",
   cvSummary:
     "Payments and financial product leader with a data science background. I take platforms from initial architecture to scale, backed by hands-on analytics, AI tooling, and full-stack engineering.",
   links: {
     github: "https://github.com/padgett-andrew",
     linkedin: "https://www.linkedin.com/in/andrew--padgett/",
-    email: null,
+    email: "hello@apadgett.com",
   },
   experience: [
     {
@@ -70,8 +70,8 @@ export const profile: ProfileConfig = {
         "Recruited back to Optum via a third off-cycle promotion to own strategy and execution for the Bill Pay platform.",
       highlights: [
         "Scaled a greenfield Bill Pay platform to 500k+ monthly active users and $600M+ in annual volume, sustaining 30% YoY user growth.",
-        "Led roadmap and requirements across clients, operations, and engineering to ship proactive fraud detection, Elasticsearch search upgrades, AI IVR flows, and payment processing improvements.",
         "Built an internal AI network health tool to score payee reliability and used LLMs for automated repository analysis to surface latent backend defects.",
+        "Led product strategy and engineering delivery across clients and operations to ship AI IVR flows, proactive fraud detection, Elasticsearch search upgrades, and payment processing improvements.",
         "Partnered with external financial services providers to integrate Bill Pay into existing payment rails.",
         "Built transaction monitoring, error tracking, and product analytics dashboards in SQL, Python, and Tableau.",
       ],
@@ -84,8 +84,8 @@ export const profile: ProfileConfig = {
       summary:
         "Led a 20-person team owning the core operational platform for annuity new business, inforce servicing, and claims.",
       highlights: [
-        "Owned roadmap refinement and quarterly PI planning across internal and external development teams.",
-        "Consolidated three scrum teams into one during organizational and budget shifts without losing delivery momentum.",
+        "Owned roadmap prioritization and delivery across internal and external engineering teams for core annuity servicing workflows.",
+        "Consolidated three engineering teams into one during organizational and budget shifts while preserving delivery velocity.",
         "Managed feature intake, production incident triage, and stakeholder readiness across operations and leadership.",
       ],
     },
@@ -98,7 +98,7 @@ export const profile: ProfileConfig = {
         "Earned two off-cycle promotions from Product Analyst (2021) to Senior Analyst (2022) and Technical Product Manager (2023) while architecting a new restricted-spend Bill Pay platform.",
       highlights: [
         "Defined backend product architecture for Bill Pay, including API endpoints, database procedures, settlement flows, and a greenfield relational schema.",
-        "Served as primary SME and Product Owner across web, mobile, and CRM scrum teams; led Solutran in user story creation volume in 2022.",
+        "Served as primary technical SME and Product Owner across web, mobile, and CRM engineering teams from initial platform architecture through launch.",
         "Partnered with clients on technical implementations across API and batch-file integrations, process documentation, and UAT.",
       ],
     },
@@ -118,7 +118,7 @@ export const profile: ProfileConfig = {
       label: "Product & Strategy",
       items: [
         "Roadmap Strategy",
-        "Agile / Scrum & PI Planning",
+        "Technical Product Delivery",
         "Payments & FinTech",
         "Stakeholder Alignment",
         "Requirements & Process Architecture",

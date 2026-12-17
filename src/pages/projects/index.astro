@@ -33,7 +33,10 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
           id="more-projects"
           class="mt-14 scroll-mt-24 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12"
         >
-          <div class="grid gap-6 md:grid-cols-2">
+          <h2 class="font-display text-2xl font-medium tracking-tight text-text">
+            Personal Tools &amp; Forecast Apps
+          </h2>
+          <div class="mt-6 grid gap-6 md:grid-cols-2">
             {additionalProjects.map((project) => (
               <ProjectCompactCard project={project} />
             ))}
@@ -41,5 +44,63 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
         </div>
       )
     }
+  </section>
+
+  <section
+    id="systems"
+    aria-labelledby="systems-heading"
+    class="mt-14 scroll-mt-24 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12"
+  >
+    <h2 id="systems-heading" class="font-display text-2xl font-medium tracking-tight text-text">
+      Systems &amp; Craft
+    </h2>
+    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">
+      Shared foundations that keep my personal apps visually consistent, accessible, and guarded
+      against regressions.
+    </p>
+
+    <div class="mt-6 grid gap-5 md:grid-cols-2">
+      <div class="tonal-tile flex flex-col p-5 sm:p-6">
+        <h3 class="font-display text-lg font-medium tracking-tight text-text">
+          @apadgett/design
+        </h3>
+        <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+          Shared CSS tokens, self-hosted variable typography, automated WCAG 2.1 AA contrast checks
+          across dark and light themes, responsive chart utilities, and SolidJS 2.0 primitives used
+          across my personal app suite.
+        </p>
+        <div class="mt-auto pt-4">
+          <a
+            href="https://github.com/padgett-andrew/padgett-design"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+          >
+            GitHub &nearr;
+          </a>
+        </div>
+      </div>
+
+      <div class="tonal-tile flex flex-col p-5 sm:p-6">
+        <h3 class="font-display text-lg font-medium tracking-tight text-text">
+          Reusable CI &amp; Guardrail Workflows
+        </h3>
+        <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+          Centralized GitHub Actions pipelines enforcing strict Content Security Policy checks,
+          500-line file-size ceilings, linting, typechecking, and Cloudflare Workers dry-runs across
+          repositories.
+        </p>
+        <div class="mt-auto pt-4">
+          <a
+            href="https://github.com/padgett-andrew/workflows"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+          >
+            GitHub &nearr;
+          </a>
+        </div>
+      </div>
+    </div>
   </section>
 </BaseLayout>

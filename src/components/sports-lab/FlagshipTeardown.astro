@@ -4,10 +4,10 @@ import labData from "../../data/decision-lab-nfl.json";
 const { flagship } = labData;
 const actual = flagship.actual_burn_to;
 
-const barW = 340;
+const barW = 680;
 const barH = 34;
-const barPadL = 4;
-const barPadR = 4;
+const barPadL = 8;
+const barPadR = 8;
 const barTrackW = barW - barPadL - barPadR;
 const barX = (pct: number) => barPadL + (Math.max(0, Math.min(100, pct)) / 100) * barTrackW;
 
@@ -99,13 +99,20 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
     </div>
 
     <svg
+      id="flagship-gap-svg"
+      data-p-make={pMakePct.toFixed(2)}
+      data-p-lo={pLoPct.toFixed(2)}
+      data-p-hi={pHiPct.toFixed(2)}
+      data-be-keep={beKeepPct.toFixed(2)}
+      data-be-burn={beBurnPct.toFixed(2)}
       viewBox={`0 0 ${barW} ${barH}`}
-      class="mt-1.5 block h-auto w-full"
+      class="mt-1.5 block h-[34px] w-full"
       role="img"
       aria-label={`Estimated make odds ${pMakePct.toFixed(1)}% (range ${pLoPct.toFixed(0)}% to ${pHiPct.toFixed(0)}%) versus breakeven threshold ${beBurnPct.toFixed(1)}%`}
     >
-      <rect x={barPadL} y="11" width={barTrackW} height="12" rx="6" class="lab-bar-track" />
+      <rect data-gap-track x={barPadL} y="11" width={barTrackW} height="12" rx="6" class="lab-bar-track" />
       <rect
+        data-gap-range
         x={barX(pLoPct).toFixed(1)}
         y="9"
         width={(barX(pHiPct) - barX(pLoPct)).toFixed(1)}
@@ -114,14 +121,16 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
         class="lab-gap-range"
       />
       <rect
+        data-gap-shift
         x={barX(beKeepPct).toFixed(1)}
         y="11"
         width={(barX(beBurnPct) - barX(beKeepPct)).toFixed(1)}
         height="12"
         class="lab-gap-to-shift"
       />
-      <circle cx={barX(pMakePct).toFixed(1)} cy="17" r="6" class="lab-cal-dot" />
+      <circle data-gap-dot cx={barX(pMakePct).toFixed(1)} cy="17" r="6" class="lab-cal-dot" />
       <line
+        data-gap-keep
         x1={barX(beKeepPct).toFixed(1)}
         y1="5"
         x2={barX(beKeepPct).toFixed(1)}
@@ -129,6 +138,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
         class="lab-marker-line"
       />
       <line
+        data-gap-burn
         x1={barX(beBurnPct).toFixed(1)}
         y1="3"
         x2={barX(beBurnPct).toFixed(1)}
