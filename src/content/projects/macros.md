@@ -8,13 +8,6 @@ timeframe: "2025 – Present"
 accent: "terracotta"
 featured: false
 order: 4
-stack:
-  - "Go + Huma v2"
-  - "PostgreSQL 17 + sqlc"
-  - "SolidJS 2.0"
-  - "Tailwind CSS"
-  - "Cloudflare Workers"
-  - "Gemini AI"
 highlights:
   - "Frames daily nutrition around a protein floor, ±10% energy band, and EWMA-smoothed weight and resting heart-rate trends."
   - "Contract-first Go backend (Chi + Huma v2) generates an OpenAPI 3.1 spec and TypeScript client checked for drift in CI."

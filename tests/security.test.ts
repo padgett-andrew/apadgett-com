@@ -249,6 +249,29 @@ describe("Static build CSP & privacy invariants", () => {
     expect(econHtml).toContain('class="editorial-stat-strip"');
   });
 
+  it("switches screenshots via the site-wide theme without per-screenshot toggle controls", () => {
+    for (const file of htmlFiles) {
+      const html = fs.readFileSync(file, "utf8");
+      const rel = path.relative(distDir, file);
+      expect(html, `per-screenshot toggle found in ${rel}`).not.toContain("preview-theme-bar");
+      expect(html, `per-screenshot stage found in ${rel}`).not.toContain("data-preview-stage");
+      expect(html, `per-screenshot button found in ${rel}`).not.toContain("data-preview-set");
+    }
+
+    const adaptivePages = [
+      "index.html",
+      path.join("projects", "index.html"),
+      path.join("projects", "personal-finance", "index.html"),
+      path.join("projects", "macros", "index.html"),
+      path.join("projects", "weather", "index.html"),
+    ];
+    for (const rel of adaptivePages) {
+      const html = fs.readFileSync(path.join(distDir, rel), "utf8");
+      expect(html, `missing dark screenshot class in ${rel}`).toContain("theme-img-dark");
+      expect(html, `missing light screenshot class in ${rel}`).toContain("theme-img-light");
+    }
+  });
+
   it("keeps public/theme-init.js byte-for-byte in sync with @apadgett/design", () => {
     const source = fs.readFileSync(
       path.join(rootDir, "node_modules", "@apadgett", "design", "src", "theme-init.js"),

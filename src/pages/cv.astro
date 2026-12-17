@@ -129,7 +129,6 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
               <p class="mt-1.5 text-sm leading-relaxed text-text-secondary">
                 {project.data.summary}
               </p>
-              <p class="mt-2 font-mono text-xs text-muted">{project.data.stack.join(" · ")}</p>
             </article>
           ))
         }
@@ -157,9 +156,6 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
                   </div>
                   <p class="mt-1 text-xs leading-relaxed text-text-secondary">
                     {project.data.subtitle}
-                  </p>
-                  <p class="mt-1.5 font-mono text-[11px] text-muted">
-                    {project.data.stack.slice(0, 4).join(" · ")}
                   </p>
                 </article>
               ))}

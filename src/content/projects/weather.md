@@ -8,13 +8,6 @@ timeframe: "2026"
 accent: "cerulean"
 featured: false
 order: 5
-stack:
-  - "SolidJS 2.0"
-  - "Vite 8 + Hono"
-  - "Tailwind CSS v4"
-  - "Cloudflare Workers"
-  - "Custom SVG Charts + Leaflet"
-  - "NWS & Open-Meteo APIs"
 highlights:
   - "Deconstructs Probability of Precipitation into 122-member GEFS, ECMWF, and ICON agreement plus conditional P50/P90 intensity."
   - "Compares 5 numerical weather models (NOAA NBM, HRRR, GFS, ECMWF IFS, ICON) alongside 72-hour P10/P50/P90 fan charts."

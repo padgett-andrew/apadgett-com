@@ -8,7 +8,6 @@ import financeMobileTodayLight from "../assets/projects/finance-mobile-today-lig
 import kantoreiHome from "../assets/projects/kantorei-home.png";
 import decisionLabData from "../data/decision-lab-nfl.json";
 import { accentPillClass } from "../lib/project-ui";
-import PreviewThemeToggle from "./PreviewThemeToggle.astro";
 
 interface Props {
   project: CollectionEntry<"projects">;
@@ -57,10 +56,6 @@ const pillClass = accentPillClass(data.accent);
       }
     </ul>
 
-    <p class="mt-5 font-mono text-xs leading-relaxed text-muted">
-      {data.stack.join(" · ")}
-    </p>
-
     <div class="mt-6 flex flex-wrap items-center gap-3">
       {
         data.liveUrl && (
@@ -92,60 +87,53 @@ const pillClass = accentPillClass(data.accent);
   <div class="lg:col-span-7">
     {
       isFinance ? (
-        <div data-preview-stage data-preview-theme="auto">
-          <div class="mb-3 flex items-center justify-between gap-2">
-            <span class="font-mono text-[11px] text-muted">Mobile preview</span>
-            <PreviewThemeToggle label="Household Finance mobile preview theme" />
+        <a
+          href={`/projects/${id}`}
+          class="group grid grid-cols-2 items-start gap-4 sm:gap-6"
+          aria-label={`View ${data.title} case study and mobile screenshots`}
+        >
+          <div class="phone-frame phone-frame-interactive mx-auto w-full max-w-[260px]">
+            <div class="phone-screen">
+              <Image
+                src={financeMobileTodayDark}
+                alt="Household Finance mobile Today Hub in dark mode showing the 81 Foundation score ring, monthly momentum, and Worth a Look alerts"
+                widths={[360, 520, 780]}
+                sizes="(max-width: 640px) 46vw, 250px"
+                loading="eager"
+                class="theme-img-dark h-auto w-full"
+              />
+              <Image
+                src={financeMobileTodayLight}
+                alt="Household Finance mobile Today Hub in light mode showing the 81 Foundation score ring, monthly momentum, and Worth a Look alerts"
+                widths={[360, 520, 780]}
+                sizes="(max-width: 640px) 46vw, 250px"
+                loading="eager"
+                class="theme-img-light h-auto w-full"
+              />
+            </div>
           </div>
 
-          <a
-            href={`/projects/${id}`}
-            class="group grid grid-cols-2 items-start gap-4 sm:gap-6"
-            aria-label={`View ${data.title} case study and mobile screenshots`}
-          >
-            <div class="phone-frame phone-frame-interactive mx-auto w-full max-w-[260px]">
-              <div class="phone-screen">
-                <Image
-                  src={financeMobileTodayDark}
-                  alt="Household Finance mobile Today Hub in dark mode showing the 81 Foundation score ring, monthly momentum, and Worth a Look alerts"
-                  widths={[360, 520, 780]}
-                  sizes="(max-width: 640px) 46vw, 250px"
-                  loading="eager"
-                  class="theme-img-dark h-auto w-full"
-                />
-                <Image
-                  src={financeMobileTodayLight}
-                  alt="Household Finance mobile Today Hub in light mode showing the 81 Foundation score ring, monthly momentum, and Worth a Look alerts"
-                  widths={[360, 520, 780]}
-                  sizes="(max-width: 640px) 46vw, 250px"
-                  loading="eager"
-                  class="theme-img-light h-auto w-full"
-                />
-              </div>
+          <div class="phone-frame phone-frame-interactive mx-auto mt-6 w-full max-w-[260px] sm:mt-10">
+            <div class="phone-screen">
+              <Image
+                src={financeMobileNetworthDark}
+                alt="Household Finance mobile Net Worth History graph in dark mode showing daily balance history and market move"
+                widths={[360, 520, 780]}
+                sizes="(max-width: 640px) 46vw, 250px"
+                loading="eager"
+                class="theme-img-dark h-auto w-full"
+              />
+              <Image
+                src={financeMobileNetworthLight}
+                alt="Household Finance mobile Net Worth History graph in light mode showing daily balance history and market move"
+                widths={[360, 520, 780]}
+                sizes="(max-width: 640px) 46vw, 250px"
+                loading="eager"
+                class="theme-img-light h-auto w-full"
+              />
             </div>
-
-            <div class="phone-frame phone-frame-interactive mx-auto mt-6 w-full max-w-[260px] sm:mt-10">
-              <div class="phone-screen">
-                <Image
-                  src={financeMobileNetworthDark}
-                  alt="Household Finance mobile Net Worth History graph in dark mode showing daily balance history and market move"
-                  widths={[360, 520, 780]}
-                  sizes="(max-width: 640px) 46vw, 250px"
-                  loading="eager"
-                  class="theme-img-dark h-auto w-full"
-                />
-                <Image
-                  src={financeMobileNetworthLight}
-                  alt="Household Finance mobile Net Worth History graph in light mode showing daily balance history and market move"
-                  widths={[360, 520, 780]}
-                  sizes="(max-width: 640px) 46vw, 250px"
-                  loading="eager"
-                  class="theme-img-light h-auto w-full"
-                />
-              </div>
-            </div>
-          </a>
-        </div>
+          </div>
+        </a>
       ) : isDecisionLab ? (
         <a
           href={`/projects/${id}`}

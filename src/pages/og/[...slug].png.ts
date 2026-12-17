@@ -75,7 +75,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
           title: project.data.title,
           description: project.data.summary,
           eyebrow: project.data.category,
-          meta: `${project.data.timeframe} · ${project.data.stack.slice(0, 3).join(" · ")}`,
+          meta: `${project.data.timeframe} · ${project.data.role}`,
           accent: project.data.accent as OgAccent,
         },
       },

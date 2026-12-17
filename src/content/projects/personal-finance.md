@@ -8,12 +8,6 @@ timeframe: "2025 – Present"
 accent: "sage"
 featured: true
 order: 1
-stack:
-  - "SolidJS 2.0"
-  - "Tailwind CSS"
-  - "Cloudflare Workers & Workflows"
-  - "PostgreSQL + Drizzle"
-  - "WebAuthn Passkeys"
 highlights:
   - "Oura-inspired Today Hub gives a 10-second pulse on cash flow, savings cushion, and budget anomalies."
   - "Advanced Investor Mode computes leverage-adjusted market exposure and look-through asset allocation across account groups."

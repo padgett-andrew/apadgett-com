@@ -15,7 +15,6 @@ const projects = defineCollection({
       .default("accent"),
     featured: z.boolean().default(true),
     order: z.number().int().default(10),
-    stack: z.array(z.string()),
     highlights: z.array(z.string()),
     liveUrl: z.string().url().optional(),
     liveLabel: z.string().optional(),

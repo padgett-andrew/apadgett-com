@@ -6,7 +6,6 @@ import macrosTrainingLight from "../assets/projects/macros-training-light.png";
 import weatherOverviewDark from "../assets/projects/weather-overview-dark.png";
 import weatherOverviewLight from "../assets/projects/weather-overview-light.png";
 import { accentPillClass } from "../lib/project-ui";
-import PreviewThemeToggle from "./PreviewThemeToggle.astro";
 
 interface Props {
   project: CollectionEntry<"projects">;
@@ -43,51 +42,43 @@ const previews: Record<
 const preview = previews[id];
 ---
 
-<article
-  data-preview-stage={preview ? "" : undefined}
-  data-preview-theme={preview ? "auto" : undefined}
-  class="tonal-panel tonal-panel-interactive flex flex-col overflow-hidden"
->
+<article class="tonal-panel tonal-panel-interactive flex flex-col overflow-hidden">
   {
     preview && (
-      <div class="bg-surface-elevated/40">
-        <div class="flex items-center justify-between gap-2 bg-surface-elevated/70 px-3.5 py-2">
-          <div class="flex min-w-0 items-center gap-2">
-            <div class="hidden items-center gap-1.5 sm:flex" aria-hidden="true">
-              <span class="screenshot-dot" />
-              <span class="screenshot-dot" />
-              <span class="screenshot-dot" />
-            </div>
-            <span class="truncate font-mono text-[11px] text-muted">{preview.chromeLabel}</span>
+      <a
+        href={`/projects/${id}`}
+        class="block bg-surface-elevated/40"
+        aria-label={`View ${data.title} case study and screenshots`}
+      >
+        <div class="screenshot-chrome hidden sm:flex" aria-hidden="true">
+          <div class="flex items-center gap-1.5">
+            <span class="screenshot-dot" />
+            <span class="screenshot-dot" />
+            <span class="screenshot-dot" />
           </div>
-          <PreviewThemeToggle label={`${data.title} preview theme`} />
+          <span class="truncate font-mono text-[11px] text-muted">{preview.chromeLabel}</span>
+          <span class="w-8" />
         </div>
 
-        <a
-          href={`/projects/${id}`}
-          class="block"
-          aria-label={`View ${data.title} case study and screenshots`}
-        >
-          <div class="aspect-[16/10] w-full overflow-hidden bg-bg">
-            <Image
-              src={preview.darkSrc}
-              alt={`${preview.alt} (dark mode)`}
-              widths={[480, 760, 1080]}
-              sizes="(max-width: 768px) 100vw, 480px"
-              loading="eager"
-              class="theme-img-dark h-full w-full object-cover object-top"
-            />
-            <Image
-              src={preview.lightSrc}
-              alt={`${preview.alt} (light mode)`}
-              widths={[480, 760, 1080]}
-              sizes="(max-width: 768px) 100vw, 480px"
-              loading="eager"
-              class="theme-img-light h-full w-full object-cover object-top"
-            />
-          </div>
-        </a>
-      </div>
+        <div class="aspect-[16/10] w-full overflow-hidden bg-bg">
+          <Image
+            src={preview.darkSrc}
+            alt={`${preview.alt} (dark mode)`}
+            widths={[480, 760, 1080]}
+            sizes="(max-width: 768px) 100vw, 480px"
+            loading="eager"
+            class="theme-img-dark h-full w-full object-cover object-top"
+          />
+          <Image
+            src={preview.lightSrc}
+            alt={`${preview.alt} (light mode)`}
+            widths={[480, 760, 1080]}
+            sizes="(max-width: 768px) 100vw, 480px"
+            loading="eager"
+            class="theme-img-light h-full w-full object-cover object-top"
+          />
+        </div>
+      </a>
     )
   }
 
@@ -105,10 +96,6 @@ const preview = previews[id];
 
     <p class="mt-2 text-sm leading-relaxed text-text-secondary">
       {data.summary}
-    </p>
-
-    <p class="mt-4 font-mono text-xs leading-relaxed text-muted">
-      {data.stack.join(" · ")}
     </p>
 
     <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-sm font-medium">

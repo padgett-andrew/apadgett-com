@@ -8,12 +8,6 @@ timeframe: "2026"
 accent: "plum"
 featured: true
 order: 3
-stack:
-  - "Python 3.12 + uv"
-  - "DuckDB + Polars"
-  - "SciPy / Empirical Bayes"
-  - "nflverse + IEM ASOS/METAR"
-  - "Interactive Static SVG"
 highlights:
   - "Structured as a reusable multi-study Python lab (`decision_lab.core` + domain studies) so future policy and decision models share the same uncertainty and calibration primitives."
   - "Study 01 shows why freezing crosswind made 59 yards play like 63 yards indoors—and why burning a timeout cost 3× more win probability than taking a 5-yard delay of game and punting."

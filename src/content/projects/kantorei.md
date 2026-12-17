@@ -8,13 +8,6 @@ timeframe: "2025 – Present"
 accent: "accent"
 featured: true
 order: 2
-stack:
-  - "Astro 5"
-  - "React 19"
-  - "Tailwind CSS"
-  - "Cloudflare Workers"
-  - "Google Sheets & Drive APIs"
-  - "Web Crypto (RS256)"
 highlights:
   - "Uses Google Sheets and Shared Drive as a zero-maintenance CMS so volunteer directors never touch a database."
   - "Passwordless singer login via Google OAuth PKCE or stateless 6-digit email OTP with zero session tables."
