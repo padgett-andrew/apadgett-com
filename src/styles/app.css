@@ -20,33 +20,6 @@
 }
 
 @layer components {
-  /* Deep editorial project showcase cards */
-  .showcase-card {
-    background: var(--pd-gradient-hero);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-hero);
-    box-shadow: var(--shadow-card);
-    transition:
-      border-color 0.25s ease,
-      box-shadow 0.25s ease;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .showcase-card:hover {
-    border-color: var(--color-border-strong);
-    box-shadow:
-      0 24px 60px rgba(4, 7, 14, 0.48),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  }
-
-  html.light .showcase-card:hover {
-    border-color: var(--color-border-strong);
-    box-shadow:
-      0 18px 42px rgba(28, 25, 23, 0.085),
-      0 2px 4px rgba(28, 25, 23, 0.04);
-  }
-
   /* Framed product screenshots — sleek minimal border */
   .screenshot-frame {
     border-radius: var(--radius-lg);
@@ -80,22 +53,6 @@
     box-shadow:
       0 24px 56px rgba(28, 25, 23, 0.14),
       0 4px 10px rgba(28, 25, 23, 0.06);
-  }
-
-  .screenshot-chrome {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.5rem 0.85rem;
-    background: var(--color-surface-elevated);
-  }
-
-  .screenshot-dot {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 9999px;
-    background: var(--color-border-strong);
   }
 
   /* Sleek mobile PWA device frame */
@@ -230,7 +187,6 @@ html.light .theme-icon-moon {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .showcase-card,
   .screenshot-frame,
   .phone-frame {
     transition: none;

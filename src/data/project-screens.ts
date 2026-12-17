@@ -23,7 +23,6 @@ import weatherOverviewDark from "../assets/projects/weather-overview-dark.png";
 import weatherOverviewLight from "../assets/projects/weather-overview-light.png";
 
 export interface DesktopScreen {
-  chromeLabel: string;
   caption: string;
   alt: string;
   src?: ImageMetadata;
@@ -42,54 +41,42 @@ export interface MobileScreen {
 export const desktopGalleries: Record<string, DesktopScreen[]> = {
   kantorei: [
     {
-      chromeLabel: "Public Concert Site",
       src: kantoreiHome,
       alt: "Kantorei public homepage featuring concert photography, editorial typography, and upcoming performance card",
-      caption:
-        "Public site: Editorial concert season showcase, ticket reservations, and media library fed directly from Google Sheets.",
+      caption: "Public concert showcase and ticket reservations fed directly from Google Sheets.",
     },
     {
-      chromeLabel: "Singer Portal · Repertoire",
       src: kantoreiPortal,
       alt: "Kantorei authenticated Singer Portal showing Concert Scores and Rehearsal Tracks arranged in concert order",
-      caption:
-        "Singer Portal: Authenticated music library with director's markings, PDF score previews, and voice-part rehearsal tracks.",
+      caption: "Authenticated score library with director markings and part-specific rehearsal audio.",
     },
   ],
   macros: [
     {
-      chromeLabel: "Training & Body Trends",
       darkSrc: macrosTrainingDark,
       lightSrc: macrosTrainingLight,
-      alt: "Macros Training & Body Trends view showing 21-day EWMA body weight trend, resting heart rate baseline, and training stimulus",
-      caption:
-        "Training & Body Trends: EWMA-smoothed weight curve filters out daily water swings alongside resting heart rate and Strava-synced activity load.",
+      alt: "Macros Training & Body Trends view showing 21-day smoothed body weight trend, resting heart rate baseline, and training stimulus",
+      caption: "Smoothed body-weight trend paired with resting heart rate and Strava training load.",
     },
     {
-      chromeLabel: "Nutrition Timeline",
       darkSrc: macrosLogDark,
       lightSrc: macrosLogLight,
       alt: "Macros Nutrition Timeline showing 14-day energy band, protein floor cadence, logged meals, and satiety tags",
-      caption:
-        "Nutrition Timeline: Tracks daily meals against a protein floor and ±10% flexible energy band with satiety tagging and quick meal logging.",
+      caption: "Daily meals tracked against a protein floor and flexible ±10% energy band.",
     },
   ],
   weather: [
     {
-      chromeLabel: "Today · PoP Deconstruction",
       darkSrc: weatherOverviewDark,
       lightSrc: weatherOverviewLight,
       alt: "Minneapolis Weather Today view showing live NWS observations, 122-member ensemble agreement, and Why This Forecast breakdown",
-      caption:
-        "Today & PoP Deconstruction: Breaks precipitation probability into 122-member GEFS/ECMWF/ICON agreement, conditional wet intensity, dew point comfort, and pressure trends.",
+      caption: "Precipitation odds unpacked into 122-member ensemble agreement and conditional intensity.",
     },
     {
-      chromeLabel: "Models · 72h Ensemble & 5-Model Lab",
       darkSrc: weatherModelsDark,
       lightSrc: weatherModelsLight,
       alt: "Minneapolis Weather Models view showing 72-hour P10/P50/P90 ensemble spread fan chart and 5-model guidance comparison table",
-      caption:
-        "Models Lab: 72-hour P10/P50/P90 ensemble spread fan chart paired with side-by-side guidance across NOAA NBM, HRRR, GFS, ECMWF IFS, and ICON.",
+      caption: "72-hour ensemble spread fan chart above side-by-side five-model guidance.",
     },
   ],
 };
@@ -97,48 +84,42 @@ export const desktopGalleries: Record<string, DesktopScreen[]> = {
 export const financeScreens: MobileScreen[] = [
   {
     title: "Today Hub",
-    caption:
-      "A 10-second daily financial check-in inspired by health trackers: Foundation score ring, momentum briefing, and anomaly alerts instead of noisy spreadsheets.",
+    caption: "Ten-second daily pulse on cash flow, momentum, and notable anomalies.",
     darkSrc: financeMobileTodayDark,
     lightSrc: financeMobileTodayLight,
     alt: "Mobile Today Hub showing Foundation score 81, monthly momentum briefing, and Worth a Look alerts",
   },
   {
     title: "Net Worth History",
-    caption:
-      "Daily balance history graph with multi-range horizons (1M to ALL), projected net worth tracking, and account-group filtering.",
+    caption: "Daily balance history with multi-horizon toggles and account-group filtering.",
     darkSrc: financeMobileNetworthDark,
     lightSrc: financeMobileNetworthLight,
     alt: "Mobile Net Worth History chart showing balance history curve and market move summary",
   },
   {
     title: "Advanced X-Ray & Leverage Exposure",
-    caption:
-      "Advanced Investor Mode segments holdings across account groups (Long-Term Retirement, Medium-Term Growth, Short-Term Stability) and computes leverage-adjusted Market Exposure.",
+    caption: "Segments holdings by horizon and computes leverage-adjusted market exposure.",
     darkSrc: financeMobileXrayDark,
     lightSrc: financeMobileXrayLight,
     alt: "Mobile Advanced X-Ray view showing account group tabs, leverage-aware Market Exposure percentage, and global stock and bond weights",
   },
   {
     title: "Asset Mix vs. Target & Rebalancing",
-    caption:
-      "Look-through breakdown across US Large Core, International Developed, Emerging Markets, Small Core, and Bonds, paired with a buy-only new-cash rebalancing calculator.",
+    caption: "Look-through global asset weights paired with a buy-only rebalancing calculator.",
     darkSrc: financeMobileTargetDark,
     lightSrc: financeMobileTargetLight,
     alt: "Mobile Asset Mix vs Target bars, Where to Invest New Cash calculator, and per-holding include/exclude toggles",
   },
   {
     title: "Spend & Monthly Pace",
-    caption:
-      "Cash-flow budgeting with savings rate, fixed vs. flex split, and a cumulative monthly spending curve compared against projected pace.",
+    caption: "Monthly cash flow, fixed-versus-flex split, and cumulative spending pace.",
     darkSrc: financeMobileSpendDark,
     lightSrc: financeMobileSpendLight,
     alt: "Mobile Spend view showing net cash flow, savings rate, fixed and flex split, and cumulative monthly spending curve",
   },
   {
     title: "Household Accounts",
-    caption:
-      "Multi-ownership account directory separating Joint, Primary, and Partner accounts with bank sync, manual accounts, and CSV import.",
+    caption: "Separates Joint, Primary, and Partner accounts across bank sync and CSV imports.",
     darkSrc: financeMobileAccountsDark,
     lightSrc: financeMobileAccountsLight,
     alt: "Mobile Accounts view showing summary tiles, Joint banking accounts, and Partner 401(k) investments",

@@ -10,17 +10,9 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
 ---
 
 <div id="lab-simulator" class="scroll-mt-24 border-t border-border/50 pt-10 sm:pt-12">
-  <div>
-    <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-      Interactive What-If Simulator
-    </p>
-    <h2 class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl">
-      Test How Weather, Distance &amp; Timeouts Flip the Call
-    </h2>
-    <p class="mt-1.5 text-sm text-text-secondary">
-      Pick a preset or drag the sliders to see when a long kick becomes worth taking.
-    </p>
-  </div>
+  <h2 class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl">
+    What-If Simulator
+  </h2>
 
   <!-- Single-row swipeable presets on mobile -->
   <div class="scroll-strip mt-4" role="group" aria-label="Scenario presets">
@@ -33,22 +25,6 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
     <button type="button" data-preset="q4_nailbiter" class="lab-chip">
       Q4 Nail-Biter (Up 3)
     </button>
-  </div>
-
-  <!-- Live Plain-English Takeaway -->
-  <div
-    id="out-narrative"
-    class="tonal-tile mt-4 px-4 py-3.5 text-sm leading-relaxed text-text-secondary"
-    aria-live="polite"
-  >
-    With these settings, <strong class="text-text">taking the delay and punting</strong> beats
-    kicking by{" "}
-    <strong class="num text-amber">
-      {Math.abs(actual.ewpa.kick_vs_punt_pct).toFixed(1)}% win chance
-    </strong>
-    . Your kicker needs to make this <strong class="num text-text">{beBurnPct.toFixed(1)}%</strong>{" "}
-    of the time to break even&mdash;the model puts them at{" "}
-    <strong class="num text-text">{pMakePct.toFixed(1)}%</strong>.
   </div>
 
   <div class="mt-6 grid gap-8 lg:grid-cols-12 lg:gap-10">
@@ -140,10 +116,6 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
           </span>
         </div>
       </div>
-
-      <p id="out-air-density" class="num text-xs text-muted">
-        Air is +5.8% denser than a 70&deg;F dome (1.269 kg/m&sup3;) &middot; 6.9 mph crosswind
-      </p>
     </div>
 
     <!-- Controls Column -->

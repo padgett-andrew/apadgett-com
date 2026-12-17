@@ -124,7 +124,6 @@ export const profile: ProfileConfig = {
         "Payments & FinTech",
         "Stakeholder Alignment",
         "Requirements & Process Architecture",
-        "Jira",
       ],
     },
     {
@@ -134,7 +133,6 @@ export const profile: ProfileConfig = {
         "Python",
         "Tableau",
         "R",
-        "Data Science & ML Principles",
         "LLM Prototyping & Code Analysis",
       ],
     },
@@ -147,7 +145,6 @@ export const profile: ProfileConfig = {
         "Tailwind CSS",
         "Cloudflare Workers",
         "PostgreSQL & Drizzle",
-        "Git",
       ],
     },
   ],

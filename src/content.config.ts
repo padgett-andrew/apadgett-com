@@ -8,14 +8,12 @@ const projects = defineCollection({
     subtitle: z.string(),
     summary: z.string(),
     category: z.string(),
-    role: z.string(),
     timeframe: z.string(),
     accent: z
       .enum(["accent", "sage", "plum", "amber", "teal", "terracotta", "cerulean"])
       .default("accent"),
     featured: z.boolean().default(true),
     order: z.number().int().default(10),
-    highlights: z.array(z.string()),
     liveUrl: z.string().url().optional(),
     liveLabel: z.string().optional(),
     demoCode: z.string().optional(),

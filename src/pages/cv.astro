@@ -65,8 +65,7 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
 
     <!-- Experience -->
     <section class="mt-10" aria-labelledby="cv-experience">
-      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Career</p>
-      <h2 id="cv-experience" class="font-display mt-1 text-2xl font-medium tracking-tight text-text">
+      <h2 id="cv-experience" class="font-display text-2xl font-medium tracking-tight text-text">
         Experience
       </h2>
 
@@ -106,9 +105,8 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
 
     <!-- Selected Side Projects -->
     <section class="mt-12 border-t border-border pt-10" aria-labelledby="cv-projects">
-      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Independent Work</p>
-      <h2 id="cv-projects" class="font-display mt-1 text-2xl font-medium tracking-tight text-text">
-        Selected Side Projects
+      <h2 id="cv-projects" class="font-display text-2xl font-medium tracking-tight text-text">
+        Selected Projects
       </h2>
 
       <div class="mt-6 space-y-6">
@@ -138,7 +136,7 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
         additionalProjects.length > 0 && (
           <div class="mt-7 border-t border-border pt-5">
             <h3 class="text-xs font-semibold uppercase tracking-[0.08em] text-muted">
-              Additional Personal Apps
+              Smaller Apps
             </h3>
             <div class="mt-3 grid gap-5 sm:grid-cols-2">
               {additionalProjects.map((project) => (
@@ -168,8 +166,7 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
     <!-- Education & Skills -->
     <section class="mt-12 grid gap-10 border-t border-border pt-10 sm:grid-cols-2">
       <div class="cv-print-item">
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Background</p>
-        <h2 class="font-display mt-1 text-xl font-medium tracking-tight text-text">Education</h2>
+        <h2 class="font-display text-xl font-medium tracking-tight text-text">Education</h2>
         <div class="mt-4 space-y-4">
           {
             profile.education.map((edu) => (
@@ -197,8 +194,7 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
       </div>
 
       <div class="cv-print-item">
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Tooling</p>
-        <h2 class="font-display mt-1 text-xl font-medium tracking-tight text-text">Skills</h2>
+        <h2 class="font-display text-xl font-medium tracking-tight text-text">Skills</h2>
         <div class="mt-4 space-y-4">
           {
             profile.skills.map((group) => (

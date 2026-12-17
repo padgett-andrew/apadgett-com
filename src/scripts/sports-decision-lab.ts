@@ -2,10 +2,8 @@ import labData from "../data/decision-lab-nfl.json";
 import { fmtSigned, formatClock, renderEwpaChart } from "./sports-lab/chart";
 import {
   evaluateState,
-  type EvalResult,
   type KickerProfile,
   type LabState,
-  STANDARD_DOME_AIR_DENSITY,
 } from "./sports-lab/model";
 import {
   createDefaultState,
@@ -13,51 +11,6 @@ import {
   type ExplorerPlay,
   explorerPlayToState,
 } from "./sports-lab/presets";
-
-function renderNarrative(el: HTMLElement, state: LabState, res: EvalResult): void {
-  while (el.firstChild) el.removeChild(el.firstChild);
-  const addText = (t: string) => el.appendChild(document.createTextNode(t));
-  const addStrong = (t: string, cls = "text-text") => {
-    const s = document.createElement("strong");
-    s.className = `num font-semibold ${cls}`;
-    s.textContent = t;
-    el.appendChild(s);
-  };
-
-  const marginAbs = Math.abs(res.ewpaMean).toFixed(1);
-  const makeStr = `${(res.post.mean * 100).toFixed(1)}%`;
-  const beStr = `${(res.breakevenActive * 100).toFixed(1)}%`;
-
-  if (res.ewpaMean >= 0.25) {
-    addText("With these settings, ");
-    addStrong("attempting the field goal");
-    addText(" beats punting by ");
-    addStrong(`+${marginAbs}% win chance`, "text-sage");
-    addText(". Your kicker's estimated make odds (");
-    addStrong(makeStr);
-    addText(") comfortably clear the ");
-    addStrong(beStr);
-    addText(" breakeven bar.");
-  } else if (res.ewpaMean <= -0.25) {
-    addText("With these settings, ");
-    addStrong(state.burnedTimeout ? "taking the delay and punting" : "punting");
-    addText(" beats kicking by ");
-    addStrong(`${marginAbs}% win chance`, "text-amber");
-    addText(". Your kicker needs to make this ");
-    addStrong(beStr);
-    addText(" of the time to break even—the model puts them at ");
-    addStrong(makeStr);
-    addText(".");
-  } else {
-    addText("This is a ");
-    addStrong("statistical coin flip");
-    addText(` (${fmtSigned(res.ewpaMean, 1, "%")} win impact). Estimated make odds (`);
-    addStrong(makeStr);
-    addText(") sit right on the ");
-    addStrong(beStr);
-    addText(" breakeven threshold.");
-  }
-}
 
 function initLab(): void {
   const root = document.getElementById("decision-lab");
@@ -96,11 +49,9 @@ function initLab(): void {
     outBreakeven: document.getElementById("out-breakeven") as HTMLElement,
     outToCost: document.getElementById("out-to-cost") as HTMLElement,
     outDomeEq: document.getElementById("out-dome-eq") as HTMLElement,
-    outAirDensity: document.getElementById("out-air-density") as HTMLElement,
     outPuntWp: document.getElementById("out-punt-wp") as HTMLElement,
     outKickWp: document.getElementById("out-kick-wp") as HTMLElement,
     outGoWp: document.getElementById("out-go-wp") as HTMLElement,
-    outNarrative: document.getElementById("out-narrative") as HTMLElement,
     cardPunt: document.getElementById("card-punt") as HTMLElement,
     cardKick: document.getElementById("card-kick") as HTMLElement,
     cardGo: document.getElementById("card-go") as HTMLElement,
@@ -177,17 +128,6 @@ function initLab(): void {
         ? "Matches indoor dome distance"
         : `Feels like ${res.domeEquiv.toFixed(1)} yds indoors`;
 
-    const rhoPct = ((res.post.rho - STANDARD_DOME_AIR_DENSITY) / STANDARD_DOME_AIR_DENSITY) * 100;
-    const rhoWord =
-      Math.abs(rhoPct) < 1
-        ? "same density as"
-        : rhoPct > 0
-          ? `+${rhoPct.toFixed(1)}% denser than`
-          : `${Math.abs(rhoPct).toFixed(1)}% thinner than`;
-    els.outAirDensity.textContent = state.isOutdoor
-      ? `Air is ${rhoWord} a 70°F dome (${res.post.rho.toFixed(3)} kg/m³) · ${res.post.crosswind.toFixed(1)} mph crosswind`
-      : `Controlled indoor dome air (70°F, 0 mph wind, ${res.post.rho.toFixed(3)} kg/m³)`;
-
     const activePunt = state.burnedTimeout ? res.puntDelay.ewp : res.puntNow.ewp;
     els.outPuntWp.textContent = `${(activePunt * 100).toFixed(1)}% win`;
     els.outKickWp.textContent = `${(res.ewpKickMean * 100).toFixed(1)}% win`;
@@ -198,7 +138,6 @@ function initLab(): void {
     els.cardKick.classList.toggle("lab-option-winner", res.recommended === "Kick FG");
     els.cardGo.classList.toggle("lab-option-winner", res.recommended === "Go For It");
 
-    renderNarrative(els.outNarrative, state, res);
     renderEwpaChart(els.svg, state, kicker);
   }
 

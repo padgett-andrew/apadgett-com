@@ -31,11 +31,11 @@ export const getStaticPaths: GetStaticPaths = async () => {
       params: { slug: "projects" },
       props: {
         card: {
-          title: "Built From Scratch",
+          title: "Projects",
           description:
             "Side projects, interactive models, and full-stack platforms built by Andrew Padgett.",
           eyebrow: "Selected Projects",
-          meta: `${projects.length} Case Studies · Live Demos & Architecture`,
+          meta: "Case Studies & Live Demos",
           accent: "blue",
         },
       },
@@ -44,11 +44,11 @@ export const getStaticPaths: GetStaticPaths = async () => {
       params: { slug: "writing" },
       props: {
         card: {
-          title: "Writing — Notes & Essays",
+          title: "Writing",
           description:
             "Essays on economics, product strategy, financial systems, and data science by Andrew Padgett.",
-          eyebrow: "Notes & Essays",
-          meta: `${posts.length} Published Essays · RSS Available`,
+          eyebrow: "Essays",
+          meta: "Economics, Product & Data Science",
           accent: "blue",
         },
       },
@@ -75,7 +75,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
           title: project.data.title,
           description: project.data.summary,
           eyebrow: project.data.category,
-          meta: `${project.data.timeframe} · ${project.data.role}`,
+          meta: project.data.timeframe,
           accent: project.data.accent as OgAccent,
         },
       },

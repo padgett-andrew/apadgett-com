@@ -37,10 +37,6 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
     </p>
 
     <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-      <a href="#projects" class="btn-primary">
-        See selected projects
-        <span aria-hidden="true">&darr;</span>
-      </a>
       <a href="/cv" class="btn-secondary">Experience &amp; CV</a>
       <a
         href={profile.links.linkedin}
@@ -73,24 +69,13 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
 
   <!-- Featured Side Projects -->
   <section id="projects" class="scroll-mt-24" aria-labelledby="projects-heading">
-    <div class="flex flex-wrap items-end justify-between gap-4 pb-6">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-          Selected Side Projects
-        </p>
-        <h2
-          id="projects-heading"
-          class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl"
-        >
-          Built From Scratch
-        </h2>
-      </div>
-      <a
-        href="/projects"
-        class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+    <div class="pb-6">
+      <h2
+        id="projects-heading"
+        class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl"
       >
-        All projects &rarr;
-      </a>
+        Selected Projects
+      </h2>
     </div>
 
     <div class="space-y-12 sm:space-y-16">
@@ -103,21 +88,13 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
           class="mt-14 border-t border-border/60 pt-10 sm:mt-16"
           aria-labelledby="more-projects-heading"
         >
-          <div class="flex flex-wrap items-end justify-between gap-4 pb-6">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-                Also Built
-              </p>
-              <h3
-                id="more-projects-heading"
-                class="font-display mt-1 text-xl font-medium tracking-tight text-text sm:text-2xl"
-              >
-                Smaller Personal Apps
-              </h3>
-            </div>
-            <p class="max-w-md text-sm text-muted">
-              Focused everyday utilities built alongside my larger portfolio projects.
-            </p>
+          <div class="pb-6">
+            <h3
+              id="more-projects-heading"
+              class="font-display text-xl font-medium tracking-tight text-text sm:text-2xl"
+            >
+              Smaller Apps
+            </h3>
           </div>
 
           <div class="grid gap-6 md:grid-cols-2">
@@ -136,12 +113,9 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
     aria-labelledby="background-heading"
   >
     <div class="flex flex-wrap items-baseline justify-between gap-4">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Experience</p>
-        <h2 id="background-heading" class="font-display mt-1 text-2xl font-medium tracking-tight text-text">
-          Day Job &amp; Career
-        </h2>
-      </div>
+      <h2 id="background-heading" class="font-display text-2xl font-medium tracking-tight text-text">
+        Experience
+      </h2>
       <a
         href="/cv"
         class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
@@ -171,17 +145,12 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
         aria-labelledby="writing-heading"
       >
         <div class="flex items-end justify-between gap-4">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-              Notes &amp; Articles
-            </p>
-            <h2
-              id="writing-heading"
-              class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl"
-            >
-              Recent Writing
-            </h2>
-          </div>
+          <h2
+            id="writing-heading"
+            class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl"
+          >
+            Recent Writing
+          </h2>
           <a
             href="/writing"
             class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
