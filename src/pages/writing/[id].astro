@@ -36,7 +36,7 @@ const hasCharts = post.body?.includes("data-essay-chart") ?? false;
     </a>
 
     <header class="mt-4 border-b border-border/60 pb-6 sm:mt-5 sm:pb-7">
-      <div class="num flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-muted">
+      <div class="num flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
         <time datetime={data.publishedAt.toISOString()}>
           {
             data.publishedAt.toLocaleDateString("en-US", {
@@ -62,19 +62,13 @@ const hasCharts = post.body?.includes("data-essay-chart") ?? false;
       <Content />
     </div>
 
-    <footer class="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-6 text-sm no-print">
+    <footer class="mt-12 border-t border-border/60 pt-6 text-sm no-print">
       <a
         href="/writing"
         class="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-text-secondary transition-colors hover:text-text sm:min-h-0"
       >
         <span aria-hidden="true">&larr;</span>
         All writing
-      </a>
-      <a
-        href="/rss.xml"
-        class="inline-flex min-h-[44px] items-center font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
-      >
-        RSS
       </a>
     </footer>
   </article>

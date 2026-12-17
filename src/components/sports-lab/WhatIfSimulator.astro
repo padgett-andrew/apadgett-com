@@ -205,14 +205,17 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
           </label>
           <select id="lab-kicker" class="lab-select mt-1.5 w-full">
             {
-              interactive.kickers.map((k) => (
-                <option value={k.id}>
-                  {k.name} ({k.team})
-                  {k.fg_oe_50yd_pct !== 0
+              interactive.kickers.map((k) => {
+                const displayName = k.id === "__new_kicker__" ? "Rookie baseline" : k.name;
+                const teamSuffix = k.team === "NFL" ? "" : ` (${k.team})`;
+                const oeSuffix =
+                  k.fg_oe_50yd_pct !== 0
                     ? ` · ${k.fg_oe_50yd_pct > 0 ? "+" : ""}${k.fg_oe_50yd_pct}% vs avg`
-                    : ""}
-                </option>
-              ))
+                    : "";
+                return (
+                  <option value={k.id}>{`${displayName}${teamSuffix}${oeSuffix}`}</option>
+                );
+              })
             }
           </select>
         </div>

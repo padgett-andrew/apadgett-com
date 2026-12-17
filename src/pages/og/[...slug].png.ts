@@ -21,7 +21,6 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: `${profile.name} — ${profile.headline}`,
           description: profile.homeBio,
-          eyebrow: "Overview",
           meta: profile.location,
           accent: "blue",
         },
@@ -33,8 +32,6 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: "Projects",
           description: "Apps, interactive models, and tools built by Andrew Padgett.",
-          eyebrow: "Projects",
-          meta: "Case Studies & Demos",
           accent: "blue",
         },
       },
@@ -45,8 +42,6 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: "Writing",
           description: "Essays on economics, product strategy, and software by Andrew Padgett.",
-          eyebrow: "Writing",
-          meta: "Essays",
           accent: "blue",
         },
       },
@@ -57,7 +52,6 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: `${profile.name} — CV`,
           description: profile.cvSummary,
-          eyebrow: "Curriculum Vitae",
           meta: `${profile.headline} · ${profile.location}`,
           accent: "blue",
         },
@@ -72,7 +66,6 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: project.data.title,
           description: project.data.summary,
-          eyebrow: project.data.category,
           meta: project.data.timeframe,
           accent: project.data.accent as OgAccent,
         },
@@ -93,7 +86,6 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: post.data.title,
           description: post.data.summary,
-          eyebrow: post.data.tags[0] ?? "Essay",
           meta: `${dateStr} · ${minutes} min`,
           accent: "blue",
         },

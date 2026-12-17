@@ -272,6 +272,37 @@ describe("Static build CSP & privacy invariants", () => {
     }
   });
 
+  it("omits removed project pills, boilerplate disclaimers, swipe hints, and redundant eyebrows while keeping the finance demo code", () => {
+    for (const file of htmlFiles) {
+      const html = fs.readFileSync(file, "utf8");
+      const rel = path.relative(distDir, file);
+      const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? html;
+
+      expect(html, `legacy project pill found in ${rel}`).not.toMatch(/class="[^"]*\bpill\b/);
+      expect(html, `demo resets-daily boilerplate found in ${rel}`).not.toMatch(/resets daily/i);
+      expect(html, `sample-data disclaimer found in ${rel}`).not.toMatch(
+        /(?:Screenshots show sample|Portal screenshot uses sample)/i
+      );
+      expect(html, `mobile Swipe hint found in ${rel}`).not.toContain("Swipe &rarr;");
+      expect(html, `mobile Swipe hint found in ${rel}`).not.toContain("Swipe →");
+      expect(html, `editorial-chart-kicker found in ${rel}`).not.toContain("editorial-chart-kicker");
+      expect(html, `Smaller Apps heading found in ${rel}`).not.toContain("Smaller Apps");
+      expect(body, `visible Curriculum Vitae eyebrow found in ${rel}`).not.toMatch(
+        /Curriculum Vitae/i
+      );
+    }
+
+    for (const rel of [
+      "index.html",
+      path.join("projects", "index.html"),
+      path.join("projects", "personal-finance", "index.html"),
+    ]) {
+      const html = fs.readFileSync(path.join(distDir, rel), "utf8");
+      expect(html, `missing Demo code in ${rel}`).toContain("Demo code:");
+      expect(html, `missing DEMO access code in ${rel}`).toMatch(/<code\b[^>]*>\s*DEMO\s*<\/code>/);
+    }
+  });
+
   it("keeps public/theme-init.js byte-for-byte in sync with @apadgett/design", () => {
     const source = fs.readFileSync(
       path.join(rootDir, "node_modules", "@apadgett", "design", "src", "theme-init.js"),

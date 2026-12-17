@@ -7,7 +7,6 @@ const projects = defineCollection({
     title: z.string(),
     subtitle: z.string(),
     summary: z.string(),
-    category: z.string(),
     timeframe: z.string(),
     accent: z
       .enum(["accent", "sage", "plum", "amber", "teal", "terracotta", "cerulean"])
@@ -17,9 +16,7 @@ const projects = defineCollection({
     liveUrl: z.string().url().optional(),
     liveLabel: z.string().optional(),
     demoCode: z.string().optional(),
-    demoNote: z.string().optional(),
     repoUrl: z.string().url().optional(),
-    privacyNote: z.string().optional(),
   }),
 });
 

@@ -2,7 +2,6 @@
 title: "Household Finance"
 subtitle: "Two-partner budgeting and look-through portfolio analytics"
 summary: "Built to solve two gaps in consumer finance apps: tracking joint and individual accounts in a two-partner household, and seeing true asset allocation across 401(k) plans and brokerage windows without double-counting."
-category: "Finance"
 timeframe: "2025 – Present"
 accent: "sage"
 featured: true
@@ -10,8 +9,6 @@ order: 1
 liveUrl: "https://finance-demo.apadgett.com"
 liveLabel: "Live demo"
 demoCode: "DEMO"
-demoNote: "Sample household, resets daily"
-privacyNote: "Screenshots show sample household data."
 ---
 
 ## Why I Built It

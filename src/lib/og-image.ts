@@ -16,10 +16,9 @@ export type OgAccent =
 export interface OgCardInput {
   title: string;
   description: string;
-  eyebrow: string;
+  eyebrow?: string;
   meta?: string;
   accent?: OgAccent;
-  showPaletteDots?: boolean;
 }
 
 interface AccentPalette {
@@ -88,8 +87,6 @@ const ACCENT_PALETTES: Record<OgAccent, AccentPalette> = {
     glow: "rgba(110, 194, 185, 0.16)",
   },
 };
-
-const SIGNATURE_DOTS = ["#7bbbe3", "#58a484", "#d88464", "#6aa0cc", "#b87aa8"] as const;
 
 type SatoriNode = {
   type: string;
@@ -164,8 +161,8 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
   const palette = ACCENT_PALETTES[input.accent ?? "blue"] ?? ACCENT_PALETTES.blue;
   const title = clampText(input.title, 96);
   const description = clampText(input.description, 235);
-  const meta = input.meta ? clampText(input.meta, 68) : "Minneapolis, MN";
-  const showDots = input.showPaletteDots !== false;
+  const trimmedMeta = input.meta?.trim();
+  const meta = trimmedMeta ? clampText(trimmedMeta, 68) : "Minneapolis, MN";
 
   const monogram = box(
     {
@@ -196,20 +193,26 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
     ]),
   ]);
 
-  const eyebrowPill = box(
-    {
-      display: "flex",
-      alignItems: "center",
-      padding: "8px 18px",
-      borderRadius: "9999px",
-      backgroundColor: palette.soft,
-      color: palette.bright,
-      fontSize: "16px",
-      fontWeight: 600,
-      letterSpacing: "0.02em",
-    },
-    input.eyebrow
-  );
+  const eyebrow = input.eyebrow?.trim();
+  const headerChildren: SatoriNode[] = [brand];
+  if (eyebrow) {
+    headerChildren.push(
+      box(
+        {
+          display: "flex",
+          alignItems: "center",
+          padding: "8px 18px",
+          borderRadius: "9999px",
+          backgroundColor: palette.soft,
+          color: palette.bright,
+          fontSize: "16px",
+          fontWeight: 600,
+          letterSpacing: "0.02em",
+        },
+        clampText(eyebrow, 40)
+      )
+    );
+  }
 
   const headerRow = box(
     {
@@ -218,7 +221,7 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
       alignItems: "center",
       justifyContent: "space-between",
     },
-    [brand, eyebrowPill]
+    headerChildren
   );
 
   const bodyBlock = box(
@@ -274,25 +277,15 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
     ]
   );
 
-  const dotsRight = showDots
-    ? box(
-        { display: "flex", flexDirection: "row", alignItems: "center", gap: "10px" },
-        SIGNATURE_DOTS.map((hex) =>
-          box({ width: "11px", height: "11px", borderRadius: "9999px", backgroundColor: hex })
-        )
-      )
-    : box({ display: "flex" });
-
   const footerRow = box(
     {
       display: "flex",
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
       paddingTop: "22px",
       borderTop: "1px solid rgba(235, 240, 250, 0.08)",
     },
-    [metaLeft, dotsRight]
+    [metaLeft]
   );
 
   const cardInner = box(

@@ -2,7 +2,6 @@
 title: "Minneapolis Weather"
 subtitle: "Forecast confidence, ensemble spread, and five-model guidance for Minneapolis and any US city"
 summary: "Looks past vague '30% chance of rain' icons by breaking forecasts into 122-member ensemble agreement, wet-case intensity, five-model overlays, live NEXRAD radar, and NWS forecaster discussions."
-category: "Weather"
 timeframe: "2026"
 accent: "cerulean"
 featured: false

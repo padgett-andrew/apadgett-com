@@ -104,7 +104,9 @@ const calLinePath = calBins
           {
             validation.selection_diagnostics.attempt_rate_by_env.map((row) => (
               <tr>
-                <td class="py-2.5 pr-3 font-medium text-text">{row.bucket}</td>
+                <td class="py-2.5 pr-3 font-medium text-text">
+                  {row.bucket.replace(">=", "≥").replace("<=", "≤")}
+                </td>
                 <td class="num hidden px-3 py-2.5 text-right font-mono text-text-secondary sm:table-cell">
                   {row.fourth_downs}
                 </td>
