@@ -7,18 +7,16 @@ const { flagship, season_2026_explorer } = labData;
 <div class="border-t border-border/50 pt-10 sm:pt-12">
   <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <div>
-      <h3 class="font-display text-2xl font-medium text-text">
-        2026 Notable Long Kicks
-      </h3>
+      <h3 class="font-display text-2xl font-medium text-text">2026 Long Kicks</h3>
       <p class="mt-1.5 text-sm text-text-secondary">
-        Ranked from worst to best win-chance impact vs. punting.
+        Worst to best win impact vs. punting.
       </p>
     </div>
 
     <div class="scroll-strip" role="group" aria-label="Filter 2026 kicks">
       <button type="button" data-explorer-filter="all" class="lab-chip lab-chip-active">All</button>
       <button type="button" data-explorer-filter="gb" class="lab-chip">Packers</button>
-      <button type="button" data-explorer-filter="timeout" class="lab-chip">Burned Timeout</button>
+      <button type="button" data-explorer-filter="timeout" class="lab-chip">Timeout</button>
       <button type="button" data-explorer-filter="cold" class="lab-chip">Cold (&le;42&deg;F)</button>
     </div>
   </div>
@@ -28,14 +26,16 @@ const { flagship, season_2026_explorer } = labData;
       <thead class="sticky top-0 bg-bg text-xs text-muted">
         <tr class="border-b border-border/60">
           <th class="hidden py-2.5 pr-2 pl-2.5 font-medium md:table-cell">Wk</th>
-          <th class="py-2.5 pr-2 pl-2.5 font-medium md:px-2">Game &amp; Kick</th>
+          <th class="py-2.5 pr-2 pl-2.5 font-medium md:px-2">Game</th>
           <th class="hidden px-2 py-2.5 font-medium md:table-cell">Kicker</th>
           <th class="hidden px-2 py-2.5 text-right font-medium md:table-cell">Dist</th>
           <th class="hidden px-2 py-2.5 font-medium md:table-cell">Weather</th>
-          <th class="hidden px-2 py-2.5 text-right font-medium md:table-cell">Make Odds</th>
-          <th class="px-2 py-2.5 text-right font-medium">Win Impact</th>
-          <th class="hidden px-2 py-2.5 text-right font-medium sm:table-cell">Outcome</th>
-          <th class="py-2.5 pr-2.5 pl-2 text-right font-medium">Try</th>
+          <th class="hidden px-2 py-2.5 text-right font-medium md:table-cell">Make</th>
+          <th class="px-2 py-2.5 text-right font-medium">Impact</th>
+          <th class="hidden px-2 py-2.5 text-right font-medium sm:table-cell">Result</th>
+          <th class="py-2.5 pr-2.5 pl-2 text-right font-medium">
+            <span class="sr-only">Load play</span>
+          </th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border/40">
@@ -80,7 +80,7 @@ const { flagship, season_2026_explorer } = labData;
                 {play.kick_distance} yd
               </td>
               <td class="hidden px-2 py-2.5 font-mono text-xs text-muted md:table-cell">
-                {play.is_outdoor ? `${play.temp_f}°F · ${play.wind_mph} mph` : "Indoor Dome"}
+                {play.is_outdoor ? `${play.temp_f}°F · ${play.wind_mph} mph` : "Dome"}
               </td>
               <td class="num hidden px-2 py-2.5 text-right font-mono text-text-secondary md:table-cell">
                 {play.p_make_pct}%
@@ -107,7 +107,7 @@ const { flagship, season_2026_explorer } = labData;
               </td>
               <td class="py-2.5 pr-2.5 pl-2 text-right">
                 <button type="button" data-load-play={String(idx)} class="lab-load-btn">
-                  Try it
+                  Load
                 </button>
               </td>
             </tr>

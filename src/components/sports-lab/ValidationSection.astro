@@ -30,9 +30,8 @@ const calLinePath = calBins
     <p class="mt-2 text-sm leading-relaxed text-text-secondary">
       I trained the model only on 2016&ndash;2023 kicks, then tested it blindly on{" "}
       <strong class="num font-semibold text-text">
-        {validation.kick_walkforward.test_n.toLocaleString()} kicks from 2024&ndash;2026
-      </strong>
-      . Adding weather physics beats a distance-only model on 50+ yard kicks.
+        {validation.kick_walkforward.test_n.toLocaleString()} kicks from 2024&ndash;2026</strong>.
+      Adding weather physics beats a distance-only model on 50+ yard kicks.
     </p>
 
     <svg
@@ -72,7 +71,7 @@ const calLinePath = calBins
         ))
       }
     </svg>
-    <p class="mt-1 text-center text-xs text-muted">Predicted Make Chance &rarr;</p>
+    <p class="mt-1 text-center text-xs text-muted">Predicted make odds &rarr;</p>
   </div>
 
   <!-- Selection Bias -->
@@ -81,13 +80,13 @@ const calLinePath = calBins
       Why Cold-Weather Kick Stats Look Better Than They Are
     </h3>
     <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-      From the opponent&rsquo;s 40&ndash;44 yard line (57&ndash;61 yd kicks, outside the end of a
-      half), coaches try a field goal <strong class="text-text">6&times; less often</strong> in
-      freezing weather than indoors&mdash;and{" "}
+      From the opponent&rsquo;s 40&ndash;44 yard line outside the end of a half, coaches attempt
+      field goals <strong class="text-text">6&times; less often</strong> in freezing weather than
+      indoors.{" "}
       <strong class="num text-text">
         {validation.selection_diagnostics.cold_58plus_end_of_half_share_pct}%
       </strong>{" "}
-      of freezing 58+ yard attempts happen right before halftime when a miss has no downside.
+      of freezing 58+ yard attempts come right before halftime, when a miss carries no downside.
     </p>
 
     <div class="mt-4 overflow-x-auto">

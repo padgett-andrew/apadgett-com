@@ -36,7 +36,7 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
             href={profile.links.linkedin}
             target="_blank"
             rel="noopener noreferrer"
-            class="btn-primary"
+            class="btn-secondary"
           >
             LinkedIn &nearr;
           </a>
@@ -77,8 +77,13 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
                 <div>
                   <h3 class="text-lg font-semibold text-text">{item.role}</h3>
                   <p class="text-sm font-medium text-accent-bright">
-                    {item.organization} &middot;{" "}
-                    <span class="font-normal text-muted">{item.location}</span>
+                    {item.organization}
+                    {item.location !== profile.location && (
+                      <>
+                        {" "}
+                        &middot; <span class="font-normal text-muted">{item.location}</span>
+                      </>
+                    )}
                   </p>
                 </div>
                 <span class="num text-xs font-medium text-muted">{item.period}</span>
@@ -103,10 +108,10 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
       </div>
     </section>
 
-    <!-- Selected Side Projects -->
+    <!-- Projects -->
     <section class="mt-12 border-t border-border pt-10" aria-labelledby="cv-projects">
       <h2 id="cv-projects" class="font-display text-2xl font-medium tracking-tight text-text">
-        Selected Projects
+        Projects
       </h2>
 
       <div class="mt-6 space-y-6">
@@ -153,7 +158,7 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
                     <span class="num shrink-0 text-xs text-muted">{project.data.timeframe}</span>
                   </div>
                   <p class="mt-1 text-xs leading-relaxed text-text-secondary">
-                    {project.data.subtitle}
+                    {project.data.subtitle.replace(/\.?$/, ".")}
                   </p>
                 </article>
               ))}

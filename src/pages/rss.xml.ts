@@ -18,8 +18,7 @@ export const GET: APIRoute = async () => {
     })),
     {
       title: "Andrew Padgett — Writing",
-      description:
-        "Notes and essays on economics, product strategy, financial systems, and software by Andrew Padgett.",
+      description: "Essays on economics, product strategy, and software by Andrew Padgett.",
       siteUrl: SITE,
       feedPath: "/rss.xml",
       writingPath: "/writing",

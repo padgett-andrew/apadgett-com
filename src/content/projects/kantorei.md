@@ -1,34 +1,33 @@
 ---
-title: "Kantorei — Website & Singer Portal"
-subtitle: "Public concert site and authenticated member portal for a 501(c)(3) chamber choir"
-summary: "A fast public website and tablet-friendly singer portal powered entirely by the choir's existing Google Sheet and Shared Drive at $0 recurring database or hosting cost."
-category: "501(c)(3) Web Platform"
+title: "Kantorei"
+subtitle: "Public concert site and singer portal for a 501(c)(3) chamber choir"
+summary: "A public concert website and tablet-friendly singer portal powered by the choir's existing Google Sheet and Shared Drive at $0 recurring hosting cost."
+category: "Nonprofit"
 timeframe: "2025 – Present"
 accent: "accent"
 featured: true
 order: 2
 liveUrl: "https://kantorei.apadgett.com"
-liveLabel: "Visit live preview"
-privacyNote: "Portal screenshots are captured from the app's local demo sandbox."
+liveLabel: "Live preview"
+privacyNote: "Portal screenshot uses sample choir data."
 ---
 
 ## Why I Built It
 
-Volunteer-run arts organizations do not have DevOps teams or budgets for per-seat member portal SaaS. Kantorei needed a modern public site for concertgoers alongside an authenticated portal where singers could pull up rehearsal tracks, PDF scores, seating charts, and call sheets from a phone or iPad.
+Volunteer-run arts organizations rarely have DevOps staff or budget for per-seat portal software. Kantorei needed a modern public site for concertgoers alongside an authenticated portal where singers can open rehearsal tracks, PDF scores, seating charts, and call sheets on a phone or iPad.
 
-The core product constraint was operational longevity: if the choir's artistic director or music librarian can update a Google Sheet and drop a PDF into Drive, the entire site and portal should stay current automatically.
+The main constraint was longevity: if the artistic director or music librarian updates a Google Sheet or drops a PDF into Drive, the entire site and portal should update on their own.
 
-## Product Decisions
+## Key Decisions
 
-### 1. Google Workspace as a Zero-Ops CMS
-Rather than maintaining a dedicated database, an 8-tab **Choir Google Sheet** and a **Google Shared Drive** act as the CMS and data store. Board members and librarians update concert listings, rosters, call sheets, and repertoire in tools they already know, with zero code deploys required.
+### Google Workspace as a zero-ops CMS
+Instead of a separate database, an 8-tab Choir Google Sheet and a Google Shared Drive power the entire site. Board members and librarians edit concert listings, rosters, call sheets, and repertoire in tools they already use, with no code deploys.
 
-### 2. Universal Passwordless Login
-Singers use a mix of Gmail, iCloud, Outlook, and university email addresses. To keep sign-in effortless for every member, the portal supports both **1-click Google sign-in** and a **6-digit email verification code**, gated directly against the active choir roster.
+### Passwordless login for every singer
+Singers use a mix of Gmail, iCloud, Outlook, and university email addresses. The portal supports both 1-click Google sign-in and a 6-digit email verification code, each checked live against the active choir roster.
 
-### 3. Zero-Cost Hosting with Stale-Cache Fallback
-Rehearsal audio tracks and PDF scores stream at `$0` recurring hosting and bandwidth cost. Cached upstream responses fall back cleanly if Google's APIs hiccup, keeping scores and schedules available during rehearsals.
+### Zero-cost edge hosting with stale-cache fallback
+Rehearsal audio tracks and PDF scores stream at `$0` recurring hosting and bandwidth cost. Cached responses fall back gracefully if Google's APIs hiccup, keeping music and schedules available during rehearsals.
 
-### 4. Practical Singer Workflows
-- **Concert Scores & Rehearsal Tracks:** Filterable repertoire browser arranged in concert order with director's markings, PDF previews, and part-specific audio playback.
-- **Schedule & Attendance:** Next rehearsal call sheet, 1-tap mobile riser roll call, self-service absence notices routed to section leaders, and a subscribable calendar feed.
+### Practical rehearsal workflows
+Singers browse scores and part-specific rehearsal audio in concert order with director markings attached. The schedule tab pairs the next call sheet with mobile riser roll call, self-service absence notices routed straight to section leaders, and a subscribable calendar feed.

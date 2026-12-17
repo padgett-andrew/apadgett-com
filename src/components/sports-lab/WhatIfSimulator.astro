@@ -17,14 +17,12 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
   <!-- Single-row swipeable presets on mobile -->
   <div class="scroll-strip mt-4" role="group" aria-label="Scenario presets">
     <button type="button" data-preset="packers_actual" class="lab-chip lab-chip-active">
-      Packers Actual (30&deg;F + TO)
+      Packers (30&deg;F + TO)
     </button>
-    <button type="button" data-preset="packers_no_to" class="lab-chip">Without Timeout</button>
+    <button type="button" data-preset="packers_no_to" class="lab-chip">No Timeout</button>
     <button type="button" data-preset="packers_dome" class="lab-chip">70&deg;F Dome</button>
-    <button type="button" data-preset="mile_high" class="lab-chip">Denver Thin Air</button>
-    <button type="button" data-preset="q4_nailbiter" class="lab-chip">
-      Q4 Nail-Biter (Up 3)
-    </button>
+    <button type="button" data-preset="mile_high" class="lab-chip">Denver</button>
+    <button type="button" data-preset="q4_nailbiter" class="lab-chip">Q4 Up 3</button>
   </div>
 
   <div class="mt-6 grid gap-8 lg:grid-cols-12 lg:gap-10">
@@ -37,13 +35,12 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
             &minus;{Math.abs(actual.ewpa.kick_vs_punt_pct).toFixed(1)}%
           </p>
           <p id="out-ewpa-ci" class="num mt-0.5 text-xs text-muted">
-            {actual.ewpa.kick_vs_punt_p05_pct.toFixed(1)}% to{" "}
-            {actual.ewpa.kick_vs_punt_p95_pct.toFixed(1)}%
+            &minus;{Math.abs(actual.ewpa.kick_vs_punt_p05_pct).toFixed(1)}% to &minus;{Math.abs(actual.ewpa.kick_vs_punt_p95_pct).toFixed(1)}%
           </p>
         </div>
 
         <div>
-          <p class="text-xs font-medium text-muted">Make / Needed</p>
+          <p class="text-xs font-medium text-muted">Make / Breakeven</p>
           <p class="num mt-1 text-xl font-semibold text-text sm:text-2xl">
             <span id="out-pmake">{pMakePct.toFixed(1)}%</span>
             <span class="block text-xs font-normal text-muted sm:inline">
@@ -63,7 +60,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
             Delay + Punt
           </p>
           <p id="out-dome-eq" class="num mt-0.5 text-xs text-muted">
-            Feels like {actual.dome_equiv_distance.toFixed(0)} yd
+            Plays like {actual.dome_equiv_distance.toFixed(0)} yd dome
           </p>
         </div>
       </div>
@@ -71,11 +68,11 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
       <!-- Full-Width Graph Directly on Canvas -->
       <div>
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2">
-          <span class="text-sm font-semibold text-text">How Kick Distance Changes Win Impact</span>
+          <span class="text-sm font-semibold text-text">Win Impact by Distance</span>
           <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
             <span class="inline-flex items-center gap-1.5">
               <span class="inline-block h-2 w-2 rounded-full bg-accent-bright" aria-hidden="true" />
-              Your scenario
+              Current
             </span>
             <span class="inline-flex items-center gap-1.5">
               <span
@@ -96,24 +93,27 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
       </div>
 
       <!-- Side-by-Side Choice Comparison -->
-      <div class="grid grid-cols-3 gap-2.5 text-xs">
-        <div id="card-punt" class="tonal-tile px-3 py-2.5">
-          <span class="block text-muted">Punt</span>
-          <span id="out-punt-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
-            {(actual.wp_outcomes.punt_delay * 100).toFixed(1)}%
-          </span>
-        </div>
-        <div id="card-kick" class="tonal-tile px-3 py-2.5">
-          <span class="block text-muted">Kick FG</span>
-          <span id="out-kick-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
-            {((actual.wp_outcomes.punt_delay + actual.ewpa.kick_vs_punt_pct / 100) * 100).toFixed(1)}%
-          </span>
-        </div>
-        <div id="card-go" class="tonal-tile px-3 py-2.5">
-          <span class="block text-muted">Go (4th&amp;11)</span>
-          <span id="out-go-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
-            {(actual.wp_outcomes.go_for_it * 100).toFixed(1)}%
-          </span>
+      <div>
+        <p class="mb-2 text-xs font-medium text-muted">Win probability</p>
+        <div class="grid grid-cols-3 gap-2.5 text-xs">
+          <div id="card-punt" class="tonal-tile px-3 py-2.5">
+            <span class="block text-muted">Punt</span>
+            <span id="out-punt-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
+              {(actual.wp_outcomes.punt_delay * 100).toFixed(1)}%
+            </span>
+          </div>
+          <div id="card-kick" class="tonal-tile px-3 py-2.5">
+            <span class="block text-muted">Kick FG</span>
+            <span id="out-kick-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
+              {((actual.wp_outcomes.punt_delay + actual.ewpa.kick_vs_punt_pct / 100) * 100).toFixed(1)}%
+            </span>
+          </div>
+          <div id="card-go" class="tonal-tile px-3 py-2.5">
+            <span class="block text-muted">Go For It</span>
+            <span id="out-go-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
+              {(actual.wp_outcomes.go_for_it * 100).toFixed(1)}%
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -123,9 +123,9 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
       <div class="tonal-tile p-4">
         <label class="flex cursor-pointer items-start justify-between gap-3">
           <div>
-            <span class="block text-sm font-semibold text-text">Burn a timeout to kick?</span>
+            <span class="block text-sm font-semibold text-text">Burn timeout to kick</span>
             <span id="out-to-cost" class="mt-0.5 block text-xs leading-snug text-text-secondary">
-              Costs &minus;0.65% win chance (66% chance game is still close late).
+              &minus;0.65% win odds (66% close finish)
             </span>
           </div>
           <input
@@ -140,8 +140,8 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
       <div class="space-y-4">
         <div>
           <div class="flex items-center justify-between text-xs sm:text-[13px]">
-            <label for="lab-dist" class="font-semibold text-text">Kick Distance</label>
-            <span id="lab-dist-val" class="num font-mono text-text">59 yds (opp 41)</span>
+            <label for="lab-dist" class="font-semibold text-text">Distance</label>
+            <span id="lab-dist-val" class="num font-mono text-text">59 yd &middot; opp 41</span>
           </div>
           <input
             id="lab-dist"
@@ -156,12 +156,12 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
 
         <div>
           <label for="lab-env" class="block text-xs font-semibold text-text sm:text-[13px]">
-            Stadium Setting
+            Stadium
           </label>
           <select id="lab-env" class="lab-select mt-1.5 w-full">
-            <option value="outdoor">Outdoor Stadium (640 ft)</option>
-            <option value="dome">Indoor Dome / Closed Roof (70&deg;F)</option>
-            <option value="denver">Denver Mile High Outdoor (5,280 ft)</option>
+            <option value="outdoor">Outdoor (640 ft)</option>
+            <option value="dome">Indoor Dome</option>
+            <option value="denver">Denver (5,280 ft)</option>
           </select>
         </div>
 
@@ -221,25 +221,25 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
       <!-- Progressive Disclosure: Advanced Controls -->
       <details class="lab-details tonal-tile">
         <summary class="lab-summary cursor-pointer px-4 py-3.5 text-xs font-semibold text-text-secondary transition-colors hover:text-text">
-          Game Situation &amp; Wind Direction (Advanced)
+          Game situation &amp; wind angle
         </summary>
         <div class="space-y-4 border-t border-border/50 px-4 py-4">
           <div>
             <label for="lab-wind-angle" class="block text-xs font-medium text-text-secondary">
-              Wind Direction Relative to Goalposts
+              Wind angle
             </label>
             <select id="lab-wind-angle" class="lab-select mt-1.5 w-full">
-              <option value="90">Crosswind (90&deg; across field)</option>
-              <option value="50" selected>Diagonal / Lambeau SW (50&deg;)</option>
-              <option value="0">Along Field Axis (0&deg;)</option>
+              <option value="90">Crosswind (90&deg;)</option>
+              <option value="50" selected>Diagonal (50&deg;)</option>
+              <option value="0">Head / Tailwind (0&deg;)</option>
             </select>
           </div>
 
           <div class="grid grid-cols-2 gap-3.5">
             <div>
               <div class="flex items-center justify-between text-xs">
-                <label for="lab-score" class="font-medium text-text-secondary">Score Margin</label>
-                <span id="lab-score-val" class="num font-mono text-text">+10 pts</span>
+                <label for="lab-score" class="font-medium text-text-secondary">Score</label>
+                <span id="lab-score-val" class="num font-mono text-text">+10</span>
               </div>
               <input
                 id="lab-score"
@@ -254,7 +254,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
 
             <div>
               <div class="flex items-center justify-between text-xs">
-                <label for="lab-clock" class="font-medium text-text-secondary">2nd-Half Clock</label>
+                <label for="lab-clock" class="font-medium text-text-secondary">Clock</label>
                 <span id="lab-clock-val" class="num font-mono text-text">Q3 3:20</span>
               </div>
               <input
@@ -273,7 +273,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
             <div>
               <div class="flex items-center justify-between text-xs">
                 <label for="lab-spread" class="font-medium text-text-secondary">Spread</label>
-                <span id="lab-spread-val" class="num font-mono text-text">Dog by 2.5</span>
+                <span id="lab-spread-val" class="num font-mono text-text">Dog 2.5</span>
               </div>
               <input
                 id="lab-spread"
@@ -288,10 +288,8 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
 
             <div>
               <div class="flex items-center justify-between text-xs">
-                <label for="lab-total" class="font-medium text-text-secondary">
-                  Game Total (O/U)
-                </label>
-                <span id="lab-total-val" class="num font-mono text-text">51.5 pts</span>
+                <label for="lab-total" class="font-medium text-text-secondary">Over / Under</label>
+                <span id="lab-total-val" class="num font-mono text-text">51.5</span>
               </div>
               <input
                 id="lab-total"

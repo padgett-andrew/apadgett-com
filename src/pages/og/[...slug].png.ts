@@ -21,8 +21,8 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: `${profile.name} — ${profile.headline}`,
           description: profile.homeBio,
-          eyebrow: "Portfolio & Writing",
-          meta: `${profile.location} · Financial Products & Software`,
+          eyebrow: "Overview",
+          meta: profile.location,
           accent: "blue",
         },
       },
@@ -32,10 +32,9 @@ export const getStaticPaths: GetStaticPaths = async () => {
       props: {
         card: {
           title: "Projects",
-          description:
-            "Side projects, interactive models, and full-stack platforms built by Andrew Padgett.",
-          eyebrow: "Selected Projects",
-          meta: "Case Studies & Live Demos",
+          description: "Apps, interactive models, and tools built by Andrew Padgett.",
+          eyebrow: "Projects",
+          meta: "Case Studies & Demos",
           accent: "blue",
         },
       },
@@ -45,10 +44,9 @@ export const getStaticPaths: GetStaticPaths = async () => {
       props: {
         card: {
           title: "Writing",
-          description:
-            "Essays on economics, product strategy, financial systems, and data science by Andrew Padgett.",
-          eyebrow: "Essays",
-          meta: "Economics, Product & Data Science",
+          description: "Essays on economics, product strategy, and software by Andrew Padgett.",
+          eyebrow: "Writing",
+          meta: "Essays",
           accent: "blue",
         },
       },
@@ -57,9 +55,9 @@ export const getStaticPaths: GetStaticPaths = async () => {
       params: { slug: "cv" },
       props: {
         card: {
-          title: `Curriculum Vitae · ${profile.name}`,
+          title: `${profile.name} — CV`,
           description: profile.cvSummary,
-          eyebrow: "Experience & CV",
+          eyebrow: "Curriculum Vitae",
           meta: `${profile.headline} · ${profile.location}`,
           accent: "blue",
         },
@@ -96,7 +94,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
           title: post.data.title,
           description: post.data.summary,
           eyebrow: post.data.tags[0] ?? "Essay",
-          meta: `${dateStr} · ${minutes} min read`,
+          meta: `${dateStr} · ${minutes} min`,
           accent: "blue",
         },
       },

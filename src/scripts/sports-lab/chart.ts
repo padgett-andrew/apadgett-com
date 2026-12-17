@@ -126,7 +126,7 @@ export function renderEwpaChart(
     "text-anchor": "end",
     class: "lab-zone-pos",
   });
-  posLbl.textContent = isCompact ? "↑ Kicking helps" : "↑ Kicking helps win chance";
+  posLbl.textContent = "↑ Kicking helps";
   svg.appendChild(posLbl);
 
   const negLbl = svgEl("text", {
@@ -135,7 +135,7 @@ export function renderEwpaChart(
     "text-anchor": "start",
     class: "lab-zone-neg",
   });
-  negLbl.textContent = "↓ Punting is better";
+  negLbl.textContent = "↓ Punting better";
   svg.appendChild(negLbl);
 
   const upper = curPts.map((p, i) => `${xScale(dists[i]).toFixed(1)},${yScale(p.ewpaP95).toFixed(1)}`);

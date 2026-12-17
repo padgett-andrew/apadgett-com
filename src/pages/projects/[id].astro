@@ -37,7 +37,7 @@ const galleryLabel = isDecisionLab ? "Interactive decision lab" : "Product scree
       class="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-text sm:min-h-0"
     >
       <span aria-hidden="true">&larr;</span>
-      Back to projects
+      Projects
     </a>
 
     <!-- Case Study Header -->
@@ -59,7 +59,7 @@ const galleryLabel = isDecisionLab ? "Interactive decision lab" : "Product scree
           <div class="mt-6 flex flex-wrap items-center gap-3">
             {data.liveUrl && (
               <a href={data.liveUrl} target="_blank" rel="noopener" class="btn-primary">
-                {data.liveLabel ?? "Visit live site"} &nearr;
+                {data.liveLabel ?? "Live site"} &nearr;
               </a>
             )}
             {data.repoUrl && (
@@ -69,7 +69,7 @@ const galleryLabel = isDecisionLab ? "Interactive decision lab" : "Product scree
                 rel="noopener noreferrer"
                 class="btn-secondary"
               >
-                Source repository &nearr;
+                GitHub &nearr;
               </a>
             )}
           </div>
@@ -78,15 +78,13 @@ const galleryLabel = isDecisionLab ? "Interactive decision lab" : "Product scree
 
       {
         data.demoCode && (
-          <div class="mt-4 inline-flex flex-wrap items-center gap-2 rounded-[12px] border border-border-strong bg-surface-elevated/70 px-3.5 py-2 text-xs text-text-secondary">
-            <span>
-              Demo code:{" "}
-              <code class="rounded border border-border-strong bg-surface px-1.5 py-0.5 font-mono font-semibold text-text">
-                {data.demoCode}
-              </code>
-            </span>
-            {data.demoNote && <span class="text-muted">&middot; {data.demoNote}</span>}
-          </div>
+          <p class="mt-4 text-xs text-muted">
+            Demo code:{" "}
+            <code class="rounded bg-surface-elevated px-1.5 py-0.5 font-mono font-semibold text-text">
+              {data.demoCode}
+            </code>
+            {data.demoNote && <> &middot; {data.demoNote}</>}
+          </p>
         )
       }
     </header>

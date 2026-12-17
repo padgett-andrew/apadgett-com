@@ -10,7 +10,7 @@ const posts = (await getCollection("writing", ({ data }) => !data.draft)).sort(
 
 <BaseLayout
   title="Writing"
-  description="Notes and essays on economics, financial systems, product strategy, and software by Andrew Padgett."
+  description="Essays on economics, product strategy, and software by Andrew Padgett."
   ogImage="/og/writing.png"
 >
   <section class="max-w-3xl">
@@ -21,25 +21,20 @@ const posts = (await getCollection("writing", ({ data }) => !data.draft)).sort(
 
       <a
         href="/rss.xml"
-        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-surface-elevated px-3.5 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text sm:min-h-[34px]"
+        class="inline-flex min-h-[44px] items-center rounded-full bg-surface-elevated px-3.5 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text sm:min-h-[34px]"
       >
-        <span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-        RSS Feed
+        RSS
       </a>
     </div>
 
     <p class="mt-3 text-base leading-relaxed text-text-secondary">
-      Occasional essays on economics, product strategy, data science, and things I&rsquo;m building.
+      Essays on economics, product strategy, and software.
     </p>
 
     {
       posts.length === 0 ? (
         <div class="mt-10 border-t border-border pt-8">
           <p class="font-display text-xl font-medium text-text">First posts coming soon.</p>
-          <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-            I&rsquo;ll share write-ups here on product lessons, trade-offs, and side projects as I
-            publish them.
-          </p>
         </div>
       ) : (
         <div class="mt-10 divide-y divide-border border-t border-border">
@@ -60,7 +55,7 @@ const posts = (await getCollection("writing", ({ data }) => !data.draft)).sort(
                       })}
                     </time>
                     {" · "}
-                    {minutes} min read
+                    {minutes} min
                   </span>
                 </div>
                 <p class="mt-2 max-w-[66ch] text-sm leading-relaxed text-text-secondary">

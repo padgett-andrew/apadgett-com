@@ -90,48 +90,48 @@ function initLab(): void {
     const kicker = currentKicker();
     const res = evaluateState(state, kicker);
 
-    els.distVal.textContent = `${state.kickDistance} yds (opp ${res.yardline100})`;
-    els.tempVal.textContent = state.isOutdoor ? `${state.tempF}°F` : "70°F (Dome)";
+    els.distVal.textContent = `${state.kickDistance} yd · opp ${res.yardline100}`;
+    els.tempVal.textContent = state.isOutdoor ? `${state.tempF}°F` : "70°F";
     els.windVal.textContent = state.isOutdoor ? `${state.windMph} mph` : "0 mph";
     els.scoreVal.textContent =
       state.scoreDiff > 0
-        ? `+${state.scoreDiff} pts`
+        ? `+${state.scoreDiff}`
         : state.scoreDiff < 0
-          ? `${state.scoreDiff} pts`
+          ? `−${Math.abs(state.scoreDiff)}`
           : "Tied";
     els.clockVal.textContent = formatClock(state.gsr);
     els.spreadVal.textContent =
       state.spread > 0
-        ? `Favored by ${state.spread.toFixed(1)}`
+        ? `Fav ${state.spread.toFixed(1)}`
         : state.spread < 0
-          ? `Dog by ${Math.abs(state.spread).toFixed(1)}`
+          ? `Dog ${Math.abs(state.spread).toFixed(1)}`
           : "Pick'em";
-    if (els.totalVal) els.totalVal.textContent = `${state.totalLine.toFixed(1)} pts`;
+    if (els.totalVal) els.totalVal.textContent = state.totalLine.toFixed(1);
 
     els.outEwpa.textContent = fmtSigned(res.ewpaMean, 1, "%");
     els.outEwpa.classList.toggle("text-sage", res.ewpaMean >= 0);
     els.outEwpa.classList.toggle("text-amber", res.ewpaMean < 0);
 
-    els.outEwpaCi.textContent = `Likely range: ${fmtSigned(res.ewpaP05, 1, "%")} to ${fmtSigned(res.ewpaP95, 1, "%")}`;
+    els.outEwpaCi.textContent = `${fmtSigned(res.ewpaP05, 1, "%")} to ${fmtSigned(res.ewpaP95, 1, "%")}`;
     els.outRec.textContent = res.recommended;
     els.outPmake.textContent = `${(res.post.mean * 100).toFixed(1)}%`;
-    els.outPmakeCi.textContent = `Likely range: ${(res.post.p05 * 100).toFixed(0)}%–${(res.post.p95 * 100).toFixed(0)}%`;
+    els.outPmakeCi.textContent = `${(res.post.p05 * 100).toFixed(0)}%–${(res.post.p95 * 100).toFixed(0)}% range`;
 
     els.outBreakeven.textContent = `${(res.breakevenActive * 100).toFixed(1)}%`;
     els.outToCost.textContent = state.burnedTimeout
-      ? `Costs −${res.timeoutCostPct.toFixed(2)}% win chance (${res.closeFinishPct.toFixed(0)}% chance game is still close late).`
-      : `Keeping your timeout preserves +${res.timeoutCostPct.toFixed(2)}% win chance (${res.closeFinishPct.toFixed(0)}% close-finish chance).`;
+      ? `−${res.timeoutCostPct.toFixed(2)}% win odds (${res.closeFinishPct.toFixed(0)}% close finish)`
+      : `+${res.timeoutCostPct.toFixed(2)}% saved (${res.closeFinishPct.toFixed(0)}% close finish)`;
 
     const penDiff = Math.abs(res.weatherPenalty);
     els.outDomeEq.textContent =
       penDiff < 0.3
-        ? "Matches indoor dome distance"
-        : `Feels like ${res.domeEquiv.toFixed(1)} yds indoors`;
+        ? "Dome baseline"
+        : `Plays like ${res.domeEquiv.toFixed(0)} yd dome`;
 
     const activePunt = state.burnedTimeout ? res.puntDelay.ewp : res.puntNow.ewp;
-    els.outPuntWp.textContent = `${(activePunt * 100).toFixed(1)}% win`;
-    els.outKickWp.textContent = `${(res.ewpKickMean * 100).toFixed(1)}% win`;
-    els.outGoWp.textContent = `${(res.ewpGo * 100).toFixed(1)}% win`;
+    els.outPuntWp.textContent = `${(activePunt * 100).toFixed(1)}%`;
+    els.outKickWp.textContent = `${(res.ewpKickMean * 100).toFixed(1)}%`;
+    els.outGoWp.textContent = `${(res.ewpGo * 100).toFixed(1)}%`;
 
     const puntWins = res.recommended === "Punt" || res.recommended === "Delay + Punt";
     els.cardPunt.classList.toggle("lab-option-winner", puntWins);

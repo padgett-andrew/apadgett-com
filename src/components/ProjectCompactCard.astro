@@ -70,12 +70,11 @@ const preview = previews[id];
   }
 
   <div class="flex flex-1 flex-col p-5 sm:p-6">
-    <div class="flex items-center justify-between gap-3">
+    <div>
       <span class:list={["pill", pillClass]}>{data.category}</span>
-      <span class="num text-xs font-medium text-muted">{data.timeframe}</span>
     </div>
 
-    <h3 class="font-display mt-3.5 text-xl font-medium tracking-tight text-text">
+    <h3 class="font-display mt-3 text-xl font-medium tracking-tight text-text">
       <a href={`/projects/${id}`} class="transition-colors hover:text-accent-bright">
         {data.title}
       </a>
@@ -94,7 +93,7 @@ const preview = previews[id];
             rel="noopener"
             class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
           >
-            {data.liveLabel ?? "Visit live site"} &nearr;
+            {data.liveLabel ?? "Live app"} &nearr;
           </a>
         )
       }

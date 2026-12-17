@@ -24,7 +24,6 @@ export interface ProfileConfig {
   monogram: string;
   headline: string;
   location: string;
-  homeLead: string;
   homeBio: string;
   cvSummary: string;
   links: {
@@ -52,11 +51,10 @@ export const profile: ProfileConfig = {
   monogram: "AP",
   headline: "Technical Product Manager",
   location: "Minneapolis, MN",
-  homeLead: "Technical Product Manager building financial products and full-stack software.",
   homeBio:
-    "I lead Bill Pay product strategy at Optum Financial, where the platform moves $600M+ a year for over 500k monthly active users. Outside of work, I design and build focused web applications from scratch, pairing product judgment with hands-on engineering.",
+    "I lead Bill Pay product strategy at Optum Financial, moving $600M+ a year for over 500k monthly users. Outside of work, I build personal web apps and quantitative models.",
   cvSummary:
-    "Technical Product Manager with a Data Science background and a track record of scaling high-volume financial products from initial architecture through maturity. Experienced across payments, annuity operations, analytics, and hands-on AI and full-stack prototyping.",
+    "Payments and financial product leader with a data science background. I take platforms from initial architecture to scale, backed by hands-on analytics, AI tooling, and full-stack engineering.",
   links: {
     github: "https://github.com/padgett-andrew",
     linkedin: "https://www.linkedin.com/in/andrew--padgett/",
@@ -69,13 +67,13 @@ export const profile: ProfileConfig = {
       period: "Aug 2025 – Present",
       location: "Minneapolis, MN",
       summary:
-        "Recruited back to Optum via a third off-cycle promotion to own strategy and execution for a ground-up Bill Pay platform exceeding $600M in annual spend.",
+        "Recruited back to Optum via a third off-cycle promotion to own strategy and execution for the Bill Pay platform.",
       highlights: [
-        "Grew a greenfield Bill Pay platform to 500k+ monthly active users and $600M+ in annual volume, sustaining 30% YoY user growth.",
-        "Drove roadmap and requirements across clients, operations, and engineering to ship proactive fraud detection, Elasticsearch search improvements, AI IVR flows, and payment processing upgrades.",
+        "Scaled a greenfield Bill Pay platform to 500k+ monthly active users and $600M+ in annual volume, sustaining 30% YoY user growth.",
+        "Led roadmap and requirements across clients, operations, and engineering to ship proactive fraud detection, Elasticsearch search upgrades, AI IVR flows, and payment processing improvements.",
         "Built an internal AI network health tool to score payee reliability and used LLMs for automated repository analysis to surface latent backend defects.",
         "Partnered with external financial services providers to integrate Bill Pay into existing payment rails.",
-        "Created transaction monitoring, error tracking, and product analytics dashboards using SQL, Python, and Tableau.",
+        "Built transaction monitoring, error tracking, and product analytics dashboards in SQL, Python, and Tableau.",
       ],
     },
     {
@@ -87,7 +85,7 @@ export const profile: ProfileConfig = {
         "Led a 20-person team owning the core operational platform for annuity new business, inforce servicing, and claims.",
       highlights: [
         "Owned roadmap refinement and quarterly PI planning across internal and external development teams.",
-        "Consolidated three scrum teams into a single unified team during organizational and budget shifts without losing delivery momentum.",
+        "Consolidated three scrum teams into one during organizational and budget shifts without losing delivery momentum.",
         "Managed feature intake, production incident triage, and stakeholder readiness across operations and leadership.",
       ],
     },

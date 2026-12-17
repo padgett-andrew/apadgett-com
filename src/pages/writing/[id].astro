@@ -32,7 +32,7 @@ const hasCharts = post.body?.includes("data-essay-chart") ?? false;
       class="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-text sm:min-h-0"
     >
       <span aria-hidden="true">&larr;</span>
-      Back to writing
+      Writing
     </a>
 
     <header class="mt-4 border-b border-border/60 pb-6 sm:mt-5 sm:pb-7">
@@ -47,7 +47,7 @@ const hasCharts = post.body?.includes("data-essay-chart") ?? false;
           }
         </time>
         <span aria-hidden="true">&middot;</span>
-        <span>{readingMinutes} min read</span>
+        <span>{readingMinutes} min</span>
       </div>
 
       <h1 class="font-display mt-2.5 text-3xl font-medium tracking-tight text-text sm:text-[2.65rem] sm:leading-[1.15]">
@@ -72,9 +72,9 @@ const hasCharts = post.body?.includes("data-essay-chart") ?? false;
       </a>
       <a
         href="/rss.xml"
-        class="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+        class="inline-flex min-h-[44px] items-center font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
       >
-        Subscribe via RSS &nearr;
+        RSS
       </a>
     </footer>
   </article>
