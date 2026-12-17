@@ -1,0 +1,54 @@
+---
+import { Image } from "astro:assets";
+import type { ProjectScreen } from "../data/project-screens";
+
+interface Props {
+  screen: ProjectScreen;
+  widths: number[];
+  sizes: string;
+  loading?: "eager" | "lazy";
+  imgClass?: string;
+}
+
+const {
+  screen,
+  widths,
+  sizes,
+  loading = "lazy",
+  imgClass = "h-auto w-full",
+} = Astro.props;
+---
+
+{
+  screen.darkSrc && screen.lightSrc ? (
+    <>
+      <Image
+        src={screen.darkSrc}
+        alt={`${screen.alt} (dark mode)`}
+        widths={widths}
+        sizes={sizes}
+        loading={loading}
+        class={`theme-img-dark ${imgClass}`}
+      />
+      <Image
+        src={screen.lightSrc}
+        alt={`${screen.alt} (light mode)`}
+        widths={widths}
+        sizes={sizes}
+        loading={loading}
+        class={`theme-img-light ${imgClass}`}
+      />
+    </>
+  ) : (
+    screen.src && (
+      <Image
+        src={screen.src}
+        alt={screen.alt}
+        widths={widths}
+        sizes={sizes}
+        loading={loading}
+        class={`block ${imgClass}`}
+      />
+    )
+  )
+}

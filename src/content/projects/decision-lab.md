@@ -1,7 +1,7 @@
 ---
 title: "Decision Lab"
-subtitle: "Modeling decisions and policy trade-offs under uncertainty, starting with NFL 4th-down kicks"
-summary: "Bayesian inference, option value, and out-of-sample calibration applied to tough decisions. First study: 11 seasons of NFL kicks and hourly airport weather grading 4th-down calls, centered on Green Bay's freezing 59-yard attempt against Buffalo."
+subtitle: "A workspace for statistical modeling and policy analysis under uncertainty"
+summary: "An expanding workspace for statistical modeling and policy analysis under uncertainty — built around explicit counterfactuals, propagated uncertainty, and out-of-sample checks. The first published study models 11 seasons of NFL 4th-down kicks with hourly airport weather and timeout option value."
 timeframe: "2026"
 accent: "plum"
 featured: true
