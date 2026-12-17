@@ -37,11 +37,11 @@ function assertValidOgPng(buf: Buffer, label: string): void {
 describe("Build-time OpenGraph PNG generator", () => {
   it("renders a valid 1200x630 PNG buffer via Satori + Sharp", async () => {
     const png = await renderOgPng({
-      title: "Building One Design System Across Five Personal Apps",
+      title: "Applying Why Nations Fail to the AI Economy",
       description:
-        "Layered CSS tokens, strict CSP without unsafe-inline, tonal depth, and 1:1 mobile SVG charts.",
-      eyebrow: "Design Systems",
-      meta: "Dec 16, 2026 · 6 min read",
+        "Reading Why Nations Fail alongside modern economics and finance clarifies what inclusive institutions demand as AI alters competition, capital, and work.",
+      eyebrow: "Economics",
+      meta: "Dec 16, 2026 · 7 min read",
       accent: "blue",
     });
 
@@ -83,6 +83,6 @@ describe("Build-time OpenGraph PNG generator", () => {
       }
     }
 
-    expect(verifiedImages.size).toBeGreaterThanOrEqual(14);
+    expect(verifiedImages.size).toBeGreaterThanOrEqual(12);
   });
 });

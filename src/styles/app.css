@@ -6,7 +6,6 @@
 @import "./prose.css";
 @import "./editorial-visuals.css";
 @import "./sports-lab.css";
-@import "./design-showcase.css";
 
 @layer base {
   html,

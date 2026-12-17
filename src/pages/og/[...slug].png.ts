@@ -33,7 +33,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: "Built From Scratch",
           description:
-            "Side projects, interactive models, a shared design system, and full-stack platforms built by Andrew Padgett.",
+            "Side projects, interactive models, and full-stack platforms built by Andrew Padgett.",
           eyebrow: "Selected Projects",
           meta: `${projects.length} Case Studies · Live Demos & Architecture`,
           accent: "blue",
@@ -46,7 +46,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: "Writing — Notes & Essays",
           description:
-            "Essays on product strategy, financial systems, design systems, and data science by Andrew Padgett.",
+            "Essays on economics, product strategy, financial systems, and data science by Andrew Padgett.",
           eyebrow: "Notes & Essays",
           meta: `${posts.length} Published Essays · RSS Available`,
           accent: "blue",

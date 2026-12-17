@@ -1,9 +1,8 @@
 ---
 import { Image } from "astro:assets";
 import { getCollection, render } from "astro:content";
-import DesignSystemShowcase from "../../components/DesignSystemShowcase.astro";
-import PreviewThemeToggle from "../../components/PreviewThemeToggle.astro";
 import DecisionLab from "../../components/DecisionLab.astro";
+import PreviewThemeToggle from "../../components/PreviewThemeToggle.astro";
 import { desktopGalleries, financeScreens } from "../../data/project-screens";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { accentPillClass } from "../../lib/project-ui";
@@ -22,15 +21,10 @@ const { Content } = await render(project);
 
 const isFinance = id === "personal-finance";
 const isDecisionLab = id === "decision-lab";
-const isDesignSystem = id === "padgett-design";
 const pillClass = accentPillClass(data.accent);
 const desktopScreens = desktopGalleries[id] ?? [];
 const hasDualThemeDesktop = desktopScreens.some((screen) => screen.darkSrc && screen.lightSrc);
-const galleryLabel = isDesignSystem
-  ? "Interactive design system showcase"
-  : isDecisionLab
-    ? "Interactive decision lab"
-    : "Product screenshots";
+const galleryLabel = isDecisionLab ? "Interactive decision lab" : "Product screenshots";
 ---
 
 <BaseLayout
@@ -107,9 +101,7 @@ const galleryLabel = isDesignSystem
     <!-- Visual Product Gallery or Interactive Showcase -->
     <section class="mt-10 space-y-6" aria-label={galleryLabel}>
       {
-        isDesignSystem ? (
-          <DesignSystemShowcase />
-        ) : isDecisionLab ? (
+        isDecisionLab ? (
           <DecisionLab />
         ) : isFinance ? (
           <div data-preview-stage data-preview-theme="auto">

@@ -307,28 +307,6 @@
   .ec-dot-sage { fill: var(--color-sage); }
   .ec-dot-amber { fill: var(--color-amber); }
   .ec-dot-fail { fill: var(--color-rose); }
-
-  /* Accent-specific fills for the design system contrast dumbbell */
-  .ec-fill-blue { fill: var(--pd-color-blue-bright); }
-  .ec-fill-sage { fill: var(--pd-color-sage-bright); }
-  .ec-fill-terracotta { fill: var(--pd-color-terracotta-bright); }
-  .ec-fill-cerulean { fill: var(--pd-color-cerulean-bright); }
-  .ec-fill-plum { fill: var(--pd-color-plum-bright); }
-
-  .ec-card-surface { fill: var(--color-surface-calm); }
-
-  .ec-mini-curve,
-  .ec-mini-curve-muted {
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .ec-mini-curve { stroke: var(--color-accent-bright); stroke-width: 2.25; }
-  .ec-mini-curve-muted { stroke: var(--color-amber); stroke-width: 1.8; }
-
-  .ec-shrunk-label { fill: var(--color-chart-axis); font-family: var(--font-mono); font-size: 6px; }
-  .ec-shrunk-desktop { fill: var(--color-chart-axis); font-family: var(--font-mono); font-size: 10.2px; }
 }
 
 @media print {

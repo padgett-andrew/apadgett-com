@@ -79,7 +79,7 @@ describe("Cloudflare security headers", () => {
 describe("Content & voice invariants", () => {
   it("assigns unique integer order values across all projects", () => {
     const files = fs.readdirSync(projectsDir).filter((f) => f.endsWith(".md"));
-    expect(files.length).toBeGreaterThanOrEqual(6);
+    expect(files.length).toBeGreaterThanOrEqual(5);
 
     const orders: number[] = [];
     for (const file of files) {
@@ -123,8 +123,13 @@ describe("Static build CSP & privacy invariants", () => {
 
     expect(sitemap).toContain("https://apadgett.com/");
     expect(sitemap).toContain("https://apadgett.com/cv");
-    expect(sitemap).toContain("https://apadgett.com/projects/padgett-design");
+    expect(sitemap).toContain("https://apadgett.com/projects/personal-finance");
     expect(sitemap).toContain("https://apadgett.com/projects/decision-lab");
+    expect(sitemap).not.toContain("padgett-design");
+    expect(fs.existsSync(path.join(distDir, "projects", "padgett-design", "index.html"))).toBe(
+      false
+    );
+    expect(fs.existsSync(path.join(distDir, "og", "projects", "padgett-design.png"))).toBe(false);
     expect(sitemap).not.toContain("welcome-draft");
     expect(rss).not.toContain("welcome-draft");
 
@@ -147,9 +152,17 @@ describe("Static build CSP & privacy invariants", () => {
       }
     }
 
-    expect(publishedIds).toContain("building-a-shared-design-system");
+    expect(publishedIds).toContain("creative-destruction-and-ai");
     expect(publishedIds).toContain("invert-the-burden-of-proof");
+    expect(publishedIds).toContain("rebuilding-kantorei");
+    expect(publishedIds).not.toContain("building-a-shared-design-system");
     expect(publishedIds).not.toContain("nfl-fourth-down-gray-zone");
+    expect(
+      fs.existsSync(path.join(distDir, "writing", "building-a-shared-design-system", "index.html"))
+    ).toBe(false);
+    expect(
+      fs.existsSync(path.join(distDir, "og", "writing", "building-a-shared-design-system.png"))
+    ).toBe(false);
   });
 
   it("emits zero inline <script>, inline style=, <style>, javascript: URLs, or srcdoc attributes", () => {
@@ -202,23 +215,24 @@ describe("Static build CSP & privacy invariants", () => {
   });
 
   it("wraps Markdown tables in scrollable prose-table-wrap containers", () => {
-    const postHtml = fs.readFileSync(
-      path.join(distDir, "writing", "building-a-shared-design-system", "index.html"),
-      "utf8"
-    );
-    const tableCount = (postHtml.match(/<table\b/gi) ?? []).length;
-    const wrappedCount = (postHtml.match(/class="prose-table-wrap"[^>]*>\s*<table\b/gi) ?? []).length;
-    expect(tableCount).toBeGreaterThanOrEqual(1);
-    expect(wrappedCount).toBe(tableCount);
+    const astroConfig = fs.readFileSync(path.join(rootDir, "astro.config.mjs"), "utf8");
+    expect(astroConfig).toContain("rehypeWrapTables");
+    expect(astroConfig).toContain('"prose-table-wrap"');
+
+    const writingHtmlFiles = collectFiles(path.join(distDir, "writing"), ".html");
+    expect(writingHtmlFiles.length).toBeGreaterThanOrEqual(3);
+    for (const file of writingHtmlFiles) {
+      const postHtml = fs.readFileSync(file, "utf8");
+      const tableCount = (postHtml.match(/<table\b/gi) ?? []).length;
+      const wrappedCount = (postHtml.match(/class="prose-table-wrap"[^>]*>\s*<table\b/gi) ?? [])
+        .length;
+      expect(wrappedCount, `unwrapped <table> in ${path.relative(distDir, file)}`).toBe(tableCount);
+    }
   });
 
   it("renders editorial charts and pull-quotes with external scripts on visual essays", () => {
     const nflHtml = fs.readFileSync(
       path.join(distDir, "writing", "invert-the-burden-of-proof", "index.html"),
-      "utf8"
-    );
-    const designHtml = fs.readFileSync(
-      path.join(distDir, "writing", "building-a-shared-design-system", "index.html"),
       "utf8"
     );
     const econHtml = fs.readFileSync(
@@ -230,9 +244,6 @@ describe("Static build CSP & privacy invariants", () => {
     expect(nflHtml).toContain('data-essay-chart="nfl-distance-gap"');
     expect(nflHtml).toContain('data-essay-chart="nfl-coach-leaderboard"');
     expect(nflHtml).toContain('class="editorial-pullquote"');
-    expect(designHtml).toContain('data-essay-chart="design-wcag-contrast"');
-    expect(designHtml).toContain('data-essay-chart="design-svg-scaling"');
-    expect(designHtml).toContain('class="editorial-pullquote"');
     expect(econHtml).toContain('data-essay-chart="econ-tax-asymmetry"');
     expect(econHtml).toContain('class="editorial-pullquote"');
     expect(econHtml).toContain('class="editorial-stat-strip"');
