@@ -40,7 +40,6 @@ The quieter error was the timeout. Taking an intentional 5-yard delay of game an
 
 <figure class="editorial-chart bleed-mobile" data-essay-chart="nfl-lambeau-gap">
   <div class="editorial-chart-head">
-    <p class="editorial-chart-kicker">Weather Physics &amp; Timeout Cost</p>
     <p class="editorial-chart-title">How Cold Air and One Timeout Opened a 13.6-Point Shortfall</p>
     <p class="editorial-chart-sub">Projected 59-yard make probability (shaded 90% credible interval) versus the breakeven make rate needed to beat Delay + Punt.</p>
   </div>
@@ -60,7 +59,6 @@ Once going for it enters the three-way equation, conservatism dwarfs everything 
 
 <figure class="editorial-chart bleed-mobile" data-essay-chart="nfl-distance-gap">
   <div class="editorial-chart-head">
-    <p class="editorial-chart-kicker">Six Seasons · 2,260 Gray-Zone Plays</p>
     <p class="editorial-chart-title">Coaches Have Solved 4th-and-Short, Yet Still Blink on 4th-and-Medium</p>
     <p class="editorial-chart-sub">Actual NFL go-for-it rates versus model-optimal recommendations across 2021–2026, or switch to the share of total win probability lost by mistake type.</p>
   </div>
@@ -80,7 +78,6 @@ That peer-adjusted lens clarifies two things immediately. First, two distinct te
 
 <figure class="editorial-chart bleed-mobile" data-essay-chart="nfl-coach-leaderboard">
   <div class="editorial-chart-head">
-    <p class="editorial-chart-kicker">Peer-Adjusted Coaching Grade</p>
     <p class="editorial-chart-title">Who Consistently Beats the Typical NFL Coach?</p>
     <p class="editorial-chart-sub">Average expected win probability gained or lost per gray-zone play relative to an average NFL staff in the same situation.</p>
   </div>

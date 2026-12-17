@@ -7,7 +7,6 @@ import financeMobileTodayDark from "../assets/projects/finance-mobile-today-dark
 import financeMobileTodayLight from "../assets/projects/finance-mobile-today-light.png";
 import kantoreiHome from "../assets/projects/kantorei-home.png";
 import decisionLabData from "../data/decision-lab-nfl.json";
-import { accentPillClass } from "../lib/project-ui";
 
 interface Props {
   project: CollectionEntry<"projects">;
@@ -18,15 +17,12 @@ const { data, id } = project;
 
 const isFinance = id === "personal-finance";
 const isDecisionLab = id === "decision-lab";
-const pillClass = accentPillClass(data.accent);
 ---
 
 <article class="grid items-center gap-7 border-t border-border/60 pt-9 lg:grid-cols-12 lg:gap-10 lg:pt-12">
   <!-- Editorial Product Narrative -->
   <div class="lg:col-span-5">
-    <span class:list={["pill", pillClass]}>{data.category}</span>
-
-    <h3 class="font-display mt-3.5 text-2xl font-medium tracking-tight text-text sm:text-3xl">
+    <h3 class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl">
       <a href={`/projects/${id}`} class="transition-colors hover:text-accent-bright">
         {data.title}
       </a>
@@ -57,7 +53,6 @@ const pillClass = accentPillClass(data.accent);
           <code class="rounded bg-surface-elevated px-1.5 py-0.5 font-mono text-[11px] font-semibold text-text">
             {data.demoCode}
           </code>
-          {data.demoNote && <> &middot; {data.demoNote}</>}
         </p>
       )
     }
@@ -120,10 +115,7 @@ const pillClass = accentPillClass(data.accent);
           class="tonal-panel tonal-panel-interactive block p-5 sm:p-7"
           aria-label={`Open ${data.title} interactive lab`}
         >
-          <p class="font-mono text-xs uppercase tracking-[0.1em] text-muted">
-            Packers vs. Bills &middot; Week 14
-          </p>
-          <p class="font-display mt-2 text-xl font-medium text-text sm:text-2xl">
+          <p class="font-display text-xl font-medium text-text sm:text-2xl">
             59-Yard Kick at Lambeau
           </p>
           <p class="mt-1 text-sm text-text-secondary">

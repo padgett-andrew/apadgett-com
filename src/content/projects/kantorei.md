@@ -2,14 +2,12 @@
 title: "Kantorei"
 subtitle: "Public concert site and singer portal for a 501(c)(3) chamber choir"
 summary: "A public concert website and tablet-friendly singer portal powered by the choir's existing Google Sheet and Shared Drive at $0 recurring hosting cost."
-category: "Nonprofit"
 timeframe: "2025 – Present"
 accent: "accent"
 featured: true
 order: 2
 liveUrl: "https://kantorei.apadgett.com"
 liveLabel: "Live preview"
-privacyNote: "Portal screenshot uses sample choir data."
 ---
 
 ## Why I Built It

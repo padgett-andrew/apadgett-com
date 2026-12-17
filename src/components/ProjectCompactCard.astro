@@ -5,7 +5,6 @@ import macrosTrainingDark from "../assets/projects/macros-training-dark.png";
 import macrosTrainingLight from "../assets/projects/macros-training-light.png";
 import weatherOverviewDark from "../assets/projects/weather-overview-dark.png";
 import weatherOverviewLight from "../assets/projects/weather-overview-light.png";
-import { accentPillClass } from "../lib/project-ui";
 
 interface Props {
   project: CollectionEntry<"projects">;
@@ -13,8 +12,6 @@ interface Props {
 
 const { project } = Astro.props;
 const { data, id } = project;
-
-const pillClass = accentPillClass(data.accent);
 
 const previews: Record<
   string,
@@ -70,11 +67,7 @@ const preview = previews[id];
   }
 
   <div class="flex flex-1 flex-col p-5 sm:p-6">
-    <div>
-      <span class:list={["pill", pillClass]}>{data.category}</span>
-    </div>
-
-    <h3 class="font-display mt-3 text-xl font-medium tracking-tight text-text">
+    <h3 class="font-display text-xl font-medium tracking-tight text-text">
       <a href={`/projects/${id}`} class="transition-colors hover:text-accent-bright">
         {data.title}
       </a>

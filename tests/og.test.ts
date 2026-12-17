@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderOgPng } from "../src/lib/og-image";
+import { renderOgPng, renderOgSvg } from "../src/lib/og-image";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
@@ -46,6 +46,78 @@ describe("Build-time OpenGraph PNG generator", () => {
     });
 
     assertValidOgPng(png, "renderOgPng() unit output");
+  });
+
+  it("renders cleanly when eyebrow is omitted or blank and omits legacy signature dots", async () => {
+    const baseInput = {
+      title: "Household Finance",
+      description: "Two-partner budgeting and look-through portfolio analytics.",
+      meta: "2025 – Present",
+      accent: "sage" as const,
+    };
+    const [png, svgOmitted, svgBlank] = await Promise.all([
+      renderOgPng(baseInput),
+      renderOgSvg(baseInput),
+      renderOgSvg({ ...baseInput, eyebrow: "   " }),
+    ]);
+
+    assertValidOgPng(png, "renderOgPng() without eyebrow");
+    expect(svgBlank).toBe(svgOmitted);
+    expect(svgOmitted).not.toContain("#d88464");
+    expect(svgOmitted).not.toContain("#b87aa8");
+  });
+
+  it("falls back to Minneapolis, MN for whitespace-only meta and trims/clamps padded custom meta", async () => {
+    const baseInput = {
+      title: "Household Finance",
+      description: "Two-partner budgeting and look-through portfolio analytics.",
+      accent: "blue" as const,
+    };
+    const longPaddedMeta = `  ${Array.from({ length: 14 }, () => "minneapolis").join(" ")}  `;
+    const expectedClampedMeta = `${Array.from({ length: 5 }, () => "minneapolis").join(" ")}…`;
+
+    const [
+      svgDefault,
+      svgOmitted,
+      svgEmpty,
+      svgSpaces,
+      svgTabNewline,
+      svgCustom,
+      svgCustomPadded,
+      svgLongPadded,
+      svgLongExpected,
+      svgNoDescSpaces,
+      svgNoDescDefault,
+    ] = await Promise.all([
+      renderOgSvg({ ...baseInput, meta: "Minneapolis, MN" }),
+      renderOgSvg(baseInput),
+      renderOgSvg({ ...baseInput, meta: "" }),
+      renderOgSvg({ ...baseInput, meta: "   " }),
+      renderOgSvg({ ...baseInput, meta: "\t\n  " }),
+      renderOgSvg({ ...baseInput, meta: "Custom Meta" }),
+      renderOgSvg({ ...baseInput, meta: "  Custom Meta  " }),
+      renderOgSvg({ ...baseInput, meta: longPaddedMeta }),
+      renderOgSvg({ ...baseInput, meta: expectedClampedMeta }),
+      renderOgSvg({ title: "Test", description: "", meta: "   ", accent: "blue" }),
+      renderOgSvg({ title: "Test", description: "", meta: "Minneapolis, MN", accent: "blue" }),
+    ]);
+
+    expect(svgOmitted).toBe(svgDefault);
+    expect(svgEmpty).toBe(svgDefault);
+    expect(svgSpaces).toBe(svgDefault);
+    expect(svgTabNewline).toBe(svgDefault);
+
+    // Ensure footer renders actual fallback glyphs beside the accent dot and never an empty <text> element
+    expect(svgSpaces).not.toMatch(/<text\b[^>]*>\s*<\/text>/i);
+    expect(svgTabNewline).not.toMatch(/<text\b[^>]*>\s*<\/text>/i);
+    expect(svgNoDescSpaces).toBe(svgNoDescDefault);
+    expect(svgNoDescSpaces).toMatch(/<path\b[^>]*fill="#b6bfce"/i);
+
+    // Non-empty padded meta trims cleanly without falling back to default, and clamps cleanly past 68 chars
+    expect(svgCustomPadded).toBe(svgCustom);
+    expect(svgCustomPadded).not.toBe(svgDefault);
+    expect(svgLongPadded).toBe(svgLongExpected);
+    expect(svgLongPadded).not.toBe(svgDefault);
   });
 
   it("wires valid 1200x630 OG PNG cards and summary_large_image onto every built HTML page", () => {

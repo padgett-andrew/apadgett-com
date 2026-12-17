@@ -44,7 +44,6 @@ Tax policy deserves the same scrutiny. The US tax code [taxes human labor heavil
 
 <figure class="editorial-chart bleed-mobile" data-essay-chart="econ-tax-asymmetry">
   <div class="editorial-chart-head">
-    <p class="editorial-chart-kicker">Capital–Labor Tax Asymmetry</p>
     <p class="editorial-chart-title">How the US Tax Code Subsidizes Automation Over Human Labor</p>
     <p class="editorial-chart-sub">Effective US marginal tax rates on human labor versus software and equipment, compared against Acemoglu, Manera, and Restrepo's model-optimal neutral benchmark.</p>
   </div>

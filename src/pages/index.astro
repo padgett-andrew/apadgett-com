@@ -81,19 +81,7 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
 
     {
       additionalProjects.length > 0 && (
-        <div
-          class="mt-14 border-t border-border/60 pt-10 sm:mt-16"
-          aria-labelledby="more-projects-heading"
-        >
-          <div class="pb-6">
-            <h3
-              id="more-projects-heading"
-              class="font-display text-xl font-medium tracking-tight text-text sm:text-2xl"
-            >
-              Smaller Apps
-            </h3>
-          </div>
-
+        <div class="mt-14 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12">
           <div class="grid gap-6 md:grid-cols-2">
             {additionalProjects.map((project) => (
               <ProjectCompactCard project={project} />

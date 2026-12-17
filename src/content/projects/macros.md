@@ -2,7 +2,6 @@
 title: "Macros"
 subtitle: "Habit-focused nutrition, workout, and body-trend tracking"
 summary: "Tracks a daily protein floor, a flexible ±10% calorie band, smoothed body-weight trends, Strava workouts, and photo-scanned nutrition labels without obsessive calorie counting."
-category: "Fitness"
 timeframe: "2025 – Present"
 accent: "terracotta"
 featured: false
@@ -10,7 +9,6 @@ order: 4
 liveUrl: "https://macros.apadgett.com"
 liveLabel: "Live demo"
 repoUrl: "https://github.com/padgett-andrew/macros"
-privacyNote: "Screenshots show sample demo data."
 ---
 
 ## Why I Built It
@@ -29,4 +27,4 @@ Snapping a package label extracts serving sizes and macros straight into the kit
 Daily scale noise smooths into a 21-day trend beside resting heart rate and Strava workouts, making real multi-week progress obvious without reacting to normal water-weight swings.
 
 ### One-click interactive demo
-Visitors can explore 21 days of realistic meals, recipes, biometrics, and workouts without creating an account, with destructive account actions locked.
+Visitors can explore three weeks of realistic meals, recipes, biometrics, and workouts without creating an account.
