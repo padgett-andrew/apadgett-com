@@ -8,6 +8,7 @@ featured: true
 order: 2
 liveUrl: "https://kantorei.apadgett.com"
 liveLabel: "Live preview"
+repoUrl: "https://github.com/padgett-andrew/kantorei"
 ---
 
 ## The Problem & Constraint
