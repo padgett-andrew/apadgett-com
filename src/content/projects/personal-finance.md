@@ -11,13 +11,13 @@ liveLabel: "Live demo"
 demoCode: "DEMO"
 ---
 
-## The Problem & Constraint
+## Why I Built It
 
 Most consumer budgeting apps assume either one person or completely merged finances. They also mishandle employer retirement plans with self-directed brokerage windows, often counting the same dollars twice or treating index funds as opaque tickers.
 
-I designed Household Finance around two constraints: a 10-second daily check-in inspired by modern health trackers, and fixed-precision accounting with strict per-household isolation. In a two-partner household, the person who holds a bank login is not always the person who owns the account. Separating credential ownership from financial ownership (Primary, Partner, or Joint) routes re-authentication prompts to the right person while keeping spending and net worth accurate down to individual transaction overrides.
+I designed Household Finance around a 10-second daily check-in inspired by modern health trackers, backed by fixed-precision accounting and strict per-household isolation. In a two-partner household, the person who holds a bank login is not always the person who owns the account. Separating credential ownership from financial ownership (Primary, Partner, or Joint) routes re-authentication prompts to the right person while keeping spending and net worth accurate down to individual transaction overrides.
 
-## Trade-offs & What I Chose Not to Build
+## Key Decisions
 
 ### Read-only rebalancing instead of brokerage execution
 Link-and-trade automation raises security liability without improving allocation decisions. Parent retirement accounts link directly to nested brokerage sub-accounts to eliminate double-counting, and ETFs and collective investment trusts decompose into underlying US, international, and fixed-income weights for a buy-only rebalancing calculator. Those same look-through weights feed straight into the retirement planner.
@@ -31,9 +31,7 @@ Raw bank feeds drop to $0 during weekend maintenance windows and duplicate pendi
 ## Evaluation & Methodology
 
 ### Deterministic-first, tool-grounded AI
-Accounting math, recurring bill rules, transfer matching, and merchant memory learned from prior edits run deterministically first. Language models only step in where rules run out, handling confidence-gated categorization for unfamiliar merchants, optional briefings, metric explainers, and natural-language what-if planning. Every generated briefing audits dollar figures and percentages against source records before display, and every view falls back cleanly to deterministic summaries when AI is off or unavailable.
-
-Before changes ship, an offline evaluation suite tests those AI paths with zero live API calls against real failure modes. It verifies every dollar figure against source records, rejects fabricated accounts or balances, contains prompt-injection strings buried in merchant names or memos, clamps extracted planning inputs to safe bounds, keeps the public demo strictly offline, and checks the fallback order from rules to learned merchants to LLM categorization.
+Accounting math, recurring bill rules, transfer matching, and merchant memory learned from prior edits run deterministically first. Language models only step in where rules run out, handling confidence-gated categorization for unfamiliar merchants, optional briefings, metric explainers, and natural-language what-if planning. Each AI path is tested offline for numeric accuracy and prompt-injection defense, and generated briefings verify dollar figures and percentages against source records before display. When AI is off or unavailable, every view falls back cleanly to deterministic summaries.
 
 ### Historical block-bootstrap & Guyton-Klinger withdrawals
 Rather than assuming flat average returns, the retirement planner pulls look-through portfolio weights across US equities, international equities, and bonds, simulating tax-bucket-aware decumulation across taxable, tax-deferred, and Roth accounts. Users can compare parametric projections against historical real-return blocks from 1928–2025, preserving crash clusters, inflation regimes, and fat tails.
@@ -42,6 +40,6 @@ For decumulation, the planner supports fixed real spending or toggleable Guyton-
 
 ## Architecture & Security
 
-Built with SolidJS, Drizzle ORM, and PostgreSQL, the app runs on Cloudflare Workers in production with a self-hosted Docker option for private hosting. Sign-in pairs Passkeys with email authentication, alongside a one-click live demo preloaded with multi-account household history so visitors can explore immediately without creating an account.
+Built with SolidJS, Drizzle ORM, and PostgreSQL, the app runs on Cloudflare Workers in production with a self-hosted Docker option for private hosting. Sign-in pairs Passkeys with email authentication, alongside a hosted live demo (access code DEMO) preloaded with multi-account household history.
 
-PostgreSQL row-level security enforces household isolation at the database layer, paired with automated checks that every protected endpoint requires authentication by default and a strict Content Security Policy with no inline scripts or styles. Releases run PostgreSQL security integration tests and promote from staging to production with automated smoke checks and rollback on failure.
+PostgreSQL row-level security enforces household isolation at the database layer, while automated checks verify that every protected endpoint requires authentication before each release.

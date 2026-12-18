@@ -66,7 +66,6 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: project.data.title,
           description: project.data.summary,
-          meta: project.data.timeframe,
           accent: project.data.accent as OgAccent,
         },
       },
@@ -81,7 +80,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
           title: "NFL 4th Downs",
           description:
             "Weather-adjusted hierarchical kicking model across 11 NFL seasons, timeout option value, and walk-forward validation.",
-          meta: "Decision Lab · Study 01",
+          meta: "Decision Lab",
           accent: "plum",
         },
       },
@@ -93,7 +92,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
           title: "Why More Tests Is Bad, Actually",
           description:
             "How low base rates, asymmetric error costs, and correlated tests determine when screening helps and when it causes net harm.",
-          meta: "Decision Lab · Study 02",
+          meta: "Decision Lab",
           accent: "plum",
         },
       },

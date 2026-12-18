@@ -38,17 +38,17 @@ const REPO_CEILING_ROWS: readonly RepoCeilingRow[] = [
     governed: true,
   },
   {
-    label: "apadgett.com",
-    shortLabel: "apadgett.com",
-    maxLines: 386,
-    files: 60,
-    governed: true,
-  },
-  {
     label: "Macros",
     shortLabel: "Macros",
     maxLines: 384,
     files: 127,
+    governed: true,
+  },
+  {
+    label: "apadgett.com",
+    shortLabel: "apadgett.com",
+    maxLines: 375,
+    files: 60,
     governed: true,
   },
   {
@@ -133,16 +133,6 @@ function renderCeilingLegend(svg: SVGSVGElement, padL: number, compact: boolean)
     y: 15,
     class: "ec-label",
   });
-
-  const l2 = compact ? 142 : padL + 150;
-  svg.appendChild(
-    svgEl("rect", { x: l2, y: 6, width: 11, height: 10, rx: 2, class: "ec-bar-warn" })
-  );
-  addText(svg, "Before gate", {
-    x: l2 + 16,
-    y: 15,
-    class: "ec-label",
-  });
 }
 
 function renderCeilingMode(svg: SVGSVGElement, W: number, compact: boolean): void {
@@ -199,9 +189,19 @@ function renderCeilingMode(svg: SVGSVGElement, W: number, compact: boolean): voi
         class: "ec-grid",
       })
     );
+    svg.appendChild(
+      svgEl("rect", {
+        x: padL,
+        y: (divBaseY + 14).toFixed(1),
+        width: 11,
+        height: 10,
+        rx: 2,
+        class: "ec-bar-warn",
+      })
+    );
     addText(svg, compact ? "Before 500-line gate" : "Before adding the 500-line gate", {
-      x: padL,
-      y: (divBaseY + 24).toFixed(1),
+      x: padL + 16,
+      y: (divBaseY + 23).toFixed(1),
       class: "ec-label ec-halo",
     });
   }
@@ -306,11 +306,28 @@ function renderScaleMode(svg: SVGSVGElement, W: number, compact: boolean): void 
   });
 }
 
+const GOVERNANCE_SUBTITLES = {
+  ceiling:
+    "Largest source file in each size-gated codebase compared with the home portal before adding the 500-line cap.",
+  scale:
+    "Number of governed source files in each size-gated codebase, ordered from largest to smallest.",
+} as const;
+
 export function mountGovernanceCeilingChart(figure: HTMLElement, svg: SVGSVGElement): void {
+  const subtitleEl = figure.querySelector<HTMLElement>(".editorial-chart-sub");
+  const syncSubtitle = (mode: string) => {
+    if (subtitleEl) {
+      subtitleEl.textContent =
+        mode === "scale" ? GOVERNANCE_SUBTITLES.scale : GOVERNANCE_SUBTITLES.ceiling;
+    }
+  };
   let renderFn = (_w: number) => {};
-  const getMode = bindModeTabs(figure, "ceiling", () => {
+  const getMode = bindModeTabs(figure, "ceiling", (mode) => {
+    syncSubtitle(mode);
     renderFn(measureWidth(svg));
   });
+
+  syncSubtitle(getMode());
 
   renderFn = (W: number) => {
     clearSvg(svg);

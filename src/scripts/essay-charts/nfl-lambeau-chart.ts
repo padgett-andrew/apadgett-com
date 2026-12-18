@@ -88,7 +88,7 @@ export function mountNflLambeauChart(figure: HTMLElement, svg: SVGSVGElement): v
       class: "ec-label",
     });
 
-    addText(svg, "Win prob.", {
+    addText(svg, "Win impact", {
       x: W - 4,
       y: compact ? leg2Y + 4 : padT - 8,
       "text-anchor": "end",

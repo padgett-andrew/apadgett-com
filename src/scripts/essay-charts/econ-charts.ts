@@ -5,8 +5,13 @@ interface TaxCompareRow {
   shortLabel: string;
   current: number;
   optimal: number;
-  highlight: boolean;
 }
+
+const ECON_SUBTITLES = {
+  compare:
+    "Effective US marginal tax rates on human labor versus software and equipment, compared against Acemoglu, Manera, and Restrepo's optimal tax benchmark.",
+  era: "Effective US marginal tax rate on software and equipment across depreciation regimes, compared against the 25.5% rate on human labor.",
+} as const;
 
 // Acemoglu, Manera, and Restrepo (2020), Brookings Papers on Economic Activity (final published estimates)
 const TAX_COMPARE_ROWS: TaxCompareRow[] = [
@@ -15,14 +20,12 @@ const TAX_COMPARE_ROWS: TaxCompareRow[] = [
     shortLabel: "Human labor",
     current: 25.5,
     optimal: 18.2,
-    highlight: true,
   },
   {
     label: "Software & equipment",
     shortLabel: "Software / equip.",
     current: 5.0,
     optimal: 26.7,
-    highlight: false,
   },
 ];
 
@@ -75,6 +78,10 @@ function renderCompareMode(svg: SVGSVGElement, W: number, compact: boolean): voi
   const H = padT + TAX_COMPARE_ROWS.length * rowH + padB;
   const plotW = W - padL - padR;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute(
+    "aria-label",
+    "Comparison of US effective marginal tax rates on human labor versus software and equipment capital against optimal tax rates"
+  );
 
   const maxX = 32;
   const xOf = (pct: number) => padL + (pct / maxX) * plotW;
@@ -117,13 +124,13 @@ function renderCompareMode(svg: SVGSVGElement, W: number, compact: boolean): voi
         width: Math.max(3, wCur).toFixed(1),
         height: 15,
         rx: 3,
-        class: row.highlight ? "ec-bar-accent" : "ec-bar-sage",
+        class: "ec-bar-accent",
       })
     );
     addText(svg, `${row.current.toFixed(1)}%`, {
       x: (padL + wCur + 6).toFixed(1),
       y: top + 12,
-      class: row.highlight ? "ec-num-accent" : "ec-num-pos",
+      class: "ec-num-accent",
     });
 
     const wOpt = (row.optimal / maxX) * plotW;
@@ -154,6 +161,10 @@ function renderEraMode(svg: SVGSVGElement, W: number, compact: boolean): void {
   const H = padT + SOFTWARE_ERA_ROWS.length * rowH + padB;
   const plotW = W - padL - padR;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute(
+    "aria-label",
+    "Effective US marginal tax rate on software and equipment from 2000 through post-2017 compared against human labor at 25.5 percent"
+  );
 
   const maxX = 30;
   const xOf = (pct: number) => padL + (pct / maxX) * plotW;
@@ -217,10 +228,19 @@ function renderEraMode(svg: SVGSVGElement, W: number, compact: boolean): void {
 }
 
 export function mountEconTaxChart(figure: HTMLElement, svg: SVGSVGElement): void {
+  const subtitleEl = figure.querySelector<HTMLElement>(".editorial-chart-sub");
+  const syncSubtitle = (mode: string) => {
+    if (subtitleEl) {
+      subtitleEl.textContent = mode === "era" ? ECON_SUBTITLES.era : ECON_SUBTITLES.compare;
+    }
+  };
   let renderFn = (_w: number) => {};
-  const getMode = bindModeTabs(figure, "compare", () => {
+  const getMode = bindModeTabs(figure, "compare", (mode) => {
+    syncSubtitle(mode);
     renderFn(measureWidth(svg));
   });
+
+  syncSubtitle(getMode());
 
   renderFn = (W: number) => {
     clearSvg(svg);

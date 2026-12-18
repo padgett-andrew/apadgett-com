@@ -61,6 +61,13 @@ function renderPctAxisGrid(
   }
 }
 
+const DISTANCE_SUBTITLES = {
+  distance:
+    "Actual NFL go-for-it rates versus model recommendations across 2,260 gray-zone plays (2021–2026).",
+  mistakes:
+    "Share of total expected win probability lost by mistake type across 2,260 gray-zone plays (2021–2026).",
+} as const;
+
 function renderDistanceMode(svg: SVGSVGElement, W: number, compact: boolean): void {
   const padL = compact ? 84 : 96;
   const padR = compact ? 42 : 52;
@@ -70,6 +77,10 @@ function renderDistanceMode(svg: SVGSVGElement, W: number, compact: boolean): vo
   const H = padT + DISTANCE_ROWS.length * rowH + padB;
   const plotW = W - padL - padR;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute(
+    "aria-label",
+    "Grouped bar chart comparing NFL coach go-for-it rates against model-optimal rates by distance to go"
+  );
 
   const xOf = (pct: number) => padL + (pct / 100) * plotW;
 
@@ -113,13 +124,13 @@ function renderDistanceMode(svg: SVGSVGElement, W: number, compact: boolean): vo
         width: Math.max(2, wModel).toFixed(1),
         height: 14,
         rx: 3,
-        class: isGap ? "ec-bar-accent" : "ec-bar-sage",
+        class: "ec-bar-accent",
       })
     );
     addText(svg, `${row.modelGo}%`, {
       x: (padL + wModel + 6).toFixed(1),
       y: top + 11,
-      class: isGap ? "ec-num-accent" : "ec-num-pos",
+      class: "ec-num-accent",
     });
 
     const wCoach = (row.coachesGo / 100) * plotW;
@@ -150,6 +161,10 @@ function renderMistakeMode(svg: SVGSVGElement, W: number, compact: boolean): voi
   const H = padT + MISTAKE_ROWS.length * rowH + padB;
   const plotW = W - padL - padR;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute(
+    "aria-label",
+    "Horizontal bar chart showing share of expected win probability lost by fourth-down mistake type"
+  );
 
   const xOf = (pct: number) => padL + (pct / 55) * plotW;
   renderPctAxisGrid(svg, [0, 15, 30, 45], xOf, padT, H - padB, H - 8);
@@ -183,10 +198,20 @@ function renderMistakeMode(svg: SVGSVGElement, W: number, compact: boolean): voi
 }
 
 export function mountNflDistanceChart(figure: HTMLElement, svg: SVGSVGElement): void {
+  const subtitleEl = figure.querySelector<HTMLElement>(".editorial-chart-sub");
+  const syncSubtitle = (mode: string) => {
+    if (subtitleEl) {
+      subtitleEl.textContent =
+        mode === "mistakes" ? DISTANCE_SUBTITLES.mistakes : DISTANCE_SUBTITLES.distance;
+    }
+  };
   let renderFn = (_w: number) => {};
-  const getMode = bindModeTabs(figure, "distance", () => {
+  const getMode = bindModeTabs(figure, "distance", (mode) => {
+    syncSubtitle(mode);
     renderFn(measureWidth(svg));
   });
+
+  syncSubtitle(getMode());
 
   renderFn = (W: number) => {
     clearSvg(svg);

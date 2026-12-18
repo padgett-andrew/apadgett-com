@@ -96,12 +96,10 @@ function renderLabState(els: LabElements, state: LabState, kicker: KickerProfile
   els.outEwpaCi.textContent = `${fmtSigned(res.ewpaP05, 1, "%")} to ${fmtSigned(res.ewpaP95, 1, "%")}`;
   els.outRec.textContent = res.recommended;
   els.outPmake.textContent = `${(res.post.mean * 100).toFixed(1)}%`;
-  els.outPmakeCi.textContent = `${(res.post.p05 * 100).toFixed(0)}%–${(res.post.p95 * 100).toFixed(0)}% range`;
+  els.outPmakeCi.textContent = `${(res.post.p05 * 100).toFixed(0)}–${(res.post.p95 * 100).toFixed(0)}% range`;
 
   els.outBreakeven.textContent = `${(res.breakevenActive * 100).toFixed(1)}%`;
-  els.outToCost.textContent = state.burnedTimeout
-    ? `Costs ${res.timeoutCostPct.toFixed(1)}% in late-game win odds`
-    : `Saves ${res.timeoutCostPct.toFixed(1)}% in late-game win odds`;
+  els.outToCost.textContent = `Burning it costs ${res.timeoutCostPct.toFixed(1)}% in late-game win odds`;
 
   els.outDomeEq.textContent =
     Math.abs(res.weatherPenalty) < 0.3
@@ -246,7 +244,6 @@ function syncFlagshipGapBar(svg: SVGSVGElement | null): void {
   const pMake = Number(svg.dataset.pMake ?? "0");
   const pLo = Number(svg.dataset.pLo ?? "0");
   const pHi = Number(svg.dataset.pHi ?? "0");
-  const beKeep = Number(svg.dataset.beKeep ?? "0");
   const beBurn = Number(svg.dataset.beBurn ?? "0");
 
   svg.setAttribute("viewBox", `0 0 ${width} 34`);
@@ -256,16 +253,7 @@ function syncFlagshipGapBar(svg: SVGSVGElement | null): void {
   rangeEl?.setAttribute("x", pctX(pLo).toFixed(1));
   rangeEl?.setAttribute("width", (pctX(pHi) - pctX(pLo)).toFixed(1));
 
-  const shiftEl = svg.querySelector("[data-gap-shift]");
-  shiftEl?.setAttribute("x", pctX(beKeep).toFixed(1));
-  shiftEl?.setAttribute("width", Math.max(0, pctX(beBurn) - pctX(beKeep)).toFixed(1));
-
   svg.querySelector("[data-gap-dot]")?.setAttribute("cx", pctX(pMake).toFixed(1));
-
-  const keepX = pctX(beKeep).toFixed(1);
-  const keepEl = svg.querySelector("[data-gap-keep]");
-  keepEl?.setAttribute("x1", keepX);
-  keepEl?.setAttribute("x2", keepX);
 
   const burnX = pctX(beBurn).toFixed(1);
   const burnEl = svg.querySelector("[data-gap-burn]");

@@ -345,13 +345,9 @@ describe("Tier 2 — Boundary & Corner Cases (AC-T2-1..20)", () => {
     );
     expect(dlProse).toContain("nflverse");
     expect(dlProse).toContain("Iowa Environmental Mesonet");
-    const macrosProse = visibleText(
-      mainOf("projects/macros/index.html").split('class="prose-editorial"')[1] ?? ""
-    );
-    expect(macrosProse).toMatch(/without creating an account/i);
   });
 
-  it("F5 (AC-T2-11..15): /cv keeps timeframes & SEO meta, writing keeps head+single footer RSS, essays keep charts & pullquotes", () => {
+  it("F5 (AC-T2-11..15): /cv keeps project entries & SEO meta, writing keeps head+single footer RSS, essays keep charts & pullquotes", () => {
     const cvHtml = readDist("cv/index.html");
     const cvProjects = extractTag(
       extractMain(cvHtml),
@@ -363,11 +359,6 @@ describe("Tier 2 — Boundary & Corner Cases (AC-T2-1..20)", () => {
       (m) => visibleText(m[1] ?? "")
     );
     expect(cvProjectArticles).toHaveLength(PROJECTS.length);
-    expect(cvProjectArticles.filter((t) => t.includes("2025 – Present"))).toHaveLength(3);
-    expect(cvProjectArticles.filter((t) => t.includes("2026"))).toHaveLength(2);
-    expect(
-      cvProjectArticles.every((t) => t.includes("2025 – Present") !== t.includes("2026"))
-    ).toBe(true);
     expect(extractHead(cvHtml)).toMatch(
       /<meta\s+name="description"\s+content="Curriculum Vitae for Andrew Padgett[^"]*"/i
     );
@@ -391,9 +382,7 @@ describe("Tier 2 — Boundary & Corner Cases (AC-T2-1..20)", () => {
     expect(nflMain).toContain('class="editorial-chart-title"');
     expect(nflMain).toContain('class="editorial-pullquote"');
     expect(econMain).toContain('class="editorial-pullquote"');
-    expect(econMain).toContain('class="editorial-stat-strip"');
     expect(agentsMain).toContain('class="editorial-pullquote"');
-    expect(agentsMain).toContain('class="editorial-stat-strip"');
     for (const rel of INDEX_PAGES) {
       const text = visibleText(mainOf(rel));
       expect(text, rel).toContain("Macros");

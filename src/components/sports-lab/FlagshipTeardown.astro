@@ -20,36 +20,33 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
 
 <div>
   <div class="max-w-2xl">
-    <p class="num text-xs font-medium text-muted">
-      Packers vs. Bills &middot; Week 14 (Dec 13, 2026)
-    </p>
-    <h2 class="font-display mt-1 text-2xl font-medium tracking-tight text-text sm:text-3xl">
+    <h2 class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl">
       Should Green Bay Have Attempted the 59-Yard Kick?
     </h2>
     <p class="mt-2.5 text-sm leading-relaxed text-text-secondary sm:text-base">
-      Leading Buffalo 30&ndash;20 late in the 3rd quarter on 4th-and-11 at the Bills&rsquo; 41,
-      Matt LaFleur burned a timeout to attempt a 59-yard field goal in 30&deg;F Lambeau air and
-      9 mph wind instead of taking a 5-yard delay-of-game penalty and punting.
+      In Week 14 against Buffalo, leading 30&ndash;20 late in the 3rd quarter on 4th-and-11 at the
+      Bills&rsquo; 41, Matt LaFleur burned a timeout to attempt a 59-yard field goal in 30&deg;F
+      Lambeau air and 9 mph wind instead of taking a 5-yard delay-of-game penalty and punting.
     </p>
   </div>
 
   <!-- 4 Open Typographic Metrics -->
   <div class="mt-7 grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4">
     <div>
-      <p class="text-xs font-medium text-muted">Win Impact</p>
+      <p class="text-xs font-medium text-muted">Win impact</p>
       <p class="num mt-1 text-2xl font-semibold text-amber sm:text-3xl">
         &minus;{Math.abs(actual.ewpa.kick_vs_punt_pct).toFixed(1)}%
       </p>
       <p class="mt-1 text-xs leading-snug text-text-secondary">
         <span class="num font-medium text-text">
-          {(actual.ewpa.prob_kick_beats_punt * 100).toFixed(1)}%
+          {((1 - actual.ewpa.prob_kick_beats_punt) * 100).toFixed(0)}%
         </span>{" "}
-        chance kick beat punt
+        confidence punt was better
       </p>
     </div>
 
     <div>
-      <p class="text-xs font-medium text-muted">Make Odds</p>
+      <p class="text-xs font-medium text-muted">Make odds</p>
       <p class="num mt-1 text-2xl font-semibold text-text sm:text-3xl">
         {pMakePct.toFixed(1)}%
       </p>
@@ -61,23 +58,24 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
     </div>
 
     <div>
-      <p class="text-xs font-medium text-muted">Breakeven</p>
+      <p class="text-xs font-medium text-muted">Needed to beat punt</p>
       <p class="num mt-1 text-2xl font-semibold text-text sm:text-3xl">
         {beBurnPct.toFixed(1)}%
       </p>
       <p class="mt-1 text-xs leading-snug text-text-secondary">
-        <span class="num font-medium text-text">{beKeepPct.toFixed(1)}%</span> keeping timeout
+        <span class="num font-medium text-text">{beKeepPct.toFixed(1)}%</span> without burning a
+        timeout
       </p>
     </div>
 
     <div>
-      <p class="text-xs font-medium text-muted">Win Odds Swing</p>
+      <p class="text-xs font-medium text-muted">Actual win odds</p>
       <p class="num mt-1 text-2xl font-semibold text-amber sm:text-3xl">
         {flagship.realized.pre_vegas_wp_pct.toFixed(0)}% &rarr;{" "}
         {flagship.realized.post_vegas_wp_pct.toFixed(0)}%
       </p>
       <p class="mt-1 text-xs leading-snug text-text-secondary">
-        Short kick; Bills scored from 49
+        Missed short; Bills took over at the 49
       </p>
     </div>
   </div>
@@ -87,14 +85,14 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
     <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
       <span class="inline-flex items-center gap-1.5 font-medium text-text">
         <span class="inline-block h-2.5 w-2.5 rounded-full bg-accent-bright" aria-hidden="true" />
-        Make odds <strong class="num font-mono">{pMakePct.toFixed(1)}%</strong>
+        Make odds
         <span class="num text-muted">
-          ({pLoPct.toFixed(0)}&ndash;{pHiPct.toFixed(0)}%)
+          ({pLoPct.toFixed(0)}&ndash;{pHiPct.toFixed(0)}% range)
         </span>
       </span>
       <span class="inline-flex items-center gap-1.5 font-semibold text-amber">
         <span class="inline-block h-2.5 w-0.5 bg-amber" aria-hidden="true" />
-        Breakeven <span class="num font-mono">{beBurnPct.toFixed(1)}%</span>
+        Needed to beat punt
       </span>
     </div>
 
@@ -103,12 +101,11 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
       data-p-make={pMakePct.toFixed(2)}
       data-p-lo={pLoPct.toFixed(2)}
       data-p-hi={pHiPct.toFixed(2)}
-      data-be-keep={beKeepPct.toFixed(2)}
       data-be-burn={beBurnPct.toFixed(2)}
       viewBox={`0 0 ${barW} ${barH}`}
       class="mt-1.5 block h-[34px] w-full"
       role="img"
-      aria-label={`Estimated make odds ${pMakePct.toFixed(1)}% (range ${pLoPct.toFixed(0)}% to ${pHiPct.toFixed(0)}%) versus breakeven threshold ${beBurnPct.toFixed(1)}%`}
+      aria-label={`Estimated make odds ${pMakePct.toFixed(1)}% (range ${pLoPct.toFixed(0)}% to ${pHiPct.toFixed(0)}%) versus ${beBurnPct.toFixed(1)}% needed to beat punting`}
     >
       <rect data-gap-track x={barPadL} y="11" width={barTrackW} height="12" rx="6" class="lab-bar-track" />
       <rect
@@ -120,23 +117,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
         rx="8"
         class="lab-gap-range"
       />
-      <rect
-        data-gap-shift
-        x={barX(beKeepPct).toFixed(1)}
-        y="11"
-        width={(barX(beBurnPct) - barX(beKeepPct)).toFixed(1)}
-        height="12"
-        class="lab-gap-to-shift"
-      />
       <circle data-gap-dot cx={barX(pMakePct).toFixed(1)} cy="17" r="6" class="lab-cal-dot" />
-      <line
-        data-gap-keep
-        x1={barX(beKeepPct).toFixed(1)}
-        y1="5"
-        x2={barX(beKeepPct).toFixed(1)}
-        y2="29"
-        class="lab-marker-line"
-      />
       <line
         data-gap-burn
         x1={barX(beBurnPct).toFixed(1)}

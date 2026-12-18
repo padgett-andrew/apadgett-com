@@ -113,17 +113,14 @@ const allProjects = (await getCollection("projects")).sort(
         {
           allProjects.map((project) => (
             <article class="cv-print-item">
-              <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 class="text-base font-semibold text-text">
-                  <a
-                    href={`/projects/${project.id}`}
-                    class="transition-colors hover:text-accent-bright"
-                  >
-                    {project.data.title}
-                  </a>
-                </h3>
-                <span class="num text-xs font-medium text-muted">{project.data.timeframe}</span>
-              </div>
+              <h3 class="text-base font-semibold text-text">
+                <a
+                  href={`/projects/${project.id}`}
+                  class="transition-colors hover:text-accent-bright"
+                >
+                  {project.data.title}
+                </a>
+              </h3>
               <p class="mt-1.5 text-sm leading-relaxed text-text-secondary">
                 {project.data.summary}
               </p>

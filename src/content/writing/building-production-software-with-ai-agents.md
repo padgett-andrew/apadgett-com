@@ -21,29 +21,11 @@ Shipping durable software with AI agents depends far more on the institutional r
 
 Early on, I wrote long instruction files to codify every convention in prose. Agents routinely skipped paragraphs buried halfway down the manual or followed stale rules contradicted by a newer refactor. Short contracts hold up far better. Every repository opens with a terse `AGENTS.md` covering layer boundaries, security invariants, and the exact verification command required before merge, paired with an `ARCHITECTURE.md` map and concise decision records. Recurring procedures, such as adding a PostgreSQL table with row-level security or wiring an API endpoint, live in narrow skills loaded on demand.
 
-Written norms still erode unless continuous integration prices every shortcut. Across my nine application and library codebases, CI enforces a 400-line soft warning and a 500-line hard ceiling on hand-written source files. Whenever a feature would push a module past the ceiling, the build fails until the agent extracts pure helpers, schemas, or sub-components into focused files.
+Written norms still erode unless continuous integration prices every shortcut. Across my nine application and library codebases (every repo except my shell-and-YAML ops config), CI enforces a 400-line soft warning and a 500-line hard ceiling on hand-written source files. Whenever a feature would push a module past the ceiling, the build fails until the agent extracts pure helpers, schemas, or sub-components into focused files.
 
 A two-act natural experiment inside my own workspace settled any doubt about whether those gates work. When I first built an internal home portal without a size ceiling, the exact same coding agents stretched its client script to **980 lines** and its stylesheet to **880 lines**. Once I brought that portal under [`@apadgett/standards`](https://github.com/padgett-andrew/workflows) and [`@apadgett/design`](https://github.com/padgett-andrew/padgett-design), the failing gate forced a clean split into focused JavaScript and CSS modules, dropping its largest file to **299 lines**.
 
 Across all nine size-gated codebases today, **0 of 985** governed source files exceed 500 lines, and seven codebases sit below even the 400-line target. When legacy code needs temporary breathing room, CI requires a time-boxed expiring exception rather than a silent permanent opt-out.
-
-<aside class="editorial-stat-strip" aria-label="Empirical file-size governance contrast across ten repositories">
-  <div class="editorial-stat-item">
-    <p class="editorial-stat-eyebrow">CI-Enforced Suite</p>
-    <p class="editorial-stat-value editorial-stat-value-accent">0 / 985</p>
-    <p class="editorial-stat-note">Governed source files exceeding the 500-line ceiling across nine codebases.</p>
-  </div>
-  <div class="editorial-stat-item">
-    <p class="editorial-stat-eyebrow">Before vs. After Gate</p>
-    <p class="editorial-stat-value editorial-stat-value-warn">980 → 299</p>
-    <p class="editorial-stat-note">Peak file length in my home portal before adding a size gate versus after modularization.</p>
-  </div>
-  <div class="editorial-stat-item">
-    <p class="editorial-stat-eyebrow">Control Plane</p>
-    <p class="editorial-stat-value">10 repos</p>
-    <p class="editorial-stat-note">TypeScript, Go, Python, and infrastructure repositories governed under one automated rule set.</p>
-  </div>
-</aside>
 
 <figure class="editorial-chart bleed-mobile" data-essay-chart="agent-governance-ceiling">
   <div class="editorial-chart-head">
@@ -57,7 +39,7 @@ Across all nine size-gated codebases today, **0 of 985** governed source files e
   <div class="editorial-chart-stage">
     <svg class="editorial-chart-svg" role="img" aria-label="Horizontal bar chart comparing largest source file line counts across nine size-gated codebases against the home portal before adding the 500-line cap"></svg>
   </div>
-  <figcaption class="editorial-chart-caption">Across 985 governed source files in nine codebases, zero exceed the 500-line hard cap and seven codebases sit below the 400-line target.</figcaption>
+  <figcaption class="editorial-chart-caption">Nine codebases governed by automated file-size limits (excludes shell/YAML ops configs).</figcaption>
 </figure>
 
 <aside class="editorial-pullquote">
@@ -68,7 +50,7 @@ Across all nine size-gated codebases today, **0 of 985** governed source files e
 
 Line caps stop vertical bloat, yet they won't stop an agent from slipping a SQL query into an HTTP handler, pulling Node APIs into an edge bundle, or letting architecture docs rot. A single local verification command mirrors CI across every repository. Alongside shared formatting, strict typechecking, and dead-code rules, one lightweight CLI inside `@apadgett/standards` runs four cross-repo guards that enforce file-size ceilings, block accidental secrets, verify that file paths and commands documented in `AGENTS.md` and `ARCHITECTURE.md` still exist on disk, and catch destructive database migrations before they ship.
 
-Each language ecosystem also enforces its own architectural seams mechanically. In my TypeScript apps ([Household Finance](/projects/personal-finance), [Minneapolis Weather](https://github.com/padgett-andrew/weather), and [Kantorei](/projects/kantorei)), dependency checks block circular and upward imports, while separate compiler configs keep Node-only code out of edge bundles. Automated code-structure tests cover what generic linters miss, verifying that every server endpoint requires explicit authentication and that every household table carries PostgreSQL row-level security.
+Each language ecosystem also enforces its own architectural seams mechanically. In my TypeScript apps ([Household Finance](/projects/personal-finance), [Minneapolis Weather](/projects/weather), and [Kantorei](/projects/kantorei)), dependency checks block circular and upward imports, while separate compiler configs keep Node-only code out of edge bundles. Automated code-structure tests cover what generic linters miss, verifying that every server endpoint requires explicit authentication and that every household table carries PostgreSQL row-level security.
 
 In [Macros](/projects/macros), Go lint rules enforce a strict three-layer backend so HTTP handlers never import database packages and domain services never import web frameworks. Automated route tests inspect every API endpoint to confirm user identity comes only from the authenticated session, never from URL parameters, and that unauthenticated requests are rejected. CI then regenerates the OpenAPI schema and frontend TypeScript client on every commit, failing the build if backend and frontend contracts diverge by a single field.
 

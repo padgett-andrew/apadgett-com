@@ -31,11 +31,10 @@ const calLinePath = calBins
       Trained only on 2016&ndash;2023 kicks and tested on{" "}
       <strong class="num font-semibold text-text">
         {validation.kick_walkforward.test_n.toLocaleString("en-US")} unseen kicks from
-        2024&ndash;2026</strong>, adding weather physics beats a distance-only model on 50+ yard
-      attempts. On the longest kicks, actual make rates ran{" "}
+        2024&ndash;2026</strong>, adding weather beats a distance-only model on 50+ yard attempts. On
+      the longest kicks, actual make rates ran{" "}
       <strong class="num font-semibold text-amber">5 to 6 percentage points</strong> higher than
-      predicted because NFL kickers improved faster than the 2016&ndash;2023 trend &mdash; a real
-      shift the blind test surfaces rather than hides.
+      predicted because NFL kickers improved faster than the 2016&ndash;2023 trend.
     </p>
 
     <svg
@@ -79,8 +78,7 @@ const calLinePath = calBins
       }
     </svg>
     <p class="mt-1 text-center text-xs text-muted">
-      Predicted vs. actual make rate (amber dots show where 2024&ndash;2026 long kicks beat
-      predictions)
+      Predicted (horizontal) vs. actual make rate; amber dots mark long kicks.
     </p>
   </div>
 
@@ -104,10 +102,10 @@ const calLinePath = calBins
         <thead>
           <tr class="border-b border-border/60 text-xs text-muted">
             <th class="py-2 pr-3 font-medium">Conditions</th>
-            <th class="hidden px-3 py-2 text-right font-medium sm:table-cell">4th Downs</th>
+            <th class="hidden px-3 py-2 text-right font-medium sm:table-cell">4th downs</th>
             <th class="px-2 py-2 text-right font-medium sm:px-3">Kicks</th>
-            <th class="px-2 py-2 text-right font-medium sm:px-3">Kick Rate</th>
-            <th class="py-2 pl-2 text-right font-medium sm:pl-3">Made</th>
+            <th class="px-2 py-2 text-right font-medium sm:px-3">Kick rate</th>
+            <th class="py-2 pl-2 text-right font-medium sm:pl-3">Make rate</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-border/40">

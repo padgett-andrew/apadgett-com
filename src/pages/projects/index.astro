@@ -33,10 +33,7 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
           id="more-projects"
           class="mt-14 scroll-mt-24 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12"
         >
-          <h2 class="font-display text-2xl font-medium tracking-tight text-text">
-            More Projects
-          </h2>
-          <div class="mt-6 grid gap-6 md:grid-cols-2">
+          <div class="grid gap-6 md:grid-cols-2">
             {additionalProjects.map((project) => (
               <ProjectCompactCard project={project} />
             ))}
@@ -52,11 +49,8 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
     class="mt-14 scroll-mt-24 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12"
   >
     <h2 id="systems-heading" class="font-display text-2xl font-medium tracking-tight text-text">
-      Systems &amp; Craft
+      Shared Libraries
     </h2>
-    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">
-      Shared design and engineering foundations that keep my apps consistent and dependable.
-    </p>
 
     <div class="mt-6 grid gap-5 md:grid-cols-2">
       <div class="tonal-tile flex flex-col p-5 sm:p-6">
@@ -64,9 +58,8 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
           @apadgett/design
         </h3>
         <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-          A shared design system providing color tokens, self-hosted typography, responsive SVG
-          charts, and reusable UI components across my apps. Includes an automated test suite that
-          enforces color contrast, reduced-motion support, and mobile usability in CI.
+          Shared color tokens, self-hosted typography, responsive SVG charts, and UI components with
+          automated contrast and accessibility tests.
         </p>
         <div class="mt-auto pt-4">
           <a
@@ -82,13 +75,11 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
 
       <div class="tonal-tile flex flex-col p-5 sm:p-6">
         <h3 class="font-display text-lg font-medium tracking-tight text-text">
-          @apadgett/standards &amp; Reusable Workflows
+          @apadgett/standards
         </h3>
         <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-          Shared linting, architecture, and code-quality checks that enforce file-size limits,
-          secret hygiene, and safe database migrations. Paired with reusable GitHub Actions
-          workflows for builds, preview deployments, health checks, and automated rollbacks across
-          my repositories.
+          Shared code-quality rules and reusable GitHub Actions workflows for builds, preview
+          deployments, health checks, and automated rollbacks.
         </p>
         <div class="mt-auto pt-4">
           <a

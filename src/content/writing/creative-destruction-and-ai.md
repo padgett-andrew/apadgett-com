@@ -32,10 +32,6 @@ Traditional antitrust, anchored in short-term consumer prices, misses much of wh
 
 Regulatory design carries a parallel risk. In a democracy, dominant incumbents rarely lobby to outlaw new technology; they favor intricate compliance regimes after they've already achieved scale. [Heavy compute thresholds](https://law-ai.org/the-role-of-compute-thresholds-for-ai-governance/) or federal licensing gates framed around safety can quietly entrench today's frontier labs at the expense of open-weight ecosystems and smaller challengers. Prioritizing interoperability, data portability, and mandatory sunset clauses helps prevent well-intentioned rules from hardening into permanent barriers.
 
-<aside class="editorial-pullquote">
-  <p>In a democracy, dominant incumbents rarely lobby to outlaw new technology; they favor intricate compliance regimes after they've already achieved scale.</p>
-</aside>
-
 Tax policy deserves the same scrutiny. The US tax code [taxes human labor heavily while subsidizing software and capital equipment](https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/) through accelerated write-offs. That asymmetry nudges firms toward what Acemoglu and Pascual Restrepo term ["so-so automation,"](https://www.aeaweb.org/articles?id=10.1257/jep.33.2.3) replacing workers even when net productivity gains are thin. Restoring tax neutrality between capital and labor wouldn't impede AI adoption; it would stop tilting corporate incentives toward displacement over augmentation and new task creation.
 
 <figure class="editorial-chart bleed-mobile" data-essay-chart="econ-tax-asymmetry">
@@ -63,22 +59,8 @@ Offsetting residual earnings risk requires broader participation in capital mark
 
 Geographic mobility matters just as much. Restrictive local zoning operates like an extractive moat for incumbent homeowners, [choking housing supply in the metropolitan areas](https://www.aeaweb.org/articles?id=10.1257/mac.20170388) where AI-driven industries cluster; Chang-Tai Hsieh and Enrico Moretti estimate those constraints lowered aggregate US growth by 36% between 1964 and 2009. Letting high-demand cities build gives workers a realistic path to relocate where new opportunities emerge.
 
-<aside class="editorial-stat-strip" aria-label="Three empirical bottlenecks to household adaptability">
-  <div class="editorial-stat-item">
-    <p class="editorial-stat-eyebrow">Labor Lock-In</p>
-    <p class="editorial-stat-value editorial-stat-value-accent">~18%</p>
-    <p class="editorial-stat-note">US workers bound by a non-compete agreement, curbing job switches alongside employer-tied health benefits.</p>
-  </div>
-  <div class="editorial-stat-item">
-    <p class="editorial-stat-eyebrow">Later Listings</p>
-    <p class="editorial-stat-value editorial-stat-value-warn">5 → 12+ yrs</p>
-    <p class="editorial-stat-note">Median US firm age at IPO since 1999–2000, keeping early compounding inside private markets.</p>
-  </div>
-  <div class="editorial-stat-item">
-    <p class="editorial-stat-eyebrow">Zoning Drag</p>
-    <p class="editorial-stat-value">−36%</p>
-    <p class="editorial-stat-note">Estimated loss to aggregate US growth (1964–2009) from housing constraints in high-productivity metros.</p>
-  </div>
+<aside class="editorial-pullquote">
+  <p>An institutional investor can hedge away technological disruption. A mid-career household needs portable benefits, buildable cities, and public equity access to do the same.</p>
 </aside>
 
 ## AI and the Durability of American Dynamism
