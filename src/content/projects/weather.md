@@ -8,6 +8,7 @@ featured: false
 order: 5
 liveUrl: "https://weather.apadgett.com"
 liveLabel: "Live app"
+repoUrl: "https://github.com/padgett-andrew/weather"
 ---
 
 ## Why I Built It
