@@ -20,7 +20,7 @@ I designed Household Finance around two constraints: a 10-second daily check-in 
 ## Trade-offs & What I Chose Not to Build
 
 ### Read-only rebalancing instead of brokerage execution
-Link-and-trade automation raises security liability without improving allocation decisions. Parent retirement accounts link directly to nested brokerage sub-accounts to eliminate double-counting, and ETFs and collective investment trusts decompose into underlying US, international, and fixed-income weights for a buy-only rebalancing calculator alongside a separate Monte Carlo retirement planner.
+Link-and-trade automation raises security liability without improving allocation decisions. Parent retirement accounts link directly to nested brokerage sub-accounts to eliminate double-counting, and ETFs and collective investment trusts decompose into underlying US, international, and fixed-income weights for a buy-only rebalancing calculator. Those same look-through X-Ray weights feed directly into the Monte Carlo retirement planner, deriving portfolio-specific return and volatility assumptions and simulating tax-bucket-aware decumulation across taxable, tax-deferred, and Roth accounts instead of relying on flat averages.
 
 ### Dual ingestion instead of single-aggregator lock-in
 Bank aggregators break unpredictably. Supporting both automated bank sync and structured CSV import on the same daily pipeline means a stalled bank connection never freezes household tracking.
@@ -30,8 +30,8 @@ Raw bank feeds drop to `$0` during weekend maintenance windows and duplicate pen
 
 ## Where AI Fits vs. Deterministic Code
 
-Accounting math, recurring bill rules, transfer matching, and merchant memory learned from prior edits run deterministically first. AI only steps in where rules run out: schema-validated categorization for unfamiliar merchants and optional on-demand financial briefings or metric explainers. Whenever AI is disabled or unavailable, every view falls back cleanly to deterministic summaries rather than blocking the interface.
+Accounting math, recurring bill rules, transfer matching, and merchant memory learned from prior edits run deterministically first. AI only steps in where rules run out: schema-validated categorization for unfamiliar merchants and optional on-demand financial briefings or metric explainers. Every AI briefing passes through a deterministic numeric-faithfulness verifier that checks dollar and percentage claims against source figures, backed by an offline evaluation suite that tests grounding and edge cases before changes ship. Whenever AI is disabled or unavailable, every view falls back cleanly to deterministic summaries rather than blocking the interface.
 
 ## Validation & Security
 
-Sign-in pairs WebAuthn Passkeys with email authentication, and every query is scoped by household with PostgreSQL row-level security policies enabled across tables. Automated test suites verify accounting precision, household isolation invariants, dark/light WCAG contrast compliance, and Cloudflare Workers compatibility before deployment.
+Sign-in pairs WebAuthn Passkeys with email authentication, alongside a one-click live demo seeded with multi-account household history and precomputed verified AI briefings so visitors can explore the workspace immediately without creating an account. Every query is scoped by household with PostgreSQL row-level security policies enabled across tables. Automated test suites verify accounting precision, numeric faithfulness, household isolation invariants, dark/light WCAG contrast compliance, and Cloudflare Workers compatibility before deployment.

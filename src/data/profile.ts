@@ -49,10 +49,10 @@ export interface ProfileConfig {
 export const profile: ProfileConfig = {
   name: "Andrew Padgett",
   monogram: "AP",
-  headline: "Product Leader · Payments, Data & AI Systems",
+  headline: "Product Leader · FinTech & Decision Systems",
   location: "Minneapolis, MN",
   homeBio:
-    "I lead Bill Pay product strategy at Optum Financial, moving $600M+ a year for over 500k monthly users. Across payments platforms, consumer tools, and statistical models, I pair deterministic engineering with practical AI so people have clear, honest context for confident decisions.",
+    "I lead Bill Pay product strategy at Optum Financial, moving $600M+ a year for over 500k monthly users. I build software and empirical models around a simple premise: good decisions require clear information, honest uncertainty, and tools that earn trust.",
   cvSummary:
     "Payments and financial product leader with a data science background. I take platforms from initial architecture to scale, backed by hands-on analytics, AI tooling, and full-stack engineering.",
   links: {
