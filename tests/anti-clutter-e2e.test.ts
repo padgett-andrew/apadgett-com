@@ -221,7 +221,9 @@ describe("Tier 2 — Boundary & Corner Cases (AC-T2-1..20)", () => {
     expect(nflMain).toMatch(/title="Burned a timeout before attempting this kick"[^>]*>\s*TO\s*<\/span>/);
 
     const scrMain = mainOf("projects/decision-lab/screening-thresholds/index.html");
-    expect(scrMain.match(/data-screening-preset="[^"]+"[^>]*class="[^"]*\blab-chip\b/g)?.length).toBe(6);
+    expect(scrMain.match(/data-screening-preset="[^"]+"[^>]*class="[^"]*\blab-chip\b/g)?.length).toBe(7);
+    expect(scrMain).toContain('data-screening-preset="whole_body_mri"');
+    expect(visibleText(scrMain)).not.toContain("[object Object]");
 
     for (const file of collectFiles(path.join(rootDir, "src"), [".ts", ".astro", ".js", ".css"])) {
       expect(fs.readFileSync(file, "utf8"), path.relative(rootDir, file)).not.toMatch(/project-ui|accentPillClass/);

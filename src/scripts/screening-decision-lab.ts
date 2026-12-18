@@ -124,8 +124,8 @@ function initScreeningLab(): void {
     els.se2.value = (state.confirmSensitivity * 100).toFixed(1);
     els.sp2.value = (state.confirmSpecificity * 100).toFixed(1);
 
-    const maxC1 = Math.max(0.3, state.fpCost * 0.25);
-    const maxC2 = Math.max(0.5, state.fpCost * 0.5);
+    const maxC1 = Math.max(0.3, state.fpCost * 0.25, state.testCost * 1.5);
+    const maxC2 = Math.max(0.5, state.fpCost * 0.5, state.confirmTestCost * 1.5);
     els.c1.max = maxC1.toFixed(2);
     els.c1.step = (maxC1 / 30).toFixed(3);
     els.c1.value = Math.min(maxC1, state.testCost).toFixed(3);
@@ -280,17 +280,59 @@ function initScreeningLab(): void {
     })
   );
 
+  function loadPreset(
+    presetId: string,
+    opts?: { prevalence?: number; twoStage?: boolean; scrollToLab?: boolean }
+  ): void {
+    const target = presets.find((p) => p.id === presetId);
+    if (!target) return;
+    activePreset = target;
+    Object.assign(state, presetToParams(target));
+    const hasCustomPrev =
+      typeof opts?.prevalence === "number" &&
+      Number.isFinite(opts.prevalence) &&
+      opts.prevalence > 0 &&
+      opts.prevalence < 1;
+    if (hasCustomPrev && opts?.prevalence !== undefined) {
+      state.prevalence = opts.prevalence;
+    }
+    if (typeof opts?.twoStage === "boolean") {
+      state.twoStageEnabled = opts.twoStage;
+    }
+    customTouched = hasCustomPrev;
+    scrubPrev = null;
+    setActivePresetChip(hasCustomPrev ? null : target.id);
+    syncControls();
+    render();
+    if (opts?.scrollToLab) {
+      const reduced =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const sim = document.getElementById("screening-simulator") ?? root;
+      sim?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    }
+  }
+
   presetBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const target = presets.find((p) => p.id === btn.dataset.screeningPreset);
-      if (!target) return;
-      activePreset = target;
-      Object.assign(state, presetToParams(target));
-      customTouched = false;
-      scrubPrev = null;
-      setActivePresetChip(target.id);
-      syncControls();
-      render();
+      if (btn.dataset.screeningPreset) {
+        loadPreset(btn.dataset.screeningPreset);
+      }
+    });
+  });
+
+  const jumpBtns = root.querySelectorAll<HTMLButtonElement>("[data-screening-jump]");
+  jumpBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const presetId = btn.dataset.screeningJump;
+      if (!presetId) return;
+      const prevRaw = btn.dataset.screeningPrev;
+      const prevalence = prevRaw ? Number(prevRaw) : undefined;
+      const twoStage =
+        btn.dataset.screeningTwostage !== undefined
+          ? btn.dataset.screeningTwostage === "true"
+          : undefined;
+      loadPreset(presetId, { prevalence, twoStage, scrollToLab: true });
     });
   });
 
