@@ -1,0 +1,19 @@
+---
+import ScreeningCalibrationSection from "./ScreeningCalibrationSection.astro";
+import ScreeningMethodology from "./ScreeningMethodology.astro";
+import ScreeningSimulator from "./ScreeningSimulator.astro";
+---
+
+<section
+  id="screening-lab"
+  class="space-y-12 sm:space-y-16"
+  aria-label="Interactive Decision Lab — Screening Thresholds"
+>
+  <ScreeningSimulator />
+  <ScreeningCalibrationSection />
+  <ScreeningMethodology />
+</section>
+
+<script>
+  import "../../scripts/screening-decision-lab";
+</script>

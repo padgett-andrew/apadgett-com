@@ -6,6 +6,7 @@ export interface KickerProfile {
   attempts_50plus: number;
   theta_mean: number;
   theta_sd: number;
+  cov_beta_theta?: number[];
   fg_oe_50yd_pct: number;
   note: string;
 }

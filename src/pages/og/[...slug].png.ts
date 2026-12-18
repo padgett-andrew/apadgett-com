@@ -73,6 +73,33 @@ export const getStaticPaths: GetStaticPaths = async () => {
     });
   }
 
+  paths.push(
+    {
+      params: { slug: "projects/decision-lab/nfl-fourth-down" },
+      props: {
+        card: {
+          title: "NFL 4th Downs",
+          description:
+            "Weather-adjusted hierarchical kicking model across 11 NFL seasons, timeout option value, and walk-forward validation.",
+          meta: "Decision Lab · Study 01",
+          accent: "plum",
+        },
+      },
+    },
+    {
+      params: { slug: "projects/decision-lab/screening-thresholds" },
+      props: {
+        card: {
+          title: "Why More Tests Is Bad, Actually",
+          description:
+            "How low base rates, asymmetric error costs, and correlated tests determine when screening helps and when it causes net harm.",
+          meta: "Decision Lab · Study 02",
+          accent: "plum",
+        },
+      },
+    }
+  );
+
   for (const post of posts) {
     const minutes = estimateReadingMinutes(post.body);
     const dateStr = post.data.publishedAt.toLocaleDateString("en-US", {

@@ -71,7 +71,7 @@ describe("Responsive showcase, phone framing, and Decision Lab card", () => {
       expect(cardMatch, `missing DecisionLabCard in ${rel}`).not.toBeNull();
       const cardHtml = cardMatch![1];
 
-      expect(cardHtml, `${rel} study eyebrow`).toContain("First published study");
+      expect(cardHtml, `${rel} study eyebrow`).toContain("2 live studies");
       expect(cardHtml, `${rel} multi-study footer`).toContain("statistical and policy studies");
       expect(cardHtml, `${rel} breakeven label`).toContain("Needed to beat punt");
       expect(cardHtml, `${rel} make odds label`).toContain("Make odds");

@@ -21,13 +21,21 @@ const ESSAYS = [
   "invert-the-burden-of-proof",
   "rebuilding-kantorei",
 ] as const;
+const DECISION_LAB_STUDIES = [
+  "nfl-fourth-down",
+  "screening-thresholds",
+] as const;
 const ALL_HTML_PAGES = [
   "index.html", "404.html", "cv/index.html", "projects/index.html", "writing/index.html",
-  ...PROJECTS.map(([s]) => `projects/${s}/index.html`), ...ESSAYS.map((s) => `writing/${s}/index.html`),
+  ...PROJECTS.map(([s]) => `projects/${s}/index.html`),
+  ...DECISION_LAB_STUDIES.map((s) => `projects/decision-lab/${s}/index.html`),
+  ...ESSAYS.map((s) => `writing/${s}/index.html`),
 ];
 const OG_PNG_PATHS = [
   "og/home.png", "og/projects.png", "og/writing.png", "og/cv.png",
-  ...PROJECTS.map(([s]) => `og/projects/${s}.png`), ...ESSAYS.map((s) => `og/writing/${s}.png`),
+  ...PROJECTS.map(([s]) => `og/projects/${s}.png`),
+  ...DECISION_LAB_STUDIES.map((s) => `og/projects/decision-lab/${s}.png`),
+  ...ESSAYS.map((s) => `og/writing/${s}.png`),
 ];
 const ENTITIES: Record<string, string> = {
   "&amp;": "&", "&#38;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'",
@@ -187,7 +195,7 @@ describe("Tier 1 — Feature Coverage (AC-T1-1..20)", () => {
     expect(ogRouteSrc).not.toMatch(/\beyebrow\s*:/);
     for (const banned of ['"Overview"', '"Curriculum Vitae"', "project.data.category"]) expect(ogRouteSrc).not.toContain(banned);
 
-    expect(OG_PNG_PATHS.length).toBe(13);
+    expect(OG_PNG_PATHS.length).toBe(15);
     for (const rel of OG_PNG_PATHS) {
       const full = path.join(distDir, rel);
       expect(fs.existsSync(full), `missing ${rel}`).toBe(true);
@@ -207,10 +215,13 @@ describe("Tier 2 — Boundary & Corner Cases (AC-T2-1..20)", () => {
       }
     }
 
-    const dlMain = mainOf("projects/decision-lab/index.html");
-    expect(dlMain.match(/data-preset="[^"]+"[^>]*class="[^"]*\blab-chip\b/g)?.length).toBe(5);
-    expect(dlMain.match(/data-explorer-filter="[^"]+"[^>]*class="[^"]*\blab-chip\b/g)?.length).toBe(4);
-    expect(dlMain).toMatch(/title="Burned a timeout before attempting this kick"[^>]*>\s*TO\s*<\/span>/);
+    const nflMain = mainOf("projects/decision-lab/nfl-fourth-down/index.html");
+    expect(nflMain.match(/data-preset="[^"]+"[^>]*class="[^"]*\blab-chip\b/g)?.length).toBe(5);
+    expect(nflMain.match(/data-explorer-filter="[^"]+"[^>]*class="[^"]*\blab-chip\b/g)?.length).toBe(4);
+    expect(nflMain).toMatch(/title="Burned a timeout before attempting this kick"[^>]*>\s*TO\s*<\/span>/);
+
+    const scrMain = mainOf("projects/decision-lab/screening-thresholds/index.html");
+    expect(scrMain.match(/data-screening-preset="[^"]+"[^>]*class="[^"]*\blab-chip\b/g)?.length).toBe(6);
 
     for (const file of collectFiles(path.join(rootDir, "src"), [".ts", ".astro", ".js", ".css"])) {
       expect(fs.readFileSync(file, "utf8"), path.relative(rootDir, file)).not.toMatch(/project-ui|accentPillClass/);
@@ -368,12 +379,19 @@ describe("Tier 4 — Built-Site End-User Walkthrough (W2)", () => {
         expect(targets.some((p) => fs.existsSync(p) && fs.statSync(p).isFile()), `${rel} -> ${clean}`).toBe(true);
       }
     }
-    for (const route of ["/", "/projects", "/writing", "/cv", "/rss.xml", ...PROJECTS.map(([s]) => `/projects/${s}`), ...ESSAYS.map((s) => `/writing/${s}`)]) {
+    for (const route of [
+      "/", "/projects", "/writing", "/cv", "/rss.xml",
+      ...PROJECTS.map(([s]) => `/projects/${s}`),
+      ...DECISION_LAB_STUDIES.map((s) => `/projects/decision-lab/${s}`),
+      ...ESSAYS.map((s) => `/writing/${s}`),
+    ]) {
       expect(visited.has(route), `unreachable ${route}`).toBe(true);
     }
     expect(visibleText(mainOf("index.html"))).toContain("Andrew Padgett");
     expect(mainOf("projects/personal-finance/index.html")).toContain('class="mobile-snap-row"');
     expect(mainOf("projects/decision-lab/index.html")).toContain('id="decision-lab"');
+    expect(mainOf("projects/decision-lab/nfl-fourth-down/index.html")).toContain('id="decision-lab"');
+    expect(mainOf("projects/decision-lab/screening-thresholds/index.html")).toContain('id="screening-lab"');
     expect(visibleText(mainOf("cv/index.html"))).toMatch(/Experience[\s\S]*Projects[\s\S]*Education[\s\S]*Skills/);
     expect(visibleText(mainOf("404.html"))).toContain("Page not found");
   });

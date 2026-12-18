@@ -3,7 +3,10 @@ import {
   buildKickFeatures,
   computeAirDensity,
   domeEquivalentDistance,
+  expectedExpitNormal,
   expit,
+  GAUSS_HERMITE_11_NODES,
+  GAUSS_HERMITE_11_WEIGHTS,
   predictKickPosterior,
   STANDARD_DOME_AIR_DENSITY,
 } from "./kicking";
@@ -13,7 +16,10 @@ export {
   buildKickFeatures,
   computeAirDensity,
   domeEquivalentDistance,
+  expectedExpitNormal,
   expit,
+  GAUSS_HERMITE_11_NODES,
+  GAUSS_HERMITE_11_WEIGHTS,
   predictKickPosterior,
   STANDARD_DOME_AIR_DENSITY,
 };
