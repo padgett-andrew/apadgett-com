@@ -256,10 +256,8 @@ describe("Static build CSP & privacy invariants", () => {
     expect(nflHtml).toContain('class="editorial-pullquote"');
     expect(econHtml).toContain('data-essay-chart="econ-tax-asymmetry"');
     expect(econHtml).toContain('class="editorial-pullquote"');
-    expect(econHtml).toContain('class="editorial-stat-strip"');
     expect(agentsHtml).toContain('data-essay-chart="agent-governance-ceiling"');
     expect(agentsHtml).toContain('class="editorial-pullquote"');
-    expect(agentsHtml).toContain('class="editorial-stat-strip"');
   });
 
   it("switches screenshots via the site-wide theme without per-screenshot toggle controls", () => {

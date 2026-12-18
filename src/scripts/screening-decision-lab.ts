@@ -4,16 +4,15 @@ import {
   DEFAULT_PRESET_ID,
   formatCostScale,
   formatCurveReadout,
-  formatFlaggedCount,
   formatHarmMultiple,
   formatLossHeading,
   formatLossValue,
   formatLossWithUnit,
   formatOverlap,
-  formatPresetName,
   formatSpecificityLabel,
   formatTest2Sublabel,
   formatTestCost,
+  IDLE_CURVE_READOUT,
 } from "./screening-lab/copy";
 import { renderIconArrayChart } from "./screening-lab/icon-array-chart";
 import { evaluateScreening, formatPrevalencePct, formatRegimeLabel } from "./screening-lab/math";
@@ -45,8 +44,6 @@ function presetToParams(preset: PresetRecord): ScreeningParams {
 
 function queryScreeningElements() {
   return {
-    domain: document.getElementById("scr-preset-domain") as HTMLElement,
-    unitDetail: document.getElementById("scr-preset-unit") as HTMLElement,
     headline: document.getElementById("scr-verdict-headline") as HTMLElement,
     summary: document.getElementById("scr-verdict-summary") as HTMLElement,
     outPpv: document.getElementById("scr-out-ppv") as HTMLElement,
@@ -77,6 +74,7 @@ function queryScreeningElements() {
     c2: document.getElementById("scr-c2") as HTMLInputElement,
     c2Val: document.getElementById("scr-c2-val") as HTMLElement,
     lossHeading: document.getElementById("scr-loss-heading") as HTMLElement,
+    lossScale: document.getElementById("scr-loss-scale") as HTMLElement,
     lossNever: document.getElementById("scr-loss-never") as HTMLElement,
     lossSingle: document.getElementById("scr-loss-single") as HTMLElement,
     lossTwoStage: document.getElementById("scr-loss-twostage") as HTMLElement,
@@ -86,7 +84,6 @@ function queryScreeningElements() {
     cardTwoStage: document.getElementById("scr-card-twostage") as HTMLElement,
     cardAlways: document.getElementById("scr-card-always") as HTMLElement,
     iconStage: document.getElementById("scr-icon-stage") as HTMLElement,
-    iconFlagged: document.getElementById("scr-icon-flagged") as HTMLElement,
     countTp: document.getElementById("scr-count-tp") as HTMLElement,
     countFp: document.getElementById("scr-count-fp") as HTMLElement,
     countFn: document.getElementById("scr-count-fn") as HTMLElement,
@@ -123,28 +120,25 @@ function syncScreeningControls(els: ScreeningElements, state: ScreeningParams): 
 function updateCurveReadoutText(
   els: ScreeningElements,
   state: ScreeningParams,
-  ev: ReturnType<typeof evaluateScreening>,
   scrubPrev: number | null
 ): void {
   if (scrubPrev !== null) {
     const scrubbed = evaluateScreening({ ...state, prevalence: scrubPrev });
-    els.curveReadout.textContent = formatCurveReadout(scrubbed, scrubPrev, true);
+    els.curveReadout.textContent = formatCurveReadout(scrubbed, scrubPrev);
     return;
   }
-  els.curveReadout.textContent = formatCurveReadout(ev, state.prevalence, false);
+  els.curveReadout.textContent = IDLE_CURVE_READOUT;
 }
 
 function renderScreeningState(
   els: ScreeningElements,
   state: ScreeningParams,
   activePreset: PresetRecord,
-  customTouched: boolean,
   scrubPrev: number | null
 ): RegimeCurveRenderState {
   const ev = evaluateScreening(state);
   const active = ev.active;
   const unit = activePreset.cost_unit;
-  const presetName = formatPresetName(activePreset);
 
   els.prevalenceVal.textContent = formatPrevalencePct(state.prevalence);
   els.se1Val.textContent = `${(state.sensitivity * 100).toFixed(1)}%`;
@@ -157,8 +151,6 @@ function renderScreeningState(
   els.c1Val.textContent = formatTestCost(state.testCost, unit);
   els.c2Val.textContent = formatTestCost(state.confirmTestCost, unit);
 
-  els.domain.textContent = customTouched ? `${presetName} · Custom` : presetName;
-  els.unitDetail.textContent = formatCostScale(activePreset, state);
   els.test2Label.textContent = formatTest2Sublabel(activePreset, ev.single.ppv, ev.twoStage.ppv);
 
   const verdict = buildVerdictCopy(state, ev, activePreset);
@@ -182,6 +174,7 @@ function renderScreeningState(
       : `Saves ${formatLossWithUnit(ev.optimalSavingsVsNeverPer1000, unit)} per 1,000 vs. skipping`;
 
   els.lossHeading.textContent = formatLossHeading(unit);
+  els.lossScale.textContent = formatCostScale(activePreset, state);
   els.lossNever.textContent = formatLossValue(ev.lossesPer1000.never_test, unit);
   els.lossSingle.textContent = formatLossValue(ev.lossesPer1000.single_test, unit);
   els.lossTwoStage.textContent = formatLossValue(ev.lossesPer1000.two_stage_confirm, unit);
@@ -194,7 +187,6 @@ function renderScreeningState(
 
   const stageLabel = state.twoStageEnabled ? "Two-stage check" : "Single test";
   els.iconStage.textContent = `· ${stageLabel}`;
-  els.iconFlagged.textContent = formatFlaggedCount(active.tpPer1000 + active.fpPer1000);
 
   const counts = renderIconArrayChart(els.iconSvg, active, stageLabel);
   els.countTp.textContent = String(counts.tp);
@@ -203,7 +195,7 @@ function renderScreeningState(
   els.countTn.textContent = String(counts.tn);
 
   const geom = renderRegimeCurveChart(els.curveSvg, state, ev, scrubPrev);
-  updateCurveReadoutText(els, state, ev, scrubPrev);
+  updateCurveReadoutText(els, state, scrubPrev);
   return geom;
 }
 
@@ -274,7 +266,6 @@ function initScreeningLab(): void {
 
   let activePreset: PresetRecord = initialPreset;
   const state: ScreeningParams = presetToParams(activePreset);
-  let customTouched = false;
   let scrubPrev: number | null = null;
   let curveGeom: RegimeCurveRenderState | null = null;
 
@@ -289,12 +280,11 @@ function initScreeningLab(): void {
   };
 
   const render = (): void => {
-    curveGeom = renderScreeningState(els, state, activePreset, customTouched, scrubPrev);
+    curveGeom = renderScreeningState(els, state, activePreset, scrubPrev);
   };
 
   bindScreeningInputs(els, state, render, (apply) => {
     apply();
-    customTouched = true;
     setActivePresetChip(null);
     render();
   });
@@ -318,7 +308,6 @@ function initScreeningLab(): void {
     if (typeof opts?.twoStage === "boolean") {
       state.twoStageEnabled = opts.twoStage;
     }
-    customTouched = hasCustomPrev;
     scrubPrev = null;
     setActivePresetChip(hasCustomPrev ? null : target.id);
     syncScreeningControls(els, state);
@@ -359,7 +348,7 @@ function initScreeningLab(): void {
       scrubPrev = prev;
       const ev = evaluateScreening(state);
       curveGeom = renderRegimeCurveChart(els.curveSvg, state, ev, scrubPrev);
-      updateCurveReadoutText(els, state, ev, scrubPrev);
+      updateCurveReadoutText(els, state, scrubPrev);
     }
   );
 

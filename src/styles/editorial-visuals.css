@@ -1,4 +1,4 @@
-/* Journalistic pull-quotes, tonal stat callouts, and open-canvas essay SVG charts (strict CSP) */
+/* Journalistic pull-quotes and open-canvas essay SVG charts (strict CSP) */
 
 @layer components {
   /* Magazine-style pull-quote: Newsreader serif flanked by crisp hairline rules */
@@ -23,110 +23,10 @@
     margin: 0;
   }
 
-  .prose-editorial .editorial-pullquote cite {
-    display: block;
-    margin-top: 0.7rem;
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    font-style: normal;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-  }
-
   @media (min-width: 640px) {
     .prose-editorial .editorial-pullquote p {
       font-size: 1.48rem;
     }
-  }
-
-  /* Borderless tonal key-figure strip (max 1 containment level, zero nested borders) */
-  .prose-editorial .editorial-stat-strip {
-    margin-block: 2rem;
-    padding: 1.15rem 1.25rem;
-    border-radius: var(--radius-lg);
-    background: var(--color-surface-calm);
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-
-  @media (min-width: 640px) {
-    .prose-editorial .editorial-stat-strip {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0;
-      padding: 1.2rem 0.5rem;
-    }
-
-    .prose-editorial .editorial-stat-item {
-      padding-inline: 1rem;
-    }
-
-    .prose-editorial .editorial-stat-item + .editorial-stat-item {
-      border-left: 1px solid color-mix(in srgb, var(--color-border-strong) 70%, transparent);
-    }
-  }
-
-  .prose-editorial .editorial-stat-eyebrow {
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-    margin: 0;
-  }
-
-  .prose-editorial .editorial-stat-value {
-    font-family: var(--font-display);
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum" 1;
-    font-size: 1.85rem;
-    font-weight: 500;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-    color: var(--color-text);
-    margin: 0.25rem 0 0;
-  }
-
-  .prose-editorial .editorial-stat-value-accent {
-    color: var(--color-accent-bright);
-  }
-
-  .prose-editorial .editorial-stat-value-warn {
-    color: var(--color-amber);
-  }
-
-  .prose-editorial .editorial-stat-note {
-    font-size: 0.8125rem;
-    line-height: 1.45;
-    color: var(--color-text-secondary);
-    margin: 0.3rem 0 0;
-  }
-
-  /* Quiet journalistic key-takeaway callout card */
-  .prose-editorial .editorial-callout {
-    margin-block: 2rem;
-    padding: 1.1rem 1.25rem;
-    border-radius: var(--radius-md);
-    background: var(--color-surface-calm);
-    border-left: 3px solid var(--color-accent);
-  }
-
-  .prose-editorial .editorial-callout-eyebrow {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--color-accent-bright);
-    margin: 0 0 0.4rem;
-  }
-
-  .prose-editorial .editorial-callout p:last-child {
-    margin: 0;
-    font-size: 0.95rem;
-    line-height: 1.62;
-    color: var(--color-text);
   }
 
   /* Open-canvas, 1:1 responsive essay chart figure (NYT Upshot / Economist styling) */
@@ -369,8 +269,6 @@
 
 @media print {
   .prose-editorial .editorial-pullquote,
-  .prose-editorial .editorial-stat-strip,
-  .prose-editorial .editorial-callout,
   .prose-editorial .editorial-chart {
     break-inside: avoid;
   }

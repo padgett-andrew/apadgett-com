@@ -187,6 +187,43 @@ function findNearestCurvePoint(
   return focusPoint;
 }
 
+function placeFocusLabels(
+  mx: number,
+  activeY: number,
+  yStar: number,
+  calloutText: string,
+  starText: string,
+  layout: CurveLayout
+) {
+  const calloutW = calloutText.length * 8 + 8;
+  const minX = layout.padL + 4;
+  const maxX = layout.W - 4;
+  const placeLeft = mx + 10 + calloutW > maxX || mx > layout.padL + layout.plotW * 0.56;
+  const calloutX = placeLeft
+    ? Math.max(minX + calloutW, Math.min(maxX, mx - 10))
+    : Math.max(minX, Math.min(maxX - calloutW, mx + 10));
+  const cLeft = placeLeft ? calloutX - calloutW : calloutX;
+  const cRight = placeLeft ? calloutX : calloutX + calloutW;
+
+  const starW = starText.length * 8 + 8;
+  const starRightEdge = layout.padL + layout.plotW - 4;
+  const starLeftEdge = layout.padL + 6;
+  const starOnLeft = cRight > starRightEdge - starW - 6 && starLeftEdge + starW + 6 < cLeft;
+  const starX = starOnLeft ? starLeftEdge : starRightEdge;
+  const starLeft = starOnLeft ? starX : starX - starW;
+  const starRight = starOnLeft ? starX + starW : starX;
+  const starY = Math.max(layout.padT + 14, Math.min(layout.padT + layout.plotH - 6, yStar - 6));
+
+  let calloutY = Math.max(layout.padT + 16, Math.min(layout.padT + layout.plotH - 8, activeY - 10));
+  const horizOverlap = cLeft < starRight + 6 && cRight > starLeft - 6;
+  if (horizOverlap && Math.abs(calloutY - starY) < 20) {
+    const aboveY = starY - 20;
+    calloutY =
+      aboveY >= layout.padT + 16 ? aboveY : Math.min(layout.padT + layout.plotH - 8, starY + 20);
+  }
+  return { placeLeft, calloutX, calloutY, starOnLeft, starX, starY };
+}
+
 function renderFocusOverlay(
   svg: SVGSVGElement,
   curve: readonly CurvePoint[],
@@ -199,17 +236,15 @@ function renderFocusOverlay(
   const clampedFocus = Math.max(MIN_PREV, Math.min(MAX_PREV, focusPrev));
   const mx = layout.xOfPrev(clampedFocus);
   const focusPoint = findNearestCurvePoint(curve, clampedFocus);
-
-  const singlePpv =
-    scrubPrev === null || !focusPoint ? evalResult.single.ppv : focusPoint.ppvSingle;
-  const twoStagePpv =
-    scrubPrev === null || !focusPoint ? evalResult.twoStage.ppv : focusPoint.ppvTwoStage;
+  const usePoint = scrubPrev !== null && focusPoint !== undefined;
+  const singlePpv = usePoint ? focusPoint.ppvSingle : evalResult.single.ppv;
+  const twoStagePpv = usePoint ? focusPoint.ppvTwoStage : evalResult.twoStage.ppv;
   const singleY = layout.yOfPpv(singlePpv);
   const twoStageY = layout.yOfPpv(twoStagePpv);
   const activePpv = params.twoStageEnabled ? twoStagePpv : singlePpv;
   const activeY = params.twoStageEnabled ? twoStageY : singleY;
-
   const yStar = layout.yOfPpv(evalResult.thresholdPStar);
+
   svg.appendChild(
     svgEl("line", {
       x1: layout.padL,
@@ -219,14 +254,18 @@ function renderFocusOverlay(
       class: "scr-threshold-line",
     })
   );
-  const starOnLeft = mx > layout.padL + layout.plotW * 0.48 && Math.abs(activeY - yStar) < 24;
+
+  const calloutText = `${formatPrevalencePct(clampedFocus)} · ${(activePpv * 100).toFixed(1)}% real`;
+  const starText = `Needed to act ${(evalResult.thresholdPStar * 100).toFixed(1)}%`;
+  const pos = placeFocusLabels(mx, activeY, yStar, calloutText, starText, layout);
+
   const starLbl = svgEl("text", {
-    x: (starOnLeft ? layout.padL + 6 : layout.padL + layout.plotW - 4).toFixed(1),
-    y: Math.max(layout.padT + 14, yStar - 6).toFixed(1),
-    "text-anchor": starOnLeft ? "start" : "end",
+    x: pos.starX.toFixed(1),
+    y: pos.starY.toFixed(1),
+    "text-anchor": pos.starOnLeft ? "start" : "end",
     class: "scr-halo-label",
   });
-  starLbl.textContent = `Action cutoff ${(evalResult.thresholdPStar * 100).toFixed(1)}%`;
+  starLbl.textContent = starText;
   svg.appendChild(starLbl);
 
   svg.appendChild(
@@ -255,16 +294,13 @@ function renderFocusOverlay(
     })
   );
 
-  const placeLeft = mx > layout.padL + layout.plotW * 0.56;
   const callout = svgEl("text", {
-    x: (placeLeft ? mx - 10 : mx + 10).toFixed(1),
-    y: Math.max(layout.padT + 16, Math.min(layout.padT + layout.plotH - 8, activeY - 10)).toFixed(
-      1
-    ),
-    "text-anchor": placeLeft ? "end" : "start",
+    x: pos.calloutX.toFixed(1),
+    y: pos.calloutY.toFixed(1),
+    "text-anchor": pos.placeLeft ? "end" : "start",
     class: "scr-halo-label",
   });
-  callout.textContent = `${formatPrevalencePct(clampedFocus)} · ${(activePpv * 100).toFixed(1)}% real`;
+  callout.textContent = calloutText;
   svg.appendChild(callout);
 }
 

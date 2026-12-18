@@ -62,7 +62,7 @@ describe("Responsive showcase, phone framing, and Decision Lab card", () => {
     }
   });
 
-  it("clarifies Decision Lab multi-study scope and make-vs-breakeven metrics on showcase cards", () => {
+  it("keeps Decision Lab showcase cards focused on make-vs-breakeven metrics without inventory chrome", () => {
     for (const rel of ["index.html", "projects/index.html"]) {
       const html = readDist(rel);
       const cardMatch = html.match(
@@ -71,10 +71,15 @@ describe("Responsive showcase, phone framing, and Decision Lab card", () => {
       expect(cardMatch, `missing DecisionLabCard in ${rel}`).not.toBeNull();
       const cardHtml = cardMatch![1];
 
-      expect(cardHtml, `${rel} study eyebrow`).toContain("2 live studies");
-      expect(cardHtml, `${rel} multi-study footer`).toContain(
-        "Also live: Why More Tests Is Bad, Actually"
+      expect(cardHtml, `${rel} omitted study eyebrow`).not.toContain("2 live studies");
+      expect(cardHtml, `${rel} omitted study scope eyebrow`).not.toContain(
+        "NFL 4th downs & screening thresholds"
       );
+      expect(cardHtml, `${rel} omitted encoded study scope eyebrow`).not.toContain(
+        "NFL 4th downs &amp; screening thresholds"
+      );
+      expect(cardHtml, `${rel} omitted multi-study footer`).not.toContain("Also live:");
+      expect(cardHtml, `${rel} omitted timeout sublabel`).not.toContain("57.1% keeping timeout");
       expect(cardHtml, `${rel} breakeven label`).toContain("Needed to beat punt");
       expect(cardHtml, `${rel} make odds label`).toContain("Make odds");
       expect(cardHtml, `${rel} win impact label`).toContain("Win impact");

@@ -4,8 +4,6 @@ import {
   buildVerdictCopy,
   DEFAULT_PRESET_ID,
   formatCostScale,
-  formatCurveReadout,
-  formatFlaggedCount,
   formatHarmMultiple,
   formatLossHeading,
   formatLossValue,
@@ -15,6 +13,7 @@ import {
   formatSpecificityLabel,
   formatTest2Sublabel,
   formatTestCost,
+  IDLE_CURVE_READOUT,
 } from "../../scripts/screening-lab/copy";
 import { allocateIconCounts } from "../../scripts/screening-lab/icon-array-chart";
 import {
@@ -56,7 +55,6 @@ const defaultCounts = allocateIconCounts(defaultEval.active);
 const defaultUnit = defaultPreset.cost_unit;
 const defaultLogPrev = Math.log10(defaultParams.prevalence);
 const defaultLogHarm = Math.log10(defaultHarmRatio);
-const defaultFlagged = defaultEval.active.tpPer1000 + defaultEval.active.fpPer1000;
 const defaultPpvClass =
   defaultEval.active.ppv >= defaultEval.thresholdPStar ? "text-sage" : "text-amber";
 const defaultOptimalNote =
@@ -81,36 +79,24 @@ const outcomeLegend = [
 
 <div id="screening-simulator" class="space-y-8">
   <!-- Real-World Scenario Preset Strip -->
-  <div>
-    <p class="text-xs font-medium text-muted">Real-world scenarios</p>
-    <div class="scroll-strip mt-2.5" role="group" aria-label="Screening scenarios">
-      {
-        orderedPresets.map((preset) => (
-          <button
-            type="button"
-            data-screening-preset={preset.id}
-            class={preset.id === defaultPreset.id ? "lab-chip lab-chip-active" : "lab-chip"}
-            aria-pressed={preset.id === defaultPreset.id ? "true" : "false"}
-          >
-            {formatPresetName(preset)}
-          </button>
-        ))
-      }
-    </div>
+  <div class="scroll-strip" role="group" aria-label="Screening scenarios">
+    {
+      orderedPresets.map((preset) => (
+        <button
+          type="button"
+          data-screening-preset={preset.id}
+          class={preset.id === defaultPreset.id ? "lab-chip lab-chip-active" : "lab-chip"}
+          aria-pressed={preset.id === defaultPreset.id ? "true" : "false"}
+        >
+          {formatPresetName(preset)}
+        </button>
+      ))
+    }
   </div>
 
   <!-- Live Plain-English Decision Readout -->
   <div class="tonal-panel p-5 sm:p-7">
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-      <span id="scr-preset-domain" class="font-medium text-accent-bright">
-        {formatPresetName(defaultPreset)}
-      </span>
-      <span id="scr-preset-unit" class="text-muted">
-        {formatCostScale(defaultPreset, defaultParams)}
-      </span>
-    </div>
-
-    <h2 id="scr-verdict-headline" class="font-display mt-2.5 text-xl font-medium leading-snug text-text sm:text-2xl">
+    <h2 id="scr-verdict-headline" class="font-display text-xl font-medium leading-snug text-text sm:text-2xl">
       {defaultVerdict.headline}
     </h2>
     <p id="scr-verdict-summary" class="mt-2 text-sm leading-relaxed text-text-secondary">
@@ -133,7 +119,7 @@ const outcomeLegend = [
       </div>
 
       <div>
-        <p class="text-xs font-medium text-muted">Action cutoff</p>
+        <p class="text-xs font-medium text-muted">Needed to act</p>
         <p id="scr-out-pstar" class="num mt-1 text-2xl font-semibold text-text sm:text-3xl">
           {(defaultEval.thresholdPStar * 100).toFixed(1)}%
         </p>
@@ -161,7 +147,7 @@ const outcomeLegend = [
       <div class="tonal-tile px-4 py-3">
         <label class="flex min-h-11 cursor-pointer items-center justify-between gap-3">
           <div>
-            <span class="block text-sm font-semibold text-text">Add second confirmation test</span>
+            <span class="block text-sm font-semibold text-text">Add confirmation test</span>
             <span id="scr-test2-label" class="mt-0.5 block text-xs leading-snug text-text-secondary">
               {formatTest2Sublabel(defaultPreset, defaultEval.single.ppv, defaultEval.twoStage.ppv)}
             </span>
@@ -225,7 +211,7 @@ const outcomeLegend = [
           <div>
             <div class="flex items-center justify-between text-xs">
               <label for="scr-rho" class="font-medium text-text-secondary">
-                Shared blind spots (test overlap)
+                Shared blind spots
               </label>
               <span id="scr-rho-val" class="num font-mono text-text">
                 {formatOverlap(defaultParams.correlation)}
@@ -282,9 +268,14 @@ const outcomeLegend = [
 
       <!-- Expected Cost Comparison Across 4 Policies -->
       <div>
-        <p id="scr-loss-heading" class="mb-2 text-xs font-medium text-muted">
-          {formatLossHeading(defaultUnit)}
-        </p>
+        <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
+          <p id="scr-loss-heading" class="font-medium text-muted">
+            {formatLossHeading(defaultUnit)}
+          </p>
+          <p id="scr-loss-scale" class="text-muted">
+            {formatCostScale(defaultPreset, defaultParams)}
+          </p>
+        </div>
         <div class="grid grid-cols-2 gap-2.5 text-xs">
           {
             policyCards.map((card) => (
@@ -311,15 +302,10 @@ const outcomeLegend = [
     <div class="space-y-8 lg:col-span-7">
       <!-- Chart 1: 1,000-Person Outcome Grid -->
       <div class="bleed-mobile px-4 sm:px-0">
-        <div class="flex flex-wrap items-baseline justify-between gap-2 pb-2">
-          <h3 class="text-sm font-semibold text-text">
-            Outcomes per 1,000 tested
-            <span id="scr-icon-stage" class="font-normal text-muted">&middot; Single test</span>
-          </h3>
-          <span id="scr-icon-flagged" class="num text-xs text-muted">
-            {formatFlaggedCount(defaultFlagged)}
-          </span>
-        </div>
+        <h3 class="pb-2 text-sm font-semibold text-text">
+          Outcomes per 1,000 tested
+          <span id="scr-icon-stage" class="font-normal text-muted">&middot; Single test</span>
+        </h3>
 
         <div class="mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary">
           {
@@ -359,7 +345,7 @@ const outcomeLegend = [
 
         <!-- Fixed-height readout row prevents layout shift while scrubbing -->
         <p id="scr-curve-readout" class="scr-readout-row num flex items-center text-xs text-text-secondary">
-          {formatCurveReadout(defaultEval, defaultParams.prevalence, false)}
+          {IDLE_CURVE_READOUT}
         </p>
 
         <svg
@@ -369,7 +355,7 @@ const outcomeLegend = [
           role="img"
           aria-label="Chance a positive flag is real and best policy bands plotted across log-scale prior risk from 0.05% to 50%"
         />
-        <p class="mt-1 text-center text-xs text-muted">Prior risk (log scale) &rarr;</p>
+        <p class="mt-1 text-center text-xs text-muted">Prior risk (log scale)</p>
       </div>
     </div>
   </div>

@@ -12,7 +12,13 @@ export interface PresetCopyMeta {
 }
 
 const PLAIN_PRESET_NAMES: Record<string, string> = {
-  payment_fraud: "Payment Fraud (0.15%)",
+  whole_body_mri: "Whole-Body MRI",
+  psa_screening: "PSA (55–69)",
+  mammography_40s: "Mammography (40–49)",
+  mammography_60s: "Mammography (60–69)",
+  rare_disease: "Rare Disease",
+  payment_fraud: "Payment Fraud",
+  ai_escalation: "AI Escalation",
 };
 
 const PLAIN_TEST2_LABELS: Record<string, string> = {
@@ -20,9 +26,9 @@ const PLAIN_TEST2_LABELS: Record<string, string> = {
   psa_screening: "a follow-up prostate MRI",
   mammography_40s: "diagnostic views & ultrasound",
   mammography_60s: "diagnostic views & ultrasound",
-  rare_disease: "a second independent test",
+  rare_disease: "an independent follow-up test",
   payment_fraud: "step-up verification or analyst review",
-  ai_escalation: "a second independent model check",
+  ai_escalation: "an independent model check",
 };
 
 const SPECIFICITY_LABELS: Record<string, string> = {
@@ -36,11 +42,10 @@ const SPECIFICITY_LABELS: Record<string, string> = {
 };
 
 const STATIC_COST_SCALES: Record<string, string> = {
-  whole_body_mri: "1 harm unit = unnecessary biopsy",
-  psa_screening: "1 harm unit = unnecessary biopsy",
-  mammography_40s: "1 harm unit = unnecessary biopsy",
-  mammography_60s: "1 harm unit = unnecessary biopsy",
-  rare_disease: "10 cost units = 1 false alarm",
+  whole_body_mri: "1 unit = unnecessary biopsy",
+  psa_screening: "1 unit = unnecessary biopsy",
+  mammography_40s: "1 unit = unnecessary biopsy",
+  mammography_60s: "1 unit = unnecessary biopsy",
 };
 
 export function formatPresetName(preset: PresetCopyMeta): string {
@@ -56,9 +61,9 @@ export function formatTest2Sublabel(
   singlePpv: number,
   twoStagePpv: number
 ): string {
-  const raw = formatTest2Label(preset).replace(/^a /, "");
+  const raw = formatTest2Label(preset).replace(/^an? /, "");
   const lead = raw.charAt(0).toUpperCase() + raw.slice(1);
-  return `${lead} · real flags: ${(singlePpv * 100).toFixed(1)}% → ${(twoStagePpv * 100).toFixed(1)}%`;
+  return `${lead} (${(singlePpv * 100).toFixed(1)}% → ${(twoStagePpv * 100).toFixed(1)}% real)`;
 }
 
 export function formatSpecificityLabel(preset: PresetCopyMeta): string {
@@ -69,20 +74,25 @@ export function formatCostScale(preset: PresetCopyMeta, params: ScreeningParams)
   if (preset.id === "payment_fraud") {
     const fpUsd = Math.round(params.fpCost).toLocaleString("en-US");
     const fnUsd = Math.round(params.fpCost * params.harmRatio).toLocaleString("en-US");
-    return `USD ($${fpUsd} false decline vs. $${fnUsd} fraud)`;
+    return `$${fpUsd} false decline vs. $${fnUsd} fraud`;
   }
   if (preset.id === "ai_escalation") {
     const fpUsd = Math.round(params.fpCost).toLocaleString("en-US");
     const fnUsd = Math.round(params.fpCost * params.harmRatio).toLocaleString("en-US");
-    return `USD ($${fpUsd} human review vs. $${fnUsd} missed error)`;
+    return `$${fpUsd} human review vs. $${fnUsd} missed error`;
+  }
+  if (preset.id === "rare_disease") {
+    const fp = Math.round(params.fpCost).toLocaleString("en-US");
+    const fn = Math.round(params.fpCost * params.harmRatio).toLocaleString("en-US");
+    return `Scale: ${fp} per false alarm, ${fn} per miss`;
   }
   return STATIC_COST_SCALES[preset.id] ?? preset.cost_unit_detail;
 }
 
 export function formatLossHeading(costUnit: string): string {
-  return costUnit === "USD"
-    ? "Expected cost per 1,000 tested"
-    : `Expected cost per 1,000 tested (${costUnit})`;
+  return costUnit === "harm units"
+    ? "Expected harm per 1,000 (lower is better)"
+    : "Expected cost per 1,000 (lower is better)";
 }
 
 export function formatOverlap(rho: number): string {
@@ -129,10 +139,6 @@ function isSingularCount(formatted: string): boolean {
 
 function countPhrase(formatted: string, singular: string, plural: string): string {
   return `${formatted} ${isSingularCount(formatted) ? singular : plural}`;
-}
-
-export function formatFlaggedCount(n: number): string {
-  return `${formatCaseCount(n)} flagged`;
 }
 
 export function buildVerdictCopy(
@@ -188,17 +194,12 @@ export function buildVerdictCopy(
 
   return {
     headline: `At ${prevText} prior risk, acting directly beats waiting on a test.`,
-    summary: `Prior risk exceeds the ${(ev.thresholdPStar * 100).toFixed(1)}% action cutoff, so acting without testing saves ${savings} per 1,000 compared with skipping.`,
+    summary: `Prior risk exceeds the ${(ev.thresholdPStar * 100).toFixed(1)}% threshold needed to act, so acting without testing saves ${savings} per 1,000 compared with skipping.`,
   };
 }
 
-export function formatCurveReadout(
-  ev: ScreeningEvaluation,
-  prevalence: number,
-  isScrubbing: boolean
-): string {
-  const prefix = isScrubbing
-    ? `Inspecting ${formatPrevalencePct(prevalence)} risk`
-    : `At ${formatPrevalencePct(prevalence)} risk`;
-  return `${prefix} · Single ${(ev.single.ppv * 100).toFixed(1)}% real · Two-stage ${(ev.twoStage.ppv * 100).toFixed(1)}% real · ${formatRegimeLabel(ev.optimalRegime)}`;
+export const IDLE_CURVE_READOUT = "Drag or hover chart to inspect other risk levels";
+
+export function formatCurveReadout(ev: ScreeningEvaluation, prevalence: number): string {
+  return `Inspecting ${formatPrevalencePct(prevalence)} risk · Single ${(ev.single.ppv * 100).toFixed(1)}% real · Two-stage ${(ev.twoStage.ppv * 100).toFixed(1)}% real · ${formatRegimeLabel(ev.optimalRegime)}`;
 }

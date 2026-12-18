@@ -17,7 +17,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
   <!-- Single-row swipeable presets on mobile -->
   <div class="scroll-strip mt-4" role="group" aria-label="Scenario presets">
     <button type="button" data-preset="packers_actual" class="lab-chip lab-chip-active">
-      Packers (30&deg;F + TO)
+      Packers (actual)
     </button>
     <button type="button" data-preset="packers_no_to" class="lab-chip">No Timeout</button>
     <button type="button" data-preset="packers_dome" class="lab-chip">70&deg;F Dome</button>
@@ -28,10 +28,10 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
   <div class="mt-6 grid gap-8 lg:grid-cols-12 lg:gap-10">
     <!-- Graph & Live Numbers -->
     <div class="space-y-6 lg:order-2 lg:col-span-7">
-      <div class="grid grid-cols-3 gap-4">
+      <div class="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
         <div>
-          <p class="text-xs font-medium text-muted">Win Impact</p>
-          <p id="out-ewpa" class="num mt-1 text-2xl font-semibold text-amber sm:text-3xl">
+          <p class="text-xs font-medium text-muted">Win impact</p>
+          <p id="out-ewpa" class="num mt-1 text-2xl font-semibold text-amber">
             &minus;{Math.abs(actual.ewpa.kick_vs_punt_pct).toFixed(1)}%
           </p>
           <p id="out-ewpa-ci" class="num mt-0.5 text-xs text-muted">
@@ -40,27 +40,30 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
         </div>
 
         <div>
-          <p class="text-xs font-medium text-muted">Make / Breakeven</p>
-          <p class="num mt-1 text-xl font-semibold text-text sm:text-2xl">
-            <span id="out-pmake">{pMakePct.toFixed(1)}%</span>
-            <span class="block text-xs font-normal text-muted sm:inline">
-              <span class="sm:hidden">vs </span>
-              <span class="hidden sm:inline"> / </span>
-              <span id="out-breakeven">{beBurnPct.toFixed(1)}%</span>
-            </span>
+          <p class="text-xs font-medium text-muted">Make odds</p>
+          <p id="out-pmake" class="num mt-1 text-2xl font-semibold text-text">
+            {pMakePct.toFixed(1)}%
           </p>
           <p id="out-pmake-ci" class="num mt-0.5 text-xs text-muted">
-            {pLoPct.toFixed(0)}%&ndash;{pHiPct.toFixed(0)}% range
+            {pLoPct.toFixed(0)}&ndash;{pHiPct.toFixed(0)}% range
+          </p>
+          <p id="out-dome-eq" class="num mt-0.5 text-xs leading-snug text-muted">
+            Plays like {actual.dome_equiv_distance.toFixed(0)} yds indoors
           </p>
         </div>
 
         <div>
-          <p class="text-xs font-medium text-muted">Best Choice</p>
-          <p id="out-rec" class="mt-1 text-xl font-semibold text-accent-bright sm:text-2xl">
-            Delay + Punt
+          <p class="text-xs font-medium text-muted">Needed</p>
+          <p id="out-breakeven" class="num mt-1 text-2xl font-semibold text-text">
+            {beBurnPct.toFixed(1)}%
           </p>
-          <p id="out-dome-eq" class="num mt-0.5 text-xs text-muted">
-            Plays like {actual.dome_equiv_distance.toFixed(0)} yds indoors
+          <p class="mt-0.5 text-xs text-muted">to beat punt</p>
+        </div>
+
+        <div>
+          <p class="text-xs font-medium text-muted">Best choice</p>
+          <p id="out-rec" class="mt-1 text-xl font-semibold leading-tight text-accent-bright">
+            Delay + Punt
           </p>
         </div>
       </div>
@@ -68,7 +71,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
       <!-- Full-Width Graph Directly on Canvas -->
       <div>
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2">
-          <span class="text-sm font-semibold text-text">Win Impact by Distance</span>
+          <span class="text-sm font-semibold text-text">Win impact by distance</span>
           <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
             <span class="inline-flex items-center gap-1.5">
               <span class="inline-block h-2 w-2 rounded-full bg-accent-bright" aria-hidden="true" />
@@ -79,7 +82,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
                 class="inline-block h-0.5 w-4 border-t border-dashed border-muted"
                 aria-hidden="true"
               />
-              70&deg;F Dome
+              70&deg;F dome (no timeout)
             </span>
           </div>
         </div>
@@ -103,13 +106,13 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
             </span>
           </div>
           <div id="card-kick" class="tonal-tile px-3 py-2.5">
-            <span class="block text-muted">Kick FG</span>
+            <span class="block text-muted">Field goal</span>
             <span id="out-kick-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
               {((actual.wp_outcomes.punt_delay + actual.ewpa.kick_vs_punt_pct / 100) * 100).toFixed(1)}%
             </span>
           </div>
           <div id="card-go" class="tonal-tile px-3 py-2.5">
-            <span class="block text-muted">Go For It</span>
+            <span class="block text-muted">Go for it</span>
             <span id="out-go-wp" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
               {(actual.wp_outcomes.go_for_it * 100).toFixed(1)}%
             </span>
@@ -125,7 +128,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
           <div>
             <span class="block text-sm font-semibold text-text">Burn timeout to kick</span>
             <span id="out-to-cost" class="mt-0.5 block text-xs leading-snug text-text-secondary">
-              Costs {actual.ewpa.timeout_cost_wp_pct.toFixed(1)}% in late-game win odds
+              Burning it costs {actual.ewpa.timeout_cost_wp_pct.toFixed(1)}% in late-game win odds
             </span>
           </div>
           <input
@@ -160,7 +163,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
           </label>
           <select id="lab-env" class="lab-select mt-1.5 w-full">
             <option value="outdoor">Outdoor</option>
-            <option value="dome">Indoor Dome</option>
+            <option value="dome">Dome</option>
             <option value="denver">Denver (5,280 ft)</option>
           </select>
         </div>

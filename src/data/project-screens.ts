@@ -78,22 +78,21 @@ export const projectGalleries: Record<string, ProjectGallery> = {
       {
         title: "Look-Through Portfolio",
         caption:
-          "Investment buckets grouped by horizon with drift summaries and look-through exposure.",
+          "True stock, bond, and regional exposure across retirement and brokerage accounts.",
         darkSrc: financeMobileXrayDark,
         lightSrc: financeMobileXrayLight,
         alt: "Household Finance mobile Look-Through Portfolio view showing investment bucket tabs, bucket drift overview cards, Market Exposure percentage, and global stock and bond weights",
       },
       {
         title: "Target Mix & Rebalancing",
-        caption:
-          "Per-bucket target weights, drift tracking, and a buy-only rebalancing calculator.",
+        caption: "Compare holdings against targets and calculate where to invest new cash.",
         darkSrc: financeMobileTargetDark,
         lightSrc: financeMobileTargetLight,
         alt: "Household Finance mobile Asset Mix vs. Target bars with Long-Term Retirement target drift, Edit Targets control, Invest New Cash calculator, and per-holding exclusion controls",
       },
       {
         title: "Spending Pace",
-        caption: "Monthly cash flow, fixed-vs-flex split, and cumulative pace.",
+        caption: "Monthly cash flow, fixed vs. discretionary spend, and month-to-date tracking.",
         darkSrc: financeMobileSpendDark,
         lightSrc: financeMobileSpendLight,
         alt: "Household Finance mobile Spend view showing net cash flow, savings rate, fixed and flex split, and cumulative Spending Pace curve",
@@ -124,22 +123,21 @@ export const projectGalleries: Record<string, ProjectGallery> = {
       {
         title: "Look-Through Portfolio",
         caption:
-          "Investment buckets grouped by horizon with drift summaries and look-through exposure.",
+          "True stock, bond, and regional exposure across retirement and brokerage accounts.",
         darkSrc: financeDesktopXrayDark,
         lightSrc: financeDesktopXrayLight,
         alt: "Household Finance desktop Look-Through Portfolio showing investment bucket tabs, bucket drift cards, invested total, global asset weights, and US vs. international geography",
       },
       {
         title: "Target Mix & Rebalancing",
-        caption:
-          "Per-bucket target weights, drift tracking, and a buy-only rebalancing calculator.",
+        caption: "Compare holdings against targets and calculate where to invest new cash.",
         darkSrc: financeDesktopTargetDark,
         lightSrc: financeDesktopTargetLight,
         alt: "Household Finance desktop Asset Mix vs. Target bars with Long-Term Retirement target drift, Edit Targets control, Invest New Cash calculator, and per-holding exclusion controls",
       },
       {
         title: "Spending Pace",
-        caption: "Monthly cash flow, fixed-vs-flex split, and cumulative pace.",
+        caption: "Monthly cash flow, fixed vs. discretionary spend, and month-to-date tracking.",
         darkSrc: financeDesktopSpendDark,
         lightSrc: financeDesktopSpendLight,
         alt: "Household Finance desktop Spend view showing net cash flow, fixed and flex breakdown, and cumulative Spending Pace curve",
@@ -230,7 +228,7 @@ export const projectGalleries: Record<string, ProjectGallery> = {
       },
       {
         title: "Models & Spread",
-        caption: "72-hour precipitation spread paired with five-model forecasts.",
+        caption: "72-hour rain and snow ranges alongside five forecast models.",
         darkSrc: weatherMobileModelsDark,
         lightSrc: weatherMobileModelsLight,
         alt: "Minneapolis Weather mobile Models view showing 72-hour P10/P50/P90 precipitation spread chart and five-model comparison",
@@ -246,7 +244,7 @@ export const projectGalleries: Record<string, ProjectGallery> = {
       },
       {
         title: "Models & Spread",
-        caption: "72-hour precipitation spread paired with five-model forecasts.",
+        caption: "72-hour rain and snow ranges alongside five forecast models.",
         darkSrc: weatherModelsDark,
         lightSrc: weatherModelsLight,
         alt: "Minneapolis Weather desktop Models view showing 72-hour precipitation spread fan chart and five-model comparison table",

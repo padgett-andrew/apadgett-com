@@ -89,7 +89,7 @@ function renderEwpaAxes(svg: SVGSVGElement, state: LabState, geom: EwpaChartGeom
     "text-anchor": "end",
     class: "lab-zone-pos",
   });
-  posLbl.textContent = "↑ Kicking helps";
+  posLbl.textContent = "↑ Kicking better";
   svg.appendChild(posLbl);
 
   const negLbl = svgEl("text", {

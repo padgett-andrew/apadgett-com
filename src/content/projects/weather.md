@@ -1,7 +1,7 @@
 ---
 title: "Minneapolis Weather"
 subtitle: "Forecast confidence, ensemble spread, and five-model guidance for Minneapolis and any US city"
-summary: "Looks past vague '30% chance of rain' icons by breaking forecasts into 122-member ensemble agreement, wet-case intensity, five-model overlays, live NEXRAD radar, and NWS forecaster discussions."
+summary: "Looks past vague '30% chance of rain' icons by showing how much weather models agree, expected rainfall intensity, five-model forecasts, live radar, and NWS briefings."
 timeframe: "2026"
 accent: "cerulean"
 featured: false
@@ -30,8 +30,8 @@ An animated NEXRAD reflectivity loop overlays Storm Prediction Center severe-wea
 
 ## Architecture & Reliability
 
-Built with SolidJS and Hono, the app runs on Cloudflare Workers with a Docker fallback for self-hosting. Meteorological calculations stay cleanly separated from upstream weather feeds and UI code.
+Built with SolidJS and Hono, the app runs on Cloudflare Workers with a Docker fallback for self-hosting.
 
 Public weather APIs stall and rate-limit unpredictably, so each upstream feed fetches independently with strict timeouts and response validation. If one model or station drops out, the rest of the forecast renders normally, and missing values stay blank rather than silently collapsing to zero.
 
-An optional on-demand AI briefing and Q&A drawer builds its weather snapshot strictly server-side from cached forecast data, while the full dashboard stays deterministic and works cleanly with AI turned off.
+An optional AI briefing and Q&A drawer answers questions from the live forecast while the dashboard stays completely deterministic.
