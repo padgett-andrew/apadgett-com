@@ -6,281 +6,85 @@ const mri = byId.get("whole_body_mri")!;
 const rare = byId.get("rare_disease")!;
 const mammo40 = byId.get("mammography_40s")!;
 const mammo60 = byId.get("mammography_60s")!;
-const fraud = byId.get("payment_fraud")!;
 const ai = byId.get("ai_escalation")!;
 
-const mriSingle = mri.cohort_1000.single_test;
-const mriTwoStage = mri.cohort_1000.two_stage_default_rho;
-const mriLossNever = mri.regimes.expected_loss.never_test * 1000;
-const mriLossSingle = mri.regimes.expected_loss.single_test * 1000;
-const mriLossTwoStage = mri.regimes.expected_loss.two_stage_default_rho * 1000;
 const mriFlipPct =
   (mri.regimes.intervals_default_rho.find((i) => i.regime === "never_test")?.p_max ?? 0.0274) * 100;
-
 const rareSingle = rare.cohort_1000.single_test;
-const fraudSingle = fraud.cohort_1000.single_test;
-const aiSingle = ai.cohort_1000.single_test;
 const aiIndep = ai.cohort_1000.two_stage_independent;
 const aiRho = ai.cohort_1000.two_stage_default_rho;
 ---
 
 <div class="border-t border-border/50 pt-10 sm:pt-12">
   <div class="prose-editorial">
-    <h2 class="!mt-0">Why Base Rates Beat Headline Accuracy</h2>
-
+    <h2 class="!mt-0">Why Rare Conditions Overwhelm Accurate Tests</h2>
     <p>
-      A test advertised as 99% sensitive and 99% specific sounds close to infallible, so intuition
-      treats a positive result as near certainty. In a classic 1978 survey at Harvard Medical
-      School,{" "}
+      A 99%-accurate test sounds almost foolproof, which is why{" "}
       <a
         href="https://pubmed.ncbi.nlm.nih.gov/692627/"
         target="_blank"
         rel="noopener noreferrer"
       >
-        almost four out of five physicians and students missed that exact trap
-      </a>
-      , guessing a 95% chance of disease when the true probability at a rare base rate was under
-      2%.
-    </p>
-
-    <p>
-      Converting percentages into counts out of 1,000 people exposes the mistake immediately. At a
-      0.1% base rate, only 1 person in 1,000 actually has the condition, while 999 do not. A
-      99%/99% screen catches that <span class="num">{rareSingle.tp.toFixed(1)}</span> real case and
-      misflags <span class="num">{rareSingle.fp.toFixed(1)}</span> healthy people, leaving a
-      positive predictive value of just{" "}
-      <strong class="num">{(rareSingle.ppv * 100).toFixed(1)}%</strong>. Nine out of ten alarms are
-      wrong even though the instrument performed exactly as advertised.
-    </p>
-
-    <p>
-      That gap explains why screening healthy populations behaves nothing like diagnosing sick
-      patients. A patient who walks into a clinic with persistent symptoms, abnormal bloodwork, or a
-      strong family history starts with a much higher prior probability, so the exact same lab test
-      carries real signal. Running that test indiscriminately on asymptomatic people swamps true
-      positives in a sea of healthy negatives.
-    </p>
-
-    <aside class="editorial-pullquote">
-      <p>
-        Sensitivity and specificity describe the instrument. What a positive result actually means
-        depends on the population you run it on.
-      </p>
-    </aside>
-
-    <h2>Why Elective Whole-Body MRIs Are a Bad Idea</h2>
-
-    <p>
-      Paying a few thousand dollars out of pocket for an elective full-body MRI has become a popular
-      wellness pitch. The appeal is obvious. Spend an hour inside a radiation-free scanner while you
-      feel completely fine, catch a silent tumor years early, and walk out with peace of mind.
-    </p>
-
-    <p>
-      The published imaging evidence points in the opposite direction. Across{" "}
-      <a
-        href="https://pubmed.ncbi.nlm.nih.gov/30932247/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Kwee and Kwee&rsquo;s systematic review of preventive whole-body MRI
-      </a>
-      ,{" "}
-      <a
-        href="https://pubmed.ncbi.nlm.nih.gov/32393345/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Zugni and colleagues&rsquo; general-population cancer screening review
-      </a>
-      , and{" "}
-      <a
-        href="https://pubmed.ncbi.nlm.nih.gov/30467245/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Gibson and colleagues&rsquo; BMJ meta-analysis of asymptomatic adults
-      </a>
-      , roughly 30% to 32% of healthy participants receive indeterminate or potentially serious
-      incidental findings requiring further workup. Confirmed malignancy or genuinely actionable
-      serious pathology appears in only about 1.1% to 1.8% of scans.
-    </p>
-  </div>
-
-  <!-- Borderless Tonal Snapshot of Verified Whole-Body MRI Numbers (strictly 1 containment level) -->
-  <div class="tonal-panel mt-7 max-w-3xl p-5 sm:p-6">
-    <p class="text-xs font-medium text-muted">
-      Per 1,000 asymptomatic adults scanned (1.5% actionable base rate, 85% Se / 70% Sp)
-    </p>
-    <div class="mt-4 grid gap-4 border-t border-border/50 pt-4 sm:grid-cols-3 sm:gap-6">
-      <div>
-        <p class="text-xs font-medium text-muted">Flagged for follow-up</p>
-        <p class="num font-display mt-1 text-2xl font-medium text-amber sm:text-3xl">
-          {Math.round(mriSingle.flagged)}
-        </p>
-        <p class="num mt-1 text-xs leading-relaxed text-text-secondary">
-          {mriSingle.fp.toFixed(1)} false-positive incidentalomas vs. {mriSingle.tp.toFixed(1)} true
-          cases.
-        </p>
-      </div>
-
-      <div>
-        <p class="text-xs font-medium text-muted">Initial scan PPV</p>
-        <p class="num font-display mt-1 text-2xl font-medium text-amber sm:text-3xl">
-          {(mriSingle.ppv * 100).toFixed(1)}%
-        </p>
-        <p class="num mt-1 text-xs leading-relaxed text-text-secondary">
-          {mriSingle.fp_per_tp.toFixed(1)} false alarms per real finding ({(mriTwoStage.ppv * 100).toFixed(1)}%
-          after targeted workup).
-        </p>
-      </div>
-
-      <div>
-        <p class="text-xs font-medium text-muted">Expected harm per 1,000</p>
-        <p class="num font-display mt-1 text-2xl font-medium text-text sm:text-3xl">
-          {mriLossSingle.toFixed(0)} vs. {mriLossNever.toFixed(0)}
-        </p>
-        <p class="num mt-1 text-xs leading-relaxed text-text-secondary">
-          Single scan ({mriLossSingle.toFixed(0)}) and two-stage ({mriLossTwoStage.toFixed(0)}) both
-          lose to skipping ({mriLossNever.toFixed(0)}).
-        </p>
-      </div>
-    </div>
-  </div>
-
-  <div class="prose-editorial mt-7">
-    <p>
-      Those false alarms are not harmless line items on a PDF. Human bodies are full of benign
-      quirks like liver hemangiomas, thyroid nodules, simple kidney cysts, and adrenal lesions that
-      would never cause a symptom over a lifetime. Once a high-resolution scan flags an ambiguous
-      shadow, neither the patient nor the physician wants to shrug it off. The result is the
-      incidentaloma cascade, where an elective wellness scan sets off months of anxiety, contrast
-      follow-up exams, CT radiation, invasive biopsies with real complication risk, and
-      overdiagnosis of indolent tumors that get treated aggressively without extending life.
-    </p>
-
-    <p>
-      Even when I assume missing a serious condition is twenty times worse than an unnecessary
-      biopsy cascade (a 4.8% action threshold), skipping the scan minimizes expected harm for
-      healthy adults. Adding a targeted contrast MRI or CT confirmation gate cuts false alarms from{" "}
-      <span class="num">{mriSingle.fp.toFixed(0)}</span> to{" "}
-      <span class="num">{mriTwoStage.fp.toFixed(1)}</span> per 1,000 scans, yet direct scan costs
-      and correlated imaging ambiguity keep two-stage expected loss at{" "}
-      <span class="num">{mriLossTwoStage.toFixed(1)}</span> harm units against{" "}
-      <span class="num">{mriLossNever.toFixed(1)}</span> for never scanning. That math is why the{" "}
-      <a
-        href="https://www.acr.org/News-and-Publications/Media-Center/2023/ACR-Statement-on-Screening-Total-Body-MRI"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        American College of Radiology recommends against screening total-body MRI
+        nearly four in five doctors and students misread it
       </a>{" "}
-      in asymptomatic people without specific risk factors.
-    </p>
-
-    <p>
-      Notice what changes if you move the base rate. The scanner is not broken; the healthy prior is
-      simply too low. Once prior risk climbs past{" "}
-      <strong class="num">{mriFlipPct.toFixed(1)}%</strong>, as it does for patients with
-      hereditary cancer syndromes like Li-Fraumeni or unexplained focal symptoms, the exact same
-      two-stage pathway flips from net harm into net benefit.
+      in a classic Harvard survey. Count out 1,000 people and the illusion breaks. At a 1-in-1,000
+      base rate, the test catches <span class="num">{Math.round(rareSingle.tp)}</span> real case and
+      misflags <span class="num">{Math.round(rareSingle.fp)}</span> healthy people, leaving a{" "}
+      <strong class="num">{(rareSingle.ppv * 100).toFixed(1)}%</strong> chance that a positive flag
+      is real.
     </p>
   </div>
 
-  <!-- Interactive Tie-In Controls -->
-  <div class="tonal-tile mt-6 max-w-3xl p-4 sm:p-5">
-    <p class="text-sm font-semibold text-text">Test the prior-risk crossover in the simulator</p>
-    <p class="mt-1 text-xs leading-relaxed text-text-secondary">
-      Compare an asymptomatic wellness scan (1.5% prior risk) against a high-risk patient (6.0%
-      prior risk) using the exact same MRI accuracy and harm weights.
-    </p>
-    <div class="mt-3.5 flex flex-wrap gap-2.5">
-      <button type="button" class="lab-load-btn" data-screening-jump="whole_body_mri">
-        Load Whole-Body MRI (1.5% baseline) &uarr;
-      </button>
-      <button
-        type="button"
-        class="lab-load-btn"
-        data-screening-jump="whole_body_mri"
-        data-screening-prev="0.06"
-        data-screening-twostage="true"
-      >
-        Test elevated risk (6.0% + follow-up) &uarr;
-      </button>
-    </div>
+  <div class="mt-4">
+    <button type="button" class="lab-load-btn" data-screening-jump="rare_disease">
+      Load 99% rare-disease test &uarr;
+    </button>
   </div>
 
-  <div class="prose-editorial mt-10">
-    <h2>The Same Math Governs Fraud Alerts and AI Escalation</h2>
-
+  <div class="prose-editorial mt-9">
+    <h2>A Second Check Only Helps When It Fails Differently</h2>
     <p>
-      The threshold equation behind clinical screening,{" "}
-      <span class="num font-mono text-text">p* = c_FP / (c_FP + c_FN)</span> from{" "}
+      Follow-up testing rescues screening only when Stage 2 avoids the first test&rsquo;s blind
+      spots. Adding{" "}
       <a
-        href="https://pubmed.ncbi.nlm.nih.gov/7366635/"
+        href="https://pubmed.ncbi.nlm.nih.gov/28110982/"
         target="_blank"
         rel="noopener noreferrer"
       >
-        Pauker and Kassirer&rsquo;s threshold model
-      </a>
-      , governs software and financial risk just as strictly. Whenever an automated system looks for
-      a rare bad event and mistakes carry asymmetric costs, headline accuracy stops being a useful
-      metric.
-    </p>
-
-    <p>
-      In U.S. card payments, the{" "}
+        multiparametric MRI before prostate biopsy
+      </a>{" "}
+      trims unnecessary biopsies by roughly a third at modest overlap, bringing PSA screening close
+      to break-even, while routing{" "}
       <a
         href="https://www.federalreserve.gov/publications/2018-payment-systems-fraud.htm"
         target="_blank"
         rel="noopener noreferrer"
       >
-        Federal Reserve Payments Study
+        card fraud flags
       </a>{" "}
-      puts general-purpose card fraud near 14 to 15 basis points (0.15%). A strong real-time fraud
-      model with 88% sensitivity and 98.5% specificity looks impressive in an offline deck, yet its
-      positive predictive value sits at{" "}
-      <strong class="num">{(fraudSingle.ppv * 100).toFixed(1)}%</strong>. Hard-declining every alert
-      insults <span class="num">{fraudSingle.fp_per_tp.toFixed(1)}</span> legitimate cardholders for
-      every real fraudster blocked. Because false declines drive customer churn and lost spend,
-      modern risk teams rarely act on Stage 1 alone. Routing only the 1.6% flagged slice to step-up
-      3DS authentication or analyst review cuts total expected loss by more than half.
-    </p>
-
-    <p>
-      AI verification pipelines run straight into the same constraint, with an added twist. At a
-      2.0% critical failure rate, a fast automated monitor (90% sensitivity, 88% specificity) sends{" "}
-      <span class="num">{aiSingle.fp_per_tp.toFixed(1)}</span> false escalations to human reviewers
-      for every real failure (<span class="num">{(aiSingle.ppv * 100).toFixed(1)}%</span> PPV).
-      Stacking a second model on top looks tempting, yet{" "}
+      to independent step-up checks cuts expected fraud losses by more than half. Stacked{" "}
       <a
         href="https://arxiv.org/abs/2306.05685"
         target="_blank"
         rel="noopener noreferrer"
       >
-        LLM-as-a-judge evaluations
+        LLM judges
       </a>{" "}
-      and{" "}
-      <a
-        href="https://arxiv.org/abs/2312.06942"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        AI control studies
-      </a>{" "}
-      show why stacked models rarely behave like independent coin flips. When two verifiers share
-      training corpora, rubric quirks, or reasoning blind spots, their error correlation{" "}
-      <span class="font-mono text-text">&rho;</span> climbs toward 0.35 to 0.50. At{" "}
-      <span class="num font-mono text-text">&rho; = 0.35</span>, joint false escalations jump from{" "}
+      hit the opposite snag. Shared training quirks push wasted human reviews from{" "}
       <span class="num">{aiIndep.fp.toFixed(1)}</span> to{" "}
-      <span class="num">{aiRho.fp.toFixed(1)}</span> per 1,000 trajectories, more than doubling
-      wasted specialist reviews compared to an orthogonal check.
+      <span class="num">{aiRho.fp.toFixed(1)}</span> per 1,000 cases, more than doubling specialist
+      workload.
     </p>
   </div>
 
-  <div class="mt-5 flex flex-wrap gap-2.5">
-    <button type="button" class="lab-load-btn" data-screening-jump="payment_fraud">
-      Load Payment Fraud (15 bps) &uarr;
+  <div class="mt-4 flex flex-wrap gap-2.5">
+    <button
+      type="button"
+      class="lab-load-btn"
+      data-screening-jump="payment_fraud"
+      data-screening-twostage="true"
+    >
+      Load card fraud + step-up check &uarr;
     </button>
     <button
       type="button"
@@ -288,76 +92,40 @@ const aiRho = ai.cohort_1000.two_stage_default_rho;
       data-screening-jump="ai_escalation"
       data-screening-twostage="true"
     >
-      Load AI Escalation (&rho; = 0.35) &uarr;
+      Load correlated AI monitors &uarr;
     </button>
   </div>
 
-  <div class="prose-editorial mt-10">
-    <h2>When More Testing Actually Works</h2>
-
+  <div class="prose-editorial mt-9">
+    <h2>One Rule Across Medicine, Fraud, and AI</h2>
     <p>
-      None of this is an argument against screening in general. The threshold math simply draws a
-      sharp boundary between testing programs that create real value and blanket screens that burn
-      money or harm healthy people. More testing pays off when at least one of three conditions
-      holds.
+      Screening earns its keep only when baseline risk, independent triage, or miss cost outweighs
+      false-alarm fallout. In{" "}
+      <a
+        href="https://www.acpjournals.org/doi/10.7326/M15-0971"
+        target="_blank"
+        rel="noopener noreferrer"
+      >BCSC mammography data</a>, moving from age 40&ndash;49 to 60&ndash;69 nearly triples the chance a recall is real
+      (<span class="num">{(mammo40.cohort_1000.single_test.ppv * 100).toFixed(1)}%</span> to{" "}
+      <span class="num">{(mammo60.cohort_1000.single_test.ppv * 100).toFixed(1)}%</span>) and
+      multiplies net benefit over fivefold on the same exam. The exact same threshold explains why
+      routine full-body scans hurt healthy adults yet turn worthwhile once hereditary risk or
+      symptoms push prior risk past <span class="num">{mriFlipPct.toFixed(1)}%</span>.
     </p>
   </div>
 
-  <div class="mt-5 grid max-w-3xl gap-3.5 sm:grid-cols-3">
-    <div class="tonal-tile p-4 sm:p-5">
-      <h3 class="text-sm font-semibold text-text">Prior risk is genuinely elevated</h3>
-      <p class="mt-2 text-xs leading-relaxed text-text-secondary">
-        In{" "}
-        <a
-          href="https://www.acpjournals.org/doi/10.7326/M15-0971"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-accent-bright underline-offset-2 hover:underline"
-        >
-          BCSC mammography data
-        </a>
-        , moving from age 40–49 (<span class="num">{(mammo40.cohort_1000.single_test.ppv * 100).toFixed(1)}%</span>{" "}
-        initial PPV) to age 60–69 (<span class="num">{(mammo60.cohort_1000.single_test.ppv * 100).toFixed(1)}%</span>{" "}
-        PPV) nearly triples positive predictive value and multiplies net benefit more than fivefold
-        on the exact same screening exam.
-      </p>
-    </div>
-
-    <div class="tonal-tile p-4 sm:p-5">
-      <h3 class="text-sm font-semibold text-text">Stage 2 is genuinely orthogonal</h3>
-      <p class="mt-2 text-xs leading-relaxed text-text-secondary">
-        Cheap triage works when the confirmatory test fails differently from Stage 1. In the{" "}
-        <a
-          href="https://pubmed.ncbi.nlm.nih.gov/28110982/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-accent-bright underline-offset-2 hover:underline"
-        >
-          PROMIS trial
-        </a>
-        , inserting multiparametric MRI before prostate biopsy cuts unnecessary biopsies by over
-        40% while keeping sensitivity high for aggressive disease.
-      </p>
-    </div>
-
-    <div class="tonal-tile p-4 sm:p-5">
-      <h3 class="text-sm font-semibold text-text">Missing a case is catastrophic</h3>
-      <p class="mt-2 text-xs leading-relaxed text-text-secondary">
-        When false negatives vastly outweigh false positives, <span class="font-mono text-text">p*</span>{" "}
-        falls low enough that single-digit PPV still justifies action. High-fatality outbreak
-        containment, aviation safety checks, and irreversible production guards sit in this corner.
-      </p>
-    </div>
-  </div>
-
-  <div class="prose-editorial mt-6">
-    <p>
-      Testing is never free information. Whether a clinic markets an out-of-pocket body scan, a
-      bank tunes a fraud filter, or an engineering team wires up an automated verifier, the test has
-      to earn its keep in the actual population it touches. Asking how high accuracy looks on a
-      balanced dataset misses the point. The real question is whether posterior probability clears{" "}
-      <span class="font-mono text-text">p*</span> after paying for every false alarm left in its
-      wake.
-    </p>
+  <div class="mt-4 flex flex-wrap gap-2.5">
+    <button type="button" class="lab-load-btn" data-screening-jump="mammography_60s">
+      Load mammography 60&ndash;69 &uarr;
+    </button>
+    <button
+      type="button"
+      class="lab-load-btn"
+      data-screening-jump="whole_body_mri"
+      data-screening-prev="0.06"
+      data-screening-twostage="true"
+    >
+      Test elevated-risk MRI (6.0%) &uarr;
+    </button>
   </div>
 </div>

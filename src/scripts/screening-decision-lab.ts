@@ -1,4 +1,14 @@
 import screeningData from "../data/decision-lab-screening.json";
+import {
+  buildVerdictCopy,
+  DEFAULT_PRESET_ID,
+  formatCostScale,
+  formatCurveReadout,
+  formatFlaggedCount,
+  formatHarmMultiple,
+  formatLossValue,
+  formatLossWithUnit,
+} from "./screening-lab/copy";
 import { renderIconArrayChart } from "./screening-lab/icon-array-chart";
 import {
   evaluateScreening,
@@ -31,26 +41,13 @@ function presetToParams(preset: PresetRecord): ScreeningParams {
   };
 }
 
-function formatLossValue(lossPer1000: number, costUnit: string): string {
-  if (costUnit === "USD") {
-    return `$${lossPer1000.toLocaleString("en-US", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    })}`;
-  }
-  return lossPer1000.toFixed(1);
-}
-
-function formatHarmRatio(r: number): string {
-  return r >= 10 ? `${r.toFixed(0)}:1` : `${r.toFixed(1)}:1`;
-}
-
 function initScreeningLab(): void {
   const root = document.getElementById("screening-lab");
   if (!root) return;
 
   const presets = screeningData.presets;
-  let activePreset: PresetRecord = presets[0];
+  let activePreset: PresetRecord =
+    presets.find((p) => p.id === DEFAULT_PRESET_ID) ?? presets[0];
   const state: ScreeningParams = presetToParams(activePreset);
   let customTouched = false;
   let scrubPrev: number | null = null;
@@ -110,7 +107,9 @@ function initScreeningLab(): void {
   const presetBtns = root.querySelectorAll<HTMLButtonElement>("[data-screening-preset]");
   function setActivePresetChip(id: string | null): void {
     presetBtns.forEach((btn) => {
-      btn.classList.toggle("lab-chip-active", id !== null && btn.dataset.screeningPreset === id);
+      const isActive = id !== null && btn.dataset.screeningPreset === id;
+      btn.classList.toggle("lab-chip-active", isActive);
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
     });
   }
 
@@ -138,10 +137,10 @@ function initScreeningLab(): void {
   function updateCurveReadout(ev: ReturnType<typeof evaluateScreening>): void {
     if (scrubPrev !== null) {
       const scrubbed = evaluateScreening({ ...state, prevalence: scrubPrev });
-      els.curveReadout.textContent = `Inspecting ${formatPrevalencePct(scrubPrev)} base rate · Single PPV ${(scrubbed.single.ppv * 100).toFixed(1)}% · Two-stage PPV ${(scrubbed.twoStage.ppv * 100).toFixed(1)}% · Optimal: ${formatRegimeLabel(scrubbed.optimalRegime)}`;
+      els.curveReadout.textContent = formatCurveReadout(scrubbed, scrubPrev, true);
       return;
     }
-    els.curveReadout.textContent = `Base rate ${formatPrevalencePct(state.prevalence)} · Single PPV ${(ev.single.ppv * 100).toFixed(1)}% · Two-stage PPV ${(ev.twoStage.ppv * 100).toFixed(1)}% · Optimal: ${formatRegimeLabel(ev.optimalRegime)}`;
+    els.curveReadout.textContent = formatCurveReadout(ev, state.prevalence, false);
   }
 
   function render(): void {
@@ -152,7 +151,7 @@ function initScreeningLab(): void {
     els.prevalenceVal.textContent = formatPrevalencePct(state.prevalence);
     els.se1Val.textContent = `${(state.sensitivity * 100).toFixed(1)}%`;
     els.sp1Val.textContent = `${(state.specificity * 100).toFixed(1)}%`;
-    els.harmVal.textContent = formatHarmRatio(state.harmRatio);
+    els.harmVal.textContent = formatHarmMultiple(state.harmRatio);
     els.rhoVal.textContent = state.correlation.toFixed(2);
     els.se2Val.textContent = `${(state.confirmSensitivity * 100).toFixed(1)}%`;
     els.sp2Val.textContent = `${(state.confirmSpecificity * 100).toFixed(1)}%`;
@@ -160,42 +159,31 @@ function initScreeningLab(): void {
     els.c2Val.textContent =
       unit === "USD" ? `$${state.confirmTestCost.toFixed(2)}` : state.confirmTestCost.toFixed(2);
 
-    els.domain.textContent = customTouched ? `${activePreset.domain} · Custom` : activePreset.domain;
-    els.unitDetail.textContent = activePreset.cost_unit_detail;
-    els.test2Label.textContent = `${activePreset.test2_label} · PPV ${(ev.single.ppv * 100).toFixed(1)}% → ${(ev.twoStage.ppv * 100).toFixed(1)}%`;
+    els.domain.textContent = customTouched
+      ? `${activePreset.short_name} · Custom`
+      : activePreset.short_name;
+    els.unitDetail.textContent = formatCostScale(activePreset);
+    els.test2Label.textContent = `${activePreset.test2_label} · flags real ${(ev.single.ppv * 100).toFixed(1)}% → ${(ev.twoStage.ppv * 100).toFixed(1)}%`;
 
-    if (!customTouched && !state.twoStageEnabled) {
-      els.headline.textContent = activePreset.tagline;
-      els.summary.textContent = activePreset.summary;
-    } else {
-      const stageText = state.twoStageEnabled ? "two-stage confirmation" : "single-stage screening";
-      const falseAlarmPct = (active.fdr * 100).toFixed(1);
-      const optimalText = formatRegimeLabel(ev.optimalRegime);
-      els.headline.textContent =
-        ev.optimalRegime === "never_test"
-          ? `At ${formatPrevalencePct(state.prevalence)} base rate, testing causes net harm — Never Test minimizes expected loss.`
-          : `Under ${stageText}, ${falseAlarmPct}% of flags are false alarms; ${optimalText} minimizes expected loss.`;
-      els.summary.textContent =
-        ev.singleTestNetBenefitPer1000 < 0
-          ? `Single-stage screening loses ${formatLossValue(Math.abs(ev.singleTestNetBenefitPer1000), unit)} per 1,000 cases relative to never testing. With error correlation ρ = ${state.correlation.toFixed(2)}, two-stage confirmation moves PPV from ${(ev.single.ppv * 100).toFixed(1)}% to ${(ev.twoStage.ppv * 100).toFixed(1)}%.`
-          : `Single-stage testing saves ${formatLossValue(ev.singleTestNetBenefitPer1000, unit)} per 1,000 cases over never testing; two-stage confirmation reaches ${(ev.twoStage.ppv * 100).toFixed(1)}% PPV at ρ = ${state.correlation.toFixed(2)}.`;
-    }
+    const verdict = buildVerdictCopy(state, ev, activePreset);
+    els.headline.textContent = verdict.headline;
+    els.summary.textContent = verdict.summary;
 
     els.outPpv.textContent = `${(active.ppv * 100).toFixed(1)}%`;
     els.outPpv.classList.toggle("text-sage", active.ppv >= ev.thresholdPStar);
     els.outPpv.classList.toggle("text-amber", active.ppv < ev.thresholdPStar);
     els.outFpRatio.textContent =
       active.fpPerTp !== null
-        ? `${active.fpPerTp.toFixed(1)} false alarms per true case`
-        : "No true positives expected";
+        ? `${active.fpPerTp.toFixed(1)} false alarms per real case`
+        : "No real cases expected";
 
     els.outPstar.textContent = `${(ev.thresholdPStar * 100).toFixed(1)}%`;
-    els.outHarmLabel.textContent = `${formatHarmRatio(state.harmRatio)} missed-case to false-alarm cost`;
+    els.outHarmLabel.textContent = `Miss costs ${formatHarmMultiple(state.harmRatio)} a false alarm`;
     els.outOptimal.textContent = formatRegimeLabel(ev.optimalRegime);
     els.outNetBenefit.textContent =
       ev.optimalRegime === "never_test"
-        ? "Every testing policy carries higher expected loss"
-        : `Saves ${formatLossValue(ev.optimalSavingsVsNeverPer1000, unit)} per 1,000 vs. never testing`;
+        ? "Testing adds net harm"
+        : `Saves ${formatLossWithUnit(ev.optimalSavingsVsNeverPer1000, unit)} per 1,000 vs. skipping`;
 
     els.lossUnit.textContent = unit;
     els.lossNever.textContent = formatLossValue(ev.lossesPer1000.never_test, unit);
@@ -208,10 +196,10 @@ function initScreeningLab(): void {
     els.cardTwoStage.classList.toggle("lab-option-winner", ev.optimalRegime === "two_stage_confirm");
     els.cardAlways.classList.toggle("lab-option-winner", ev.optimalRegime === "always_intervene");
 
-    const stageLabel = state.twoStageEnabled ? "Two-stage confirm" : "Single test";
+    const stageLabel = state.twoStageEnabled ? "Two-stage check" : "Single test";
     els.iconStage.textContent = `· ${stageLabel}`;
     const flaggedPer1000 = active.tpPer1000 + active.fpPer1000;
-    els.iconFlagged.textContent = `${flaggedPer1000.toFixed(1)} flagged per 1,000`;
+    els.iconFlagged.textContent = formatFlaggedCount(flaggedPer1000);
 
     const counts = renderIconArrayChart(els.iconSvg, active, stageLabel);
     els.countTp.textContent = String(counts.tp);
@@ -321,7 +309,7 @@ function initScreeningLab(): void {
     });
   });
 
-  const jumpBtns = root.querySelectorAll<HTMLButtonElement>("[data-screening-jump]");
+  const jumpBtns = document.querySelectorAll<HTMLButtonElement>("[data-screening-jump]");
   jumpBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const presetId = btn.dataset.screeningJump;

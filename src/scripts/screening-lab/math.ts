@@ -240,13 +240,26 @@ export function buildPrevalenceCurve(
 export function formatRegimeLabel(regime: RegimeId): string {
   switch (regime) {
     case "never_test":
-      return "Never Test";
+      return "Skip screening";
     case "single_test":
-      return "Single Test";
+      return "Single test";
     case "two_stage_confirm":
-      return "Two-Stage Confirm";
+      return "Two-stage check";
     case "always_intervene":
-      return "Always Intervene";
+      return "Act without testing";
+  }
+}
+
+export function formatRegimeShortLabel(regime: RegimeId): string {
+  switch (regime) {
+    case "never_test":
+      return "Skip";
+    case "single_test":
+      return "Single";
+    case "two_stage_confirm":
+      return "Two-stage";
+    case "always_intervene":
+      return "Act now";
   }
 }
 

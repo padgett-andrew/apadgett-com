@@ -89,7 +89,7 @@ export function renderIconArrayChart(
   const fnEnd = fpEnd + counts.fn;
 
   const group = svgEl("g", {
-    "aria-label": `${stageLabel}: ${counts.tp} true positives, ${counts.fp} false alarms, ${counts.fn} missed cases, ${counts.tn} cleared negatives per 1,000`,
+    "aria-label": `${stageLabel}: ${counts.tp} real catches, ${counts.fp} false alarms, ${counts.fn} missed cases, ${counts.tn} cleared negatives per 1,000`,
   });
 
   for (let i = 0; i < 1000; i++) {
