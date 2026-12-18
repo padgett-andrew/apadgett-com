@@ -4,7 +4,12 @@ import {
   computeChartLeftPad,
   type TouchAxisLock,
 } from "@apadgett/design/charts";
-import { buildPrevalenceCurve, formatPrevalencePct, formatRegimeLabel } from "./math";
+import {
+  buildPrevalenceCurve,
+  formatPrevalencePct,
+  formatRegimeLabel,
+  formatRegimeShortLabel,
+} from "./math";
 import type { CurvePoint, RegimeId, ScreeningEvaluation, ScreeningParams } from "./types";
 
 function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement {
@@ -108,14 +113,17 @@ export function renderRegimeCurveChart(
       })
     );
 
-    if (bandW >= (isCompact ? 68 : 82)) {
+    const fullMinW = isCompact ? 102 : 118;
+    const shortMinW = isCompact ? 46 : 56;
+    if (bandW >= shortMinW) {
       const label = svgEl("text", {
         x: (x0 + bandW / 2).toFixed(1),
         y: (padT - 8).toFixed(1),
         "text-anchor": "middle",
         class: "scr-regime-label",
       });
-      label.textContent = formatRegimeLabel(run.regime);
+      label.textContent =
+        bandW >= fullMinW ? formatRegimeLabel(run.regime) : formatRegimeShortLabel(run.regime);
       svg.appendChild(label);
     }
   }
@@ -167,27 +175,7 @@ export function renderRegimeCurveChart(
     svg.appendChild(lbl);
   }
 
-  // 4. Horizontal Bayes decision threshold p* = c_FP / (c_FP + c_FN)
-  const yStar = yOfPpv(evalResult.thresholdPStar);
-  svg.appendChild(
-    svgEl("line", {
-      x1: padL,
-      y1: yStar.toFixed(1),
-      x2: padL + plotW,
-      y2: yStar.toFixed(1),
-      class: "scr-threshold-line",
-    })
-  );
-  const starLbl = svgEl("text", {
-    x: (padL + plotW - 4).toFixed(1),
-    y: Math.max(padT + 14, yStar - 6).toFixed(1),
-    "text-anchor": "end",
-    class: "scr-halo-label",
-  });
-  starLbl.textContent = `p* = ${(evalResult.thresholdPStar * 100).toFixed(1)}%`;
-  svg.appendChild(starLbl);
-
-  // 5. PPV curves: Two-stage (dashed) & Single-stage (solid)
+  // 4. Curves: Two-stage (dashed) & Single-stage (solid)
   const xAt = (i: number) => xOfPrev(curve[i].prevalence);
   const twoStagePath = buildChartLinePath(
     curve.map((pt) => pt.ppvTwoStage),
@@ -207,7 +195,7 @@ export function renderRegimeCurveChart(
     svg.appendChild(svgEl("path", { d: singlePath, class: "scr-curve-single" }));
   }
 
-  // 6. Current scenario marker (or scrubbed marker)
+  // 5. Current scenario marker (or scrubbed marker)
   const focusPrev = scrubPrev ?? params.prevalence;
   const clampedFocus = Math.max(MIN_PREV, Math.min(MAX_PREV, focusPrev));
   const mx = xOfPrev(clampedFocus);
@@ -233,6 +221,27 @@ export function renderRegimeCurveChart(
         ? focusPoint.ppvTwoStage
         : focusPoint.ppvSingle;
   const activeY = params.twoStageEnabled ? twoStageY : singleY;
+
+  // 6. Horizontal break-even risk line p* = c_FP / (c_FP + c_FN)
+  const yStar = yOfPpv(evalResult.thresholdPStar);
+  svg.appendChild(
+    svgEl("line", {
+      x1: padL,
+      y1: yStar.toFixed(1),
+      x2: padL + plotW,
+      y2: yStar.toFixed(1),
+      class: "scr-threshold-line",
+    })
+  );
+  const starOnLeft = mx > padL + plotW * 0.48 && Math.abs(activeY - yStar) < 24;
+  const starLbl = svgEl("text", {
+    x: (starOnLeft ? padL + 6 : padL + plotW - 4).toFixed(1),
+    y: Math.max(padT + 14, yStar - 6).toFixed(1),
+    "text-anchor": starOnLeft ? "start" : "end",
+    class: "scr-halo-label",
+  });
+  starLbl.textContent = `Action cutoff ${(evalResult.thresholdPStar * 100).toFixed(1)}%`;
+  svg.appendChild(starLbl);
 
   svg.appendChild(
     svgEl("line", {
@@ -268,7 +277,7 @@ export function renderRegimeCurveChart(
     "text-anchor": placeLeft ? "end" : "start",
     class: "scr-halo-label",
   });
-  callout.textContent = `${formatPrevalencePct(clampedFocus)} · ${(activePpv * 100).toFixed(1)}% PPV`;
+  callout.textContent = `${formatPrevalencePct(clampedFocus)} · ${(activePpv * 100).toFixed(1)}% real`;
   svg.appendChild(callout);
 
   return { curve, padL, plotW, W, H, padT, padB, xOfPrev, yOfPpv };

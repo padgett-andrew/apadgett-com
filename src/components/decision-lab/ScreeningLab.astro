@@ -1,5 +1,4 @@
 ---
-import ScreeningCalibrationSection from "./ScreeningCalibrationSection.astro";
 import ScreeningEditorial from "./ScreeningEditorial.astro";
 import ScreeningMethodology from "./ScreeningMethodology.astro";
 import ScreeningSimulator from "./ScreeningSimulator.astro";
@@ -10,9 +9,32 @@ import ScreeningSimulator from "./ScreeningSimulator.astro";
   class="space-y-12 sm:space-y-16"
   aria-label="Interactive Decision Lab — Screening Thresholds"
 >
-  <ScreeningSimulator />
+  <div class="space-y-7">
+    <div class="max-w-2xl">
+      <h2 class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl">
+        Elective Whole-Body MRI Hurts More Healthy Adults Than It Helps
+      </h2>
+      <p class="mt-2.5 text-sm leading-relaxed text-text-secondary sm:text-base">
+        Paying out of pocket for a preventive full-body scan sounds like harmless peace of mind.
+        Yet{" "}
+        <a
+          href="https://pubmed.ncbi.nlm.nih.gov/30932247/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-accent-bright underline-offset-2 hover:underline"
+        >
+          published imaging meta-analyses
+        </a>{" "}
+        find roughly 30% of healthy adults get flagged for indeterminate spots while only about
+        1.5% have a serious finding. Even if missing a cancer is 20 times worse than an unnecessary
+        biopsy cascade, skipping the scan causes less expected harm than running it.
+      </p>
+    </div>
+
+    <ScreeningSimulator />
+  </div>
+
   <ScreeningEditorial />
-  <ScreeningCalibrationSection />
   <ScreeningMethodology />
 </section>
 

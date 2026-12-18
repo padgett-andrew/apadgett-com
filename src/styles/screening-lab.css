@@ -77,11 +77,6 @@
     stroke-width: 1.4;
   }
 
-  .scr-scrub-overlay {
-    fill: transparent;
-    cursor: crosshair;
-  }
-
   .scr-regime-label {
     fill: var(--color-chart-axis);
     font-family: var(--font-sans);
@@ -101,7 +96,7 @@
   }
 
   .scr-readout-row {
-    min-height: 2.5rem;
+    min-height: 2.75rem;
   }
 
   .scr-swatch-tp {
@@ -122,13 +117,5 @@
 
   .scr-swatch-single {
     background: var(--color-accent-bright);
-  }
-
-  .scr-swatch-twostage {
-    background: var(--color-teal);
-  }
-
-  .scr-swatch-never {
-    background: var(--color-track);
   }
 }
