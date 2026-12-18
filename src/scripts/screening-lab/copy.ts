@@ -11,18 +11,90 @@ export interface PresetCopyMeta {
   test2_label: string;
 }
 
-const PLAIN_COST_SCALES: Record<string, string> = {
+const PLAIN_PRESET_NAMES: Record<string, string> = {
+  payment_fraud: "Payment Fraud (0.15%)",
+};
+
+const PLAIN_TEST2_LABELS: Record<string, string> = {
+  whole_body_mri: "a follow-up contrast scan",
+  psa_screening: "a follow-up prostate MRI",
+  mammography_40s: "diagnostic views & ultrasound",
+  mammography_60s: "diagnostic views & ultrasound",
+  rare_disease: "a second independent test",
+  payment_fraud: "step-up verification or analyst review",
+  ai_escalation: "a second independent model check",
+};
+
+const SPECIFICITY_LABELS: Record<string, string> = {
+  whole_body_mri: "Clears healthy people",
+  psa_screening: "Clears healthy people",
+  mammography_40s: "Clears healthy people",
+  mammography_60s: "Clears healthy people",
+  rare_disease: "Clears healthy people",
+  payment_fraud: "Clears legit charges",
+  ai_escalation: "Clears safe outputs",
+};
+
+const STATIC_COST_SCALES: Record<string, string> = {
   whole_body_mri: "1 harm unit = unnecessary biopsy",
   psa_screening: "1 harm unit = unnecessary biopsy",
   mammography_40s: "1 harm unit = unnecessary biopsy",
   mammography_60s: "1 harm unit = unnecessary biopsy",
-  rare_disease: "Cost units (10× miss vs. false-alarm cost)",
-  payment_fraud: "USD ($18 false decline vs. $250 fraud)",
-  ai_escalation: "USD ($12 human review vs. $150 missed error)",
+  rare_disease: "10 cost units = 1 false alarm",
 };
 
-export function formatCostScale(preset: PresetCopyMeta): string {
-  return PLAIN_COST_SCALES[preset.id] ?? preset.cost_unit_detail;
+export function formatPresetName(preset: PresetCopyMeta): string {
+  return PLAIN_PRESET_NAMES[preset.id] ?? preset.short_name;
+}
+
+function formatTest2Label(preset: PresetCopyMeta): string {
+  return PLAIN_TEST2_LABELS[preset.id] ?? preset.test2_label;
+}
+
+export function formatTest2Sublabel(
+  preset: PresetCopyMeta,
+  singlePpv: number,
+  twoStagePpv: number
+): string {
+  const raw = formatTest2Label(preset).replace(/^a /, "");
+  const lead = raw.charAt(0).toUpperCase() + raw.slice(1);
+  return `${lead} · real flags: ${(singlePpv * 100).toFixed(1)}% → ${(twoStagePpv * 100).toFixed(1)}%`;
+}
+
+export function formatSpecificityLabel(preset: PresetCopyMeta): string {
+  return SPECIFICITY_LABELS[preset.id] ?? "Clears non-cases";
+}
+
+export function formatCostScale(preset: PresetCopyMeta, params: ScreeningParams): string {
+  if (preset.id === "payment_fraud") {
+    const fpUsd = Math.round(params.fpCost).toLocaleString("en-US");
+    const fnUsd = Math.round(params.fpCost * params.harmRatio).toLocaleString("en-US");
+    return `USD ($${fpUsd} false decline vs. $${fnUsd} fraud)`;
+  }
+  if (preset.id === "ai_escalation") {
+    const fpUsd = Math.round(params.fpCost).toLocaleString("en-US");
+    const fnUsd = Math.round(params.fpCost * params.harmRatio).toLocaleString("en-US");
+    return `USD ($${fpUsd} human review vs. $${fnUsd} missed error)`;
+  }
+  return STATIC_COST_SCALES[preset.id] ?? preset.cost_unit_detail;
+}
+
+export function formatLossHeading(costUnit: string): string {
+  return costUnit === "USD"
+    ? "Expected cost per 1,000 tested"
+    : `Expected cost per 1,000 tested (${costUnit})`;
+}
+
+export function formatOverlap(rho: number): string {
+  const pct = Math.round(rho * 100);
+  if (pct <= 0) return "0% (independent)";
+  if (pct < 20) return `${pct}% (low)`;
+  if (pct < 35) return `${pct}% (moderate)`;
+  return `${pct}% (high)`;
+}
+
+export function formatTestCost(cost: number, costUnit: string): string {
+  return costUnit === "USD" ? `$${cost.toFixed(2)}` : `${cost.toFixed(2)} units`;
 }
 
 export function formatLossValue(lossPer1000: number, costUnit: string): string {
@@ -31,6 +103,9 @@ export function formatLossValue(lossPer1000: number, costUnit: string): string {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     })}`;
+  }
+  if (Math.abs(lossPer1000) >= 9.95) {
+    return Math.round(lossPer1000).toLocaleString("en-US");
   }
   return lossPer1000.toFixed(1);
 }
@@ -57,7 +132,7 @@ function countPhrase(formatted: string, singular: string, plural: string): strin
 }
 
 export function formatFlaggedCount(n: number): string {
-  return `${formatCaseCount(n)} flagged per 1,000`;
+  return `${formatCaseCount(n)} flagged`;
 }
 
 export function buildVerdictCopy(
@@ -100,7 +175,7 @@ export function buildVerdictCopy(
     }
     return {
       headline: `A second check wins here, cutting false alarms from ${(ev.single.fdr * 100).toFixed(1)}% to ${(ev.twoStage.fdr * 100).toFixed(1)}%.`,
-      summary: `Out of 1,000 tested, a single test produces ${fpPhrase} for ${tpCatchPhrase}, while adding ${preset.test2_label} saves ${savings} compared with skipping.`,
+      summary: `Out of 1,000 tested, a single test produces ${fpPhrase} for ${tpCatchPhrase}, while adding ${formatTest2Label(preset)} saves ${savings} compared with skipping.`,
     };
   }
 

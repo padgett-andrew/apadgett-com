@@ -16,7 +16,7 @@ Most nutrition trackers turn daily eating into a pass-fail spreadsheet: miss a r
 
 ## Key Decisions
 
-### Protein floor and flexible energy band
+### Protein floor and flexible calorie band
 Daily logging targets two forgiving guardrails: clearing a protein floor and landing inside a ±10% calorie band. Quick satiety tags and reusable personal recipes keep everyday logging to a few seconds.
 
 ### Photo label scanning and AI coaching
@@ -28,12 +28,8 @@ Daily scale noise smooths into a 21-day trend beside resting heart rate and Stra
 ### One-click interactive demo
 Visitors can explore three weeks of realistic meals, recipes, biometrics, and workouts without creating an account.
 
-## Architecture & Delivery
+## Architecture
 
-### Three-layer Go API and typed contract lockstep
-The backend is a Go 1.26 and PostgreSQL API separated into three strict layers (`httpapi`, `service`, and `db`) and paired with a SolidJS 2.0 frontend on Cloudflare Workers Static Assets. Rather than relying on convention, `golangci-lint` `depguard` rules keep HTTP adapters out of raw SQL queries and keep domain services free of transport dependencies. Reflection-based security tests walk every registered OpenAPI operation and router path to verify zero `{user_id}` route parameters and fail-closed authentication across protected endpoints.
+The backend is a Go and PostgreSQL API paired with a SolidJS frontend on Cloudflare Workers. The API generates an OpenAPI spec and TypeScript client types automatically, keeping backend handlers and frontend types in sync. Protected routes always derive identity from the authenticated session rather than URL parameters, verified by automated security checks across every endpoint.
 
-API contracts stay locked in CI through zero-drift code generation. The Go Huma backend emits an OpenAPI 3.1 specification directly into generated TypeScript client types, failing builds if backend handlers and frontend types ever diverge.
-
-### Design governance and immutable GitOps deploys
-On the frontend, `@apadgett/design`'s terracotta theme runs the full automated Vitest compliance suite alongside `@apadgett/standards` file-size and Goose migration checks. Backend releases publish multi-arch immutable `sha-*` Docker images with signed SLSA build provenance, then roll out through a private, zero-inbound-port GitOps workflow that records the prior running digest, verifies `/readyz`, and automatically rolls back if health checks fail.
+Backend releases ship as versioned Docker containers through a private deployment pipeline with no exposed inbound ports, checking health automatically and rolling back to the previous release if a deploy fails.

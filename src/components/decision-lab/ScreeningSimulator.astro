@@ -7,8 +7,14 @@ import {
   formatCurveReadout,
   formatFlaggedCount,
   formatHarmMultiple,
+  formatLossHeading,
   formatLossValue,
   formatLossWithUnit,
+  formatOverlap,
+  formatPresetName,
+  formatSpecificityLabel,
+  formatTest2Sublabel,
+  formatTestCost,
 } from "../../scripts/screening-lab/copy";
 import { allocateIconCounts } from "../../scripts/screening-lab/icon-array-chart";
 import {
@@ -86,7 +92,7 @@ const outcomeLegend = [
             class={preset.id === defaultPreset.id ? "lab-chip lab-chip-active" : "lab-chip"}
             aria-pressed={preset.id === defaultPreset.id ? "true" : "false"}
           >
-            {preset.short_name}
+            {formatPresetName(preset)}
           </button>
         ))
       }
@@ -97,10 +103,10 @@ const outcomeLegend = [
   <div class="tonal-panel p-5 sm:p-7">
     <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
       <span id="scr-preset-domain" class="font-medium text-accent-bright">
-        {defaultPreset.short_name}
+        {formatPresetName(defaultPreset)}
       </span>
       <span id="scr-preset-unit" class="text-muted">
-        {formatCostScale(defaultPreset)}
+        {formatCostScale(defaultPreset, defaultParams)}
       </span>
     </div>
 
@@ -157,7 +163,7 @@ const outcomeLegend = [
           <div>
             <span class="block text-sm font-semibold text-text">Add second confirmation test</span>
             <span id="scr-test2-label" class="mt-0.5 block text-xs leading-snug text-text-secondary">
-              {defaultPreset.test2_label} &middot; flags real {(defaultEval.single.ppv * 100).toFixed(1)}% &rarr; {(defaultEval.twoStage.ppv * 100).toFixed(1)}%
+              {formatTest2Sublabel(defaultPreset, defaultEval.single.ppv, defaultEval.twoStage.ppv)}
             </span>
           </div>
           <input id="scr-two-stage" type="checkbox" class="h-5 w-5 shrink-0 accent-accent" />
@@ -188,7 +194,9 @@ const outcomeLegend = [
 
           <div>
             <div class="flex items-center justify-between text-xs sm:text-[13px]">
-              <label for="scr-sp1" class="font-semibold text-text">Clears healthy people</label>
+              <label id="scr-sp1-label" for="scr-sp1" class="font-semibold text-text">
+                {formatSpecificityLabel(defaultPreset)}
+              </label>
               <span id="scr-sp1-val" class="num font-mono text-text">
                 {(defaultParams.specificity * 100).toFixed(1)}%
               </span>
@@ -220,7 +228,7 @@ const outcomeLegend = [
                 Shared blind spots (test overlap)
               </label>
               <span id="scr-rho-val" class="num font-mono text-text">
-                {defaultParams.correlation.toFixed(2)}
+                {formatOverlap(defaultParams.correlation)}
               </span>
             </div>
             <input id="scr-rho" type="range" min="0" max="0.5" step="0.05" value={defaultParams.correlation.toFixed(2)} class="lab-range mt-1.5 w-full" />
@@ -253,7 +261,7 @@ const outcomeLegend = [
               <div class="flex items-center justify-between text-xs">
                 <label for="scr-c1" class="font-medium text-text-secondary">1st test cost</label>
                 <span id="scr-c1-val" class="num font-mono text-text">
-                  {defaultParams.testCost.toFixed(2)}
+                  {formatTestCost(defaultParams.testCost, defaultUnit)}
                 </span>
               </div>
               <input id="scr-c1" type="range" min="0" max="0.38" step="0.013" value={defaultParams.testCost.toFixed(2)} class="lab-range mt-1.5 w-full" />
@@ -263,7 +271,7 @@ const outcomeLegend = [
               <div class="flex items-center justify-between text-xs">
                 <label for="scr-c2" class="font-medium text-text-secondary">2nd test cost</label>
                 <span id="scr-c2-val" class="num font-mono text-text">
-                  {defaultParams.confirmTestCost.toFixed(2)}
+                  {formatTestCost(defaultParams.confirmTestCost, defaultUnit)}
                 </span>
               </div>
               <input id="scr-c2" type="range" min="0" max="0.53" step="0.013" value={defaultParams.confirmTestCost.toFixed(2)} class="lab-range mt-1.5 w-full" />
@@ -274,8 +282,8 @@ const outcomeLegend = [
 
       <!-- Expected Cost Comparison Across 4 Policies -->
       <div>
-        <p class="mb-2 text-xs font-medium text-muted">
-          Expected cost per 1,000 people (<span id="scr-loss-unit">{defaultUnit}</span>)
+        <p id="scr-loss-heading" class="mb-2 text-xs font-medium text-muted">
+          {formatLossHeading(defaultUnit)}
         </p>
         <div class="grid grid-cols-2 gap-2.5 text-xs">
           {
@@ -361,7 +369,7 @@ const outcomeLegend = [
           role="img"
           aria-label="Chance a positive flag is real and best policy bands plotted across log-scale prior risk from 0.05% to 50%"
         />
-        <p class="mt-1 text-center text-xs text-muted">Prior risk / base rate (log scale) &rarr;</p>
+        <p class="mt-1 text-center text-xs text-muted">Prior risk (log scale) &rarr;</p>
       </div>
     </div>
   </div>

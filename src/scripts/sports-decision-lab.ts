@@ -55,8 +55,8 @@ function formatScoreDiff(scoreDiff: number): string {
 }
 
 function formatSpreadLabel(spread: number): string {
-  if (spread > 0) return `Fav ${spread.toFixed(1)}`;
-  if (spread < 0) return `Dog ${Math.abs(spread).toFixed(1)}`;
+  if (spread > 0) return `Favorite ${spread.toFixed(1)}`;
+  if (spread < 0) return `Underdog ${Math.abs(spread).toFixed(1)}`;
   return "Pick'em";
 }
 
@@ -100,13 +100,13 @@ function renderLabState(els: LabElements, state: LabState, kicker: KickerProfile
 
   els.outBreakeven.textContent = `${(res.breakevenActive * 100).toFixed(1)}%`;
   els.outToCost.textContent = state.burnedTimeout
-    ? `−${res.timeoutCostPct.toFixed(2)}% win odds (${res.closeFinishPct.toFixed(0)}% close finish)`
-    : `+${res.timeoutCostPct.toFixed(2)}% saved (${res.closeFinishPct.toFixed(0)}% close finish)`;
+    ? `Costs ${res.timeoutCostPct.toFixed(1)}% in late-game win odds`
+    : `Saves ${res.timeoutCostPct.toFixed(1)}% in late-game win odds`;
 
   els.outDomeEq.textContent =
     Math.abs(res.weatherPenalty) < 0.3
-      ? "Dome baseline"
-      : `Plays like ${res.domeEquiv.toFixed(0)} yd dome`;
+      ? "No weather penalty"
+      : `Plays like ${res.domeEquiv.toFixed(0)} yds indoors`;
 
   const activePunt = state.burnedTimeout ? res.puntDelay.ewp : res.puntNow.ewp;
   els.outPuntWp.textContent = `${(activePunt * 100).toFixed(1)}%`;

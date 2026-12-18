@@ -72,7 +72,9 @@ describe("Responsive showcase, phone framing, and Decision Lab card", () => {
       const cardHtml = cardMatch![1];
 
       expect(cardHtml, `${rel} study eyebrow`).toContain("2 live studies");
-      expect(cardHtml, `${rel} multi-study footer`).toContain("statistical and policy studies");
+      expect(cardHtml, `${rel} multi-study footer`).toContain(
+        "Also live: Why More Tests Is Bad, Actually"
+      );
       expect(cardHtml, `${rel} breakeven label`).toContain("Needed to beat punt");
       expect(cardHtml, `${rel} make odds label`).toContain("Make odds");
       expect(cardHtml, `${rel} win impact label`).toContain("Win impact");

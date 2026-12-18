@@ -6,8 +6,14 @@ import {
   formatCurveReadout,
   formatFlaggedCount,
   formatHarmMultiple,
+  formatLossHeading,
   formatLossValue,
   formatLossWithUnit,
+  formatOverlap,
+  formatPresetName,
+  formatSpecificityLabel,
+  formatTest2Sublabel,
+  formatTestCost,
 } from "./screening-lab/copy";
 import { renderIconArrayChart } from "./screening-lab/icon-array-chart";
 import { evaluateScreening, formatPrevalencePct, formatRegimeLabel } from "./screening-lab/math";
@@ -56,6 +62,7 @@ function queryScreeningElements() {
     se1: document.getElementById("scr-se1") as HTMLInputElement,
     se1Val: document.getElementById("scr-se1-val") as HTMLElement,
     sp1: document.getElementById("scr-sp1") as HTMLInputElement,
+    sp1Label: document.getElementById("scr-sp1-label") as HTMLElement,
     sp1Val: document.getElementById("scr-sp1-val") as HTMLElement,
     harm: document.getElementById("scr-harm") as HTMLInputElement,
     harmVal: document.getElementById("scr-harm-val") as HTMLElement,
@@ -69,7 +76,7 @@ function queryScreeningElements() {
     c1Val: document.getElementById("scr-c1-val") as HTMLElement,
     c2: document.getElementById("scr-c2") as HTMLInputElement,
     c2Val: document.getElementById("scr-c2-val") as HTMLElement,
-    lossUnit: document.getElementById("scr-loss-unit") as HTMLElement,
+    lossHeading: document.getElementById("scr-loss-heading") as HTMLElement,
     lossNever: document.getElementById("scr-loss-never") as HTMLElement,
     lossSingle: document.getElementById("scr-loss-single") as HTMLElement,
     lossTwoStage: document.getElementById("scr-loss-twostage") as HTMLElement,
@@ -137,24 +144,22 @@ function renderScreeningState(
   const ev = evaluateScreening(state);
   const active = ev.active;
   const unit = activePreset.cost_unit;
+  const presetName = formatPresetName(activePreset);
 
   els.prevalenceVal.textContent = formatPrevalencePct(state.prevalence);
   els.se1Val.textContent = `${(state.sensitivity * 100).toFixed(1)}%`;
+  els.sp1Label.textContent = formatSpecificityLabel(activePreset);
   els.sp1Val.textContent = `${(state.specificity * 100).toFixed(1)}%`;
   els.harmVal.textContent = formatHarmMultiple(state.harmRatio);
-  els.rhoVal.textContent = state.correlation.toFixed(2);
+  els.rhoVal.textContent = formatOverlap(state.correlation);
   els.se2Val.textContent = `${(state.confirmSensitivity * 100).toFixed(1)}%`;
   els.sp2Val.textContent = `${(state.confirmSpecificity * 100).toFixed(1)}%`;
-  els.c1Val.textContent =
-    unit === "USD" ? `$${state.testCost.toFixed(2)}` : state.testCost.toFixed(2);
-  els.c2Val.textContent =
-    unit === "USD" ? `$${state.confirmTestCost.toFixed(2)}` : state.confirmTestCost.toFixed(2);
+  els.c1Val.textContent = formatTestCost(state.testCost, unit);
+  els.c2Val.textContent = formatTestCost(state.confirmTestCost, unit);
 
-  els.domain.textContent = customTouched
-    ? `${activePreset.short_name} · Custom`
-    : activePreset.short_name;
-  els.unitDetail.textContent = formatCostScale(activePreset);
-  els.test2Label.textContent = `${activePreset.test2_label} · flags real ${(ev.single.ppv * 100).toFixed(1)}% → ${(ev.twoStage.ppv * 100).toFixed(1)}%`;
+  els.domain.textContent = customTouched ? `${presetName} · Custom` : presetName;
+  els.unitDetail.textContent = formatCostScale(activePreset, state);
+  els.test2Label.textContent = formatTest2Sublabel(activePreset, ev.single.ppv, ev.twoStage.ppv);
 
   const verdict = buildVerdictCopy(state, ev, activePreset);
   els.headline.textContent = verdict.headline;
@@ -176,7 +181,7 @@ function renderScreeningState(
       ? "Testing adds net harm"
       : `Saves ${formatLossWithUnit(ev.optimalSavingsVsNeverPer1000, unit)} per 1,000 vs. skipping`;
 
-  els.lossUnit.textContent = unit;
+  els.lossHeading.textContent = formatLossHeading(unit);
   els.lossNever.textContent = formatLossValue(ev.lossesPer1000.never_test, unit);
   els.lossSingle.textContent = formatLossValue(ev.lossesPer1000.single_test, unit);
   els.lossTwoStage.textContent = formatLossValue(ev.lossesPer1000.two_stage_confirm, unit);

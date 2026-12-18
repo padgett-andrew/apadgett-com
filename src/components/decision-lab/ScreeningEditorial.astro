@@ -44,8 +44,8 @@ const aiRho = ai.cohort_1000.two_stage_default_rho;
   <div class="prose-editorial mt-9">
     <h2>A Second Check Only Helps When It Fails Differently</h2>
     <p>
-      Follow-up testing rescues screening only when Stage 2 avoids the first test&rsquo;s blind
-      spots. Adding{" "}
+      Follow-up testing rescues screening only when the second check avoids the first test&rsquo;s
+      blind spots. Adding{" "}
       <a
         href="https://pubmed.ncbi.nlm.nih.gov/28110982/"
         target="_blank"
@@ -72,8 +72,8 @@ const aiRho = ai.cohort_1000.two_stage_default_rho;
       </a>{" "}
       hit the opposite snag. Shared training quirks push wasted human reviews from{" "}
       <span class="num">{aiIndep.fp.toFixed(1)}</span> to{" "}
-      <span class="num">{aiRho.fp.toFixed(1)}</span> per 1,000 cases, more than doubling specialist
-      workload.
+      <span class="num">{aiRho.fp.toFixed(1)}</span> per 1,000 cases, more than doubling false
+      escalations.
     </p>
   </div>
 
@@ -105,7 +105,7 @@ const aiRho = ai.cohort_1000.two_stage_default_rho;
         href="https://www.acpjournals.org/doi/10.7326/M15-0971"
         target="_blank"
         rel="noopener noreferrer"
-      >BCSC mammography data</a>, moving from age 40&ndash;49 to 60&ndash;69 nearly triples the chance a recall is real
+      >U.S. mammography registry data</a>, moving from age 40&ndash;49 to 60&ndash;69 nearly triples the chance a recall is real
       (<span class="num">{(mammo40.cohort_1000.single_test.ppv * 100).toFixed(1)}%</span> to{" "}
       <span class="num">{(mammo60.cohort_1000.single_test.ppv * 100).toFixed(1)}%</span>) and
       multiplies net benefit over fivefold on the same exam. The exact same threshold explains why

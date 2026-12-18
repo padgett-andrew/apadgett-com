@@ -1,6 +1,6 @@
 ---
 title: "Rebuilding Kantorei's Website Over a Weekend"
-summary: "Joining a 40-year-old Twin Cities chamber choir led me to rebuild its public site and singer portal, and served as an exploration in balancing feedback with action in modern AI-driven product management and delivery."
+summary: "Joining a 40-year-old Twin Cities chamber choir led me to rebuild its public site and singer portal, a quick lesson in proactive product ownership in the AI era."
 publishedAt: 2026-12-11
 draft: false
 ---

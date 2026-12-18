@@ -71,7 +71,7 @@ export const profile: ProfileConfig = {
       highlights: [
         "Scaled a greenfield Bill Pay platform to 500k+ monthly active users and $600M+ in annual volume, sustaining 30% YoY user growth.",
         "Built an internal AI network health tool to score payee reliability and used LLMs for automated repository analysis to surface latent backend defects.",
-        "Led product strategy and engineering delivery across clients and operations to ship AI IVR flows, proactive fraud detection, Elasticsearch search upgrades, and payment processing improvements.",
+        "Led product strategy and engineering delivery across clients and operations to ship AI IVR flows, proactive fraud detection, search upgrades, and payment processing improvements.",
         "Partnered with external financial services providers to integrate Bill Pay into existing payment rails.",
         "Built transaction monitoring, error tracking, and product analytics dashboards in SQL, Python, and Tableau.",
       ],
@@ -133,13 +133,12 @@ export const profile: ProfileConfig = {
       items: [
         "TypeScript",
         "Go",
-        "Python",
         "SolidJS",
         "Astro & React",
         "Tailwind CSS",
         "Cloudflare Workers",
         "PostgreSQL & Drizzle",
-        "CI/CD & Architecture Governance",
+        "CI/CD & Automated Testing",
       ],
     },
   ],
