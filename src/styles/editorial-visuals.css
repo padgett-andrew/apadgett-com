@@ -279,6 +279,7 @@
   .ec-bar-track { fill: var(--color-track); }
   .ec-bar-accent { fill: var(--color-accent); }
   .ec-bar-sage { fill: var(--color-sage); }
+  .ec-bar-warn { fill: var(--color-amber); }
   .ec-band { fill: var(--color-accent); fill-opacity: 0.22; }
 
   .ec-stem { stroke: var(--color-border-strong); stroke-width: 2; stroke-linecap: round; }

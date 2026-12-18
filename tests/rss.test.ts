@@ -68,6 +68,7 @@ describe("Built dist/rss.xml feed & HTML discovery", () => {
 
     expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(xml).toContain('<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">');
+    expect(xml).toContain("https://apadgett.com/writing/building-production-software-with-ai-agents");
     expect(xml).toContain("https://apadgett.com/writing/creative-destruction-and-ai");
     expect(xml).toContain("https://apadgett.com/writing/rebuilding-kantorei");
     expect(xml).toContain("https://apadgett.com/writing/invert-the-burden-of-proof");

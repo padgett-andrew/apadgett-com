@@ -15,7 +15,12 @@ const PROJECTS = [
   ["personal-finance", "Household Finance"], ["kantorei", "Kantorei"],
   ["decision-lab", "Decision Lab"], ["macros", "Macros"], ["weather", "Minneapolis Weather"],
 ] as const;
-const ESSAYS = ["creative-destruction-and-ai", "invert-the-burden-of-proof", "rebuilding-kantorei"] as const;
+const ESSAYS = [
+  "building-production-software-with-ai-agents",
+  "creative-destruction-and-ai",
+  "invert-the-burden-of-proof",
+  "rebuilding-kantorei",
+] as const;
 const ALL_HTML_PAGES = [
   "index.html", "404.html", "cv/index.html", "projects/index.html", "writing/index.html",
   ...PROJECTS.map(([s]) => `projects/${s}/index.html`), ...ESSAYS.map((s) => `writing/${s}/index.html`),
@@ -182,7 +187,7 @@ describe("Tier 1 — Feature Coverage (AC-T1-1..20)", () => {
     expect(ogRouteSrc).not.toMatch(/\beyebrow\s*:/);
     for (const banned of ['"Overview"', '"Curriculum Vitae"', "project.data.category"]) expect(ogRouteSrc).not.toContain(banned);
 
-    expect(OG_PNG_PATHS.length).toBe(12);
+    expect(OG_PNG_PATHS.length).toBe(13);
     for (const rel of OG_PNG_PATHS) {
       const full = path.join(distDir, rel);
       expect(fs.existsSync(full), `missing ${rel}`).toBe(true);
@@ -260,12 +265,16 @@ describe("Tier 2 — Boundary & Corner Cases (AC-T2-1..20)", () => {
 
     const nflMain = mainOf("writing/invert-the-burden-of-proof/index.html");
     const econMain = mainOf("writing/creative-destruction-and-ai/index.html");
+    const agentsMain = mainOf("writing/building-production-software-with-ai-agents/index.html");
     for (const id of ["nfl-lambeau-gap", "nfl-distance-gap", "nfl-coach-leaderboard"]) expect(nflMain).toContain(`data-essay-chart="${id}"`);
     expect(econMain).toContain('data-essay-chart="econ-tax-asymmetry"');
+    expect(agentsMain).toContain('data-essay-chart="agent-governance-ceiling"');
     expect(nflMain).toContain('class="editorial-chart-title"');
     expect(nflMain).toContain('class="editorial-pullquote"');
     expect(econMain).toContain('class="editorial-pullquote"');
     expect(econMain).toContain('class="editorial-stat-strip"');
+    expect(agentsMain).toContain('class="editorial-pullquote"');
+    expect(agentsMain).toContain('class="editorial-stat-strip"');
     for (const rel of INDEX_PAGES) {
       const text = visibleText(mainOf(rel));
       expect(text, rel).toContain("Macros");

@@ -154,6 +154,7 @@ describe("Static build CSP & privacy invariants", () => {
       }
     }
 
+    expect(publishedIds).toContain("building-production-software-with-ai-agents");
     expect(publishedIds).toContain("creative-destruction-and-ai");
     expect(publishedIds).toContain("invert-the-burden-of-proof");
     expect(publishedIds).toContain("rebuilding-kantorei");
@@ -242,6 +243,11 @@ describe("Static build CSP & privacy invariants", () => {
       "utf8"
     );
 
+    const agentsHtml = fs.readFileSync(
+      path.join(distDir, "writing", "building-production-software-with-ai-agents", "index.html"),
+      "utf8"
+    );
+
     expect(nflHtml).toContain('data-essay-chart="nfl-lambeau-gap"');
     expect(nflHtml).toContain('data-essay-chart="nfl-distance-gap"');
     expect(nflHtml).toContain('data-essay-chart="nfl-coach-leaderboard"');
@@ -249,6 +255,9 @@ describe("Static build CSP & privacy invariants", () => {
     expect(econHtml).toContain('data-essay-chart="econ-tax-asymmetry"');
     expect(econHtml).toContain('class="editorial-pullquote"');
     expect(econHtml).toContain('class="editorial-stat-strip"');
+    expect(agentsHtml).toContain('data-essay-chart="agent-governance-ceiling"');
+    expect(agentsHtml).toContain('class="editorial-pullquote"');
+    expect(agentsHtml).toContain('class="editorial-stat-strip"');
   });
 
   it("switches screenshots via the site-wide theme without per-screenshot toggle controls", () => {

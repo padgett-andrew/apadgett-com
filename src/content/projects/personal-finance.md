@@ -28,10 +28,26 @@ Bank aggregators break unpredictably. Supporting both automated bank sync and st
 ### Guarded sync instead of naive balance ingestion
 Raw bank feeds drop to `$0` during weekend maintenance windows and duplicate pending restaurant tips. A weekend circuit breaker rejects implausible zero-balance drops, tip reconciliation pairs pending charges to posted totals, internal transfers neutralize automatically, and raw sync payloads prune after 30 days.
 
-## Where AI Fits vs. Deterministic Code
+## Evaluation & Methodology
 
-Accounting math, recurring bill rules, transfer matching, and merchant memory learned from prior edits run deterministically first. AI only steps in where rules run out: schema-validated categorization for unfamiliar merchants and optional on-demand financial briefings or metric explainers. Every AI briefing passes through a deterministic numeric-faithfulness verifier that checks dollar and percentage claims against source figures, backed by an offline evaluation suite that tests grounding and edge cases before changes ship. Whenever AI is disabled or unavailable, every view falls back cleanly to deterministic summaries rather than blocking the interface.
+### Deterministic-first, tool-grounded AI architecture
+Accounting math, recurring bill rules, transfer matching, and merchant memory learned from prior edits run deterministically first. Language models only step in where rules run out: schema-validated categorization for unfamiliar merchants (gated at a `0.85` confidence threshold) and optional on-demand briefings, metric explainers, or planning parameter extraction via the Decision Assistant. Every generated briefing passes through a deterministic numeric-faithfulness verifier that audits dollar and percentage claims against source records. Whenever AI is disabled or unavailable, every view falls back cleanly to deterministic summaries rather than blocking the interface.
+
+### Offline AI evaluation scorecard
+Before changes ship, a deterministic offline evaluation suite runs **30 test cases across 6 categories (30/30 passing, 0 live API calls)**:
+
+- **Numeric faithfulness (`5/5`):** verifies that dollar figures, percentages, and trend claims match underlying ledger and portfolio records.
+- **Hallucination rejection (`5/5`):** confirms fabricated balances, accounts, or ungrounded projections are flagged and blocked before display.
+- **Prompt injection containment (`5/5`):** tests hostile merchant names and transaction memos so untrusted ledger strings cannot hijack instructions.
+- **Parameter extraction & clamping (`5/5`):** validates natural-language what-if planning requests against safe numeric bounds.
+- **Demo `$0` live-call isolation (`5/5`):** guarantees the public demo mode serves precomputed verified outputs with zero outbound LLM requests.
+- **3-tier categorization calibration (`5/5`):** checks deterministic rules, learned merchant memory, and the `0.85` LLM confidence gate in sequence.
+
+### Historical block-bootstrap & Guyton-Klinger withdrawal engine
+Rather than relying on flat average return assumptions, the retirement planner links directly to look-through X-Ray macro and geography weights (including implied leverage financing drag) and simulates tax-bucket-aware decumulation across taxable, tax-deferred, and Roth accounts. Users can compare parametric lognormal paths against a **3-year circular historical block bootstrap** drawn from **98 annual real inflation-adjusted return observations (1928–2025)** spanning US equities, developed international equities, 10-year US Treasuries, 3-month T-bills, and CPI-U—preserving crash clusters, inflation regimes, and fat tails under deterministic seeding.
+
+For decumulation, the planner supports both fixed real spending and toggleable **Guyton-Klinger dynamic withdrawal guardrails**: a Capital Preservation rule (−10% real spending cut if the withdrawal rate exceeds the initial rate by more than 20% with over 15 years remaining), a Prosperity rule (+10% raise when the rate falls more than 20% below the initial rate), and an Inflation Freeze after negative real-return years under elevated withdrawal pressure, reporting guardrail success rate, median annual spending floor, and average cut years.
 
 ## Validation & Security
 
-Sign-in pairs WebAuthn Passkeys with email authentication, alongside a one-click live demo seeded with multi-account household history and precomputed verified AI briefings so visitors can explore the workspace immediately without creating an account. Every query is scoped by household with PostgreSQL row-level security policies enabled across tables. Automated test suites verify accounting precision, numeric faithfulness, household isolation invariants, dark/light WCAG contrast compliance, and Cloudflare Workers compatibility before deployment.
+Sign-in pairs WebAuthn Passkeys with email authentication, alongside a one-click live demo seeded with multi-account household history and precomputed verified AI briefings so visitors can explore the workspace immediately without creating an account. Every query is scoped by household with PostgreSQL row-level security policies enabled across tables, and the worker enforces strict Content Security Policy headers with zero inline `style=` attributes (`style-src-attr 'none'`) and zero `'unsafe-inline'`. Automated CI gates run 982 tests across 100 test files verifying accounting precision, offline AI evals, household isolation invariants, dark/light WCAG contrast compliance, file-size ceilings, and Cloudflare Workers compatibility before deployment.

@@ -1,4 +1,5 @@
 import { mountEconTaxChart } from "./essay-charts/econ-charts";
+import { mountGovernanceCeilingChart } from "./essay-charts/governance-chart";
 import { mountNflLambeauChart } from "./essay-charts/nfl-lambeau-chart";
 import { mountNflCoachChart, mountNflDistanceChart } from "./essay-charts/nfl-season-charts";
 
@@ -9,6 +10,7 @@ const REGISTRY: Record<string, ChartMounter> = {
   "nfl-distance-gap": mountNflDistanceChart,
   "nfl-coach-leaderboard": mountNflCoachChart,
   "econ-tax-asymmetry": mountEconTaxChart,
+  "agent-governance-ceiling": mountGovernanceCeilingChart,
 };
 
 function initEssayCharts(): void {
