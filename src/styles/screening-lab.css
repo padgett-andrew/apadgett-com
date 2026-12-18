@@ -1,0 +1,134 @@
+/* Interactive Study 02 (Screening Thresholds) SVG charts & regime bands */
+
+@layer components {
+  .scr-cell-tp {
+    fill: var(--color-sage);
+  }
+
+  .scr-cell-fp {
+    fill: var(--color-amber);
+  }
+
+  .scr-cell-fn {
+    fill: var(--color-rose);
+  }
+
+  .scr-cell-tn {
+    fill: var(--color-track);
+  }
+
+  .scr-band-never {
+    fill: var(--color-track);
+    fill-opacity: 0.45;
+  }
+
+  .scr-band-single {
+    fill: var(--color-sage);
+    fill-opacity: 0.13;
+  }
+
+  .scr-band-twostage {
+    fill: var(--color-accent);
+    fill-opacity: 0.14;
+  }
+
+  .scr-band-always {
+    fill: var(--color-amber);
+    fill-opacity: 0.15;
+  }
+
+  .scr-curve-single {
+    fill: none;
+    stroke: var(--color-accent-bright);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .scr-curve-twostage {
+    fill: none;
+    stroke: var(--color-teal);
+    stroke-width: 2.2;
+    stroke-dasharray: 6 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .scr-threshold-line {
+    stroke: var(--color-amber);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+  }
+
+  .scr-marker-dot {
+    fill: var(--color-accent-bright);
+    stroke: var(--color-chart-dot-stroke);
+    stroke-width: 2;
+  }
+
+  .scr-marker-twostage {
+    fill: var(--color-teal);
+    stroke: var(--color-chart-dot-stroke);
+    stroke-width: 2;
+  }
+
+  .scr-scrub-line {
+    stroke: var(--color-chart-crosshair);
+    stroke-width: 1.4;
+  }
+
+  .scr-scrub-overlay {
+    fill: transparent;
+    cursor: crosshair;
+  }
+
+  .scr-regime-label {
+    fill: var(--color-chart-axis);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .scr-halo-label {
+    fill: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: var(--color-bg);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+
+  .scr-readout-row {
+    min-height: 2.5rem;
+  }
+
+  .scr-swatch-tp {
+    background: var(--color-sage);
+  }
+
+  .scr-swatch-fp {
+    background: var(--color-amber);
+  }
+
+  .scr-swatch-fn {
+    background: var(--color-rose);
+  }
+
+  .scr-swatch-tn {
+    background: var(--color-track);
+  }
+
+  .scr-swatch-single {
+    background: var(--color-accent-bright);
+  }
+
+  .scr-swatch-twostage {
+    background: var(--color-teal);
+  }
+
+  .scr-swatch-never {
+    background: var(--color-track);
+  }
+}

@@ -12,7 +12,7 @@ draft: false
 
 Late in the third quarter of Week 14 Sunday Night Football at Lambeau Field, Green Bay led Buffalo 30–20 and faced 4th-and-11 at the Bills' 41-yard line. Matt LaFleur's first instinct was sound. He planned to let the play clock expire, absorb a 5-yard delay-of-game penalty, and punt into the corner. During the final fifteen seconds on the headset, someone talked him out of it. LaFleur burned a second-half timeout and sent rookie kicker Trey Smack out for a 59-yard field goal in 30°F air and a 9 mph wind. The kick fell short, Buffalo took over near midfield, scored in four plays, and rallied to win 40–37.
 
-Hindsight is easy, so I built a [weather-adjusted kicking and 4th-down model](/projects/decision-lab) trained on eleven seasons of `nflverse` play-by-play data and hourly airport weather observations to see what the ex-ante math actually said. Expanding that model across 2,260 gray-zone 4th downs from 2021 to 2026 reframed both the Lambeau miss and a much broader question in economics and management. When probabilistic models consistently outperform seasoned experts, what should human discretion look like?
+Hindsight is easy, so I built a [weather-adjusted kicking and 4th-down model](/projects/decision-lab/nfl-fourth-down) trained on eleven seasons of `nflverse` play-by-play data and hourly airport weather observations to see what the ex-ante math actually said. Expanding that model across 2,260 gray-zone 4th downs from 2021 to 2026 reframed both the Lambeau miss and a much broader question in economics and management. When probabilistic models consistently outperform seasoned experts, what should human discretion look like?
 
 ## What the Model Saw at Lambeau
 
@@ -46,7 +46,7 @@ The quieter error was the timeout. Taking an intentional 5-yard delay of game an
   <div class="editorial-chart-stage">
     <svg class="editorial-chart-svg" role="img" aria-label="Comparison of projected field goal make probability against breakeven thresholds across dome, cold outdoor, and burned timeout scenarios"></svg>
   </div>
-  <figcaption class="editorial-chart-caption">Source: Weather-adjusted hierarchical kicking and win-probability model trained on 2016–2026 nflverse play-by-play and hourly ASOS/METAR observations. Interactive simulator available in the <a href="/projects/decision-lab">Decision Lab</a>.</figcaption>
+  <figcaption class="editorial-chart-caption">Source: Weather-adjusted hierarchical kicking and win-probability model trained on 2016–2026 nflverse play-by-play and hourly ASOS/METAR observations. Interactive simulator available in the <a href="/projects/decision-lab/nfl-fourth-down">Decision Lab</a>.</figcaption>
 </figure>
 
 Raw cold-weather make rates obscure this gap through severe selection bias. From the opponent's 40 to 44 yard line, coaches attempt field goals 6.8% of the time indoors versus just 1.1% outdoors at or below 35°F, and 85.7% of freezing 58+ yard attempts happen at the end of a half when punting isn't an option. Across six seasons in that exact cold second-half game state, seven of seven coaches punted, including LaFleur himself at Lambeau in 2022.

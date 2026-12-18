@@ -1,7 +1,7 @@
 ---
 title: "Decision Lab"
 subtitle: "A workspace for statistical modeling and policy analysis under uncertainty"
-summary: "An expanding workspace for statistical modeling and policy analysis under uncertainty — built around explicit counterfactuals, propagated uncertainty, and out-of-sample checks. The first published study models 11 seasons of NFL 4th-down kicks with hourly airport weather and timeout option value."
+summary: "An expanding workspace for statistical modeling and policy analysis under uncertainty — built around explicit counterfactuals, propagated uncertainty, and out-of-sample checks. Two live interactive studies cover NFL 4th-down kicks with airport weather physics and Bayes-optimal screening thresholds under asymmetric error costs."
 timeframe: "2026"
 accent: "plum"
 featured: true
@@ -9,29 +9,19 @@ order: 3
 repoUrl: "https://github.com/padgett-andrew/decision-lab"
 ---
 
-## The Problem & Constraint
+## How I Structure Each Study
 
-Standard public 4th-down calculators collapse messy decisions into a single recommended action while missing three factors that shaped Green Bay's Week 14 kick against Buffalo on Dec 13, 2026: real-time atmospheric conditions relative to stadium geometry, sample-size shrinkage across kickers, and the option value of burning a 3rd-quarter timeout.
+Every study in Decision Lab starts from a concrete decision under uncertainty where raw intuition or a single headline accuracy metric misleads. Instead of wrapping a black-box score in false precision, each study follows three non-negotiable engineering and modeling constraints:
 
-Decision Lab starts from a broader product constraint: good decision tools should model counterfactuals explicitly, propagate parameter uncertainty end to end, and verify probabilistic claims out of sample rather than projecting false precision.
+### Explicit counterfactuals and cost asymmetry
+Probabilities mean very little without the payoff matrix attached to them. In [Study 01: NFL 4th Downs](/projects/decision-lab/nfl-fourth-down), a 59-yard field goal only makes sense when make odds clear the exact win-probability breakeven against punting — including the option value of burning a second-half timeout. In [Study 02: Why More Tests Is Bad, Actually](/projects/decision-lab/screening-thresholds), a 99%-accurate test can still cause net harm when base rates are low and false-positive costs outweigh missed cases.
 
-## Trade-offs & What I Chose Not to Build
+### Reproducible Python pipelines exported to static browser bundles
+All inference, simulation, and out-of-sample checks run inside a reproducible Python workspace (`uv`, offline unit tests, shared calibration and scoring modules) and export compact static JSON bundles directly to the browser. Keeping heavy estimation offline lets every interactive simulator run instantaneously with zero backend latency or state drift.
 
-### Interpretable hierarchical inference instead of a black-box classifier
-A hierarchical logistic model across 11 seasons (`8,971` kicks of 30+ yards across `108` kickers) shrinks small-sample rookies toward league reality rather than over-trusting a short warm-weather streak, and passes full posterior covariance into 90% uncertainty bands for both make odds and win impact.
-
-### Airport weather matching with honest uncertainty
-Box-score weather blurbs omit dew point, station pressure, and wind angle relative to the goalposts, and leave over 1,100 outdoor kicks missing numeric temperatures. Matching nflverse play-by-play kicks to nearby Iowa Environmental Mesonet hourly airport observations (`87.5%` match rate across `8,153` outdoor kicks) lets the model compute moist air density via the ideal gas law and project wind onto each stadium's compass orientation. Crosswind emerges as the clearest individual weather penalty, while overlapping cold, air-density, and wind-component effects carry wide posterior uncertainty that the model propagates instead of pretending individual weather terms are cleanly separable.
-
-### Static exported bundle instead of a live Python server
-Rather than running a stateful inference backend, the reproducible Python workspace exports a compact static JSON artifact directly to the browser. Shared calibration and evaluation helpers sit apart from individual studies so future policy and resource-allocation models drop in cleanly beside this NFL study.
+### Honest uncertainty and out-of-sample validation
+In Study 01, hierarchical inference across 11 seasons of `nflverse` kicks matched to hourly Iowa Environmental Mesonet airport weather observations shrinks small-sample rookies toward league reality and surfaces `+5–6 pp` 2024–2026 long-kick concept drift directly in the walk-forward calibration chart. In Study 02, exact Bayes' theorem and proper scoring rules (`Brier score`, `log loss`) show why optimizing raw accuracy or F1 destroys expected utility under rare base rates — and how correlated errors attenuate two-stage confirmatory testing.
 
 ## Where Modeling Fits vs. Human Judgment
 
-Single-play win probability models understate 3rd-quarter timeout value because trailing teams rely on timeouts defensively late in the 4th quarter. Pricing a timeout as an option (the probability the game enters the final four minutes within one score times measured late-game timeout equity) captures the real cost of burning one versus taking a 5-yard delay of game and punting.
-
-Calibrated models work best when they invert the burden of proof rather than replace accountable judgment: flag clear negative-value calls like Green Bay's `-1.5%` win-impact attempt while showing wide uncertainty bands wherever conditions are genuinely close. For the fuller argument on thin-margin risks, read [Invert the Burden of Proof](/writing/invert-the-burden-of-proof).
-
-## Out-of-Sample Validation
-
-In walk-forward validation trained on `2016–2023` and tested on `2024–2026` (`2,548` kicks), the full model improves on a distance-only baseline in both Brier score (`0.1376` vs `0.1390`, and `0.2095` vs `0.2135` on 50+ yard attempts) and log loss (`0.4343` vs `0.4374`). The calibration panel also surfaces where modern long-kick accuracy has drifted above historical priors rather than hiding model limitations. All modeling code, walk-forward checks, and notebooks live in the [Decision Lab repository](https://github.com/padgett-andrew/decision-lab).
+Calibrated models work best when they invert the burden of proof rather than replace accountable judgment: set the model's explicit expected-value threshold as the default, propagate uncertainty transparently, and require any override to state the belief required to cross breakeven. For the fuller argument on thin-margin calls and human overrides, read [Invert the Burden of Proof](/writing/invert-the-burden-of-proof). All modeling pipelines, tests, and notebooks live in the [Decision Lab repository](https://github.com/padgett-andrew/decision-lab).

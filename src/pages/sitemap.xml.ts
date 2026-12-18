@@ -7,7 +7,14 @@ export const GET: APIRoute = async () => {
   const projects = await getCollection("projects");
   const posts = await getCollection("writing", ({ data }) => !data.draft);
 
-  const staticRoutes = ["/", "/projects", "/writing", "/cv"];
+  const staticRoutes = [
+    "/",
+    "/projects",
+    "/projects/decision-lab/nfl-fourth-down",
+    "/projects/decision-lab/screening-thresholds",
+    "/writing",
+    "/cv",
+  ];
   const projectRoutes = projects.map((p) => `/projects/${p.id}`);
   const writingRoutes = posts.map((p) => `/writing/${p.id}`);
 

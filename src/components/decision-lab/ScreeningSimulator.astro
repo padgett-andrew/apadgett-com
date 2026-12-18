@@ -1,0 +1,380 @@
+---
+import screeningData from "../../data/decision-lab-screening.json";
+
+const defaultPreset = screeningData.presets[0];
+const single = defaultPreset.cohort_1000.single_test;
+const pStarPct = defaultPreset.regimes.p_star * 100;
+const defaultHarmRatio =
+  defaultPreset.parameters.costs.fn_cost / defaultPreset.parameters.costs.fp_cost;
+const defaultLogPrev = Math.log10(defaultPreset.parameters.prevalence);
+const defaultLogHarm = Math.log10(defaultHarmRatio);
+---
+
+<div id="screening-simulator" class="space-y-8">
+  <!-- Published Empirical Preset Strip -->
+  <div>
+    <p class="text-xs font-medium text-muted">Published empirical benchmarks</p>
+    <div class="scroll-strip mt-2.5" role="group" aria-label="Empirical screening presets">
+      {
+        screeningData.presets.map((preset, idx) => (
+          <button
+            type="button"
+            data-screening-preset={preset.id}
+            class={idx === 0 ? "lab-chip lab-chip-active" : "lab-chip"}
+          >
+            {preset.short_name}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <!-- Live Plain-English Decision Readout -->
+  <div class="tonal-panel p-5 sm:p-7">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span id="scr-preset-domain" class="font-medium text-accent-bright">
+        {defaultPreset.domain}
+      </span>
+      <span id="scr-preset-unit" class="text-muted">
+        {defaultPreset.cost_unit_detail}
+      </span>
+    </div>
+
+    <h2 id="scr-verdict-headline" class="font-display mt-2.5 text-xl font-medium leading-snug text-text sm:text-2xl">
+      {defaultPreset.tagline}
+    </h2>
+    <p id="scr-verdict-summary" class="mt-2 text-sm leading-relaxed text-text-secondary">
+      {defaultPreset.summary}
+    </p>
+
+    <div class="mt-5 grid grid-cols-1 gap-4 border-t border-border/50 pt-5 sm:grid-cols-3 sm:gap-6">
+      <div>
+        <p class="text-xs font-medium text-muted">Positive Predictive Value</p>
+        <p id="scr-out-ppv" class="num mt-1 text-2xl font-semibold text-amber sm:text-3xl">
+          {(single.ppv * 100).toFixed(1)}%
+        </p>
+        <p id="scr-out-fp-ratio" class="num mt-0.5 text-xs text-muted">
+          {single.fp_per_tp.toFixed(1)} false alarms per true case
+        </p>
+      </div>
+
+      <div>
+        <p class="text-xs font-medium text-muted">Bayes Action Threshold p*</p>
+        <p id="scr-out-pstar" class="num mt-1 text-2xl font-semibold text-text sm:text-3xl">
+          {pStarPct.toFixed(1)}%
+        </p>
+        <p id="scr-out-harm-label" class="num mt-0.5 text-xs text-muted">
+          {defaultHarmRatio.toFixed(1)}:1 missed-case to false-alarm cost
+        </p>
+      </div>
+
+      <div>
+        <p class="text-xs font-medium text-muted">Bayes-Optimal Policy</p>
+        <p id="scr-out-optimal" class="mt-1 text-2xl font-semibold text-accent-bright sm:text-3xl">
+          Never Test
+        </p>
+        <p id="scr-out-net-benefit" class="num mt-0.5 text-xs text-muted">
+          Single-stage testing causes net harm
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Levers + Open-Canvas Visualizations -->
+  <div class="grid gap-8 lg:grid-cols-12 lg:gap-10">
+    <!-- Controls Column -->
+    <div class="space-y-5 lg:col-span-5">
+      <div class="tonal-tile p-4">
+        <label class="flex cursor-pointer items-start justify-between gap-3">
+          <div>
+            <span class="block text-sm font-semibold text-text">
+              Apply two-stage confirmation
+            </span>
+            <span id="scr-test2-label" class="mt-0.5 block text-xs leading-snug text-text-secondary">
+              {defaultPreset.test2_label} &middot; filters initial flags
+            </span>
+          </div>
+          <input
+            id="scr-two-stage"
+            type="checkbox"
+            class="mt-1 h-5 w-5 shrink-0 accent-accent"
+          />
+        </label>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between text-xs sm:text-[13px]">
+            <label for="scr-prevalence" class="font-semibold text-text">
+              Base rate (prevalence)
+            </label>
+            <span id="scr-prevalence-val" class="num font-mono text-text">2.5%</span>
+          </div>
+          <input
+            id="scr-prevalence"
+            type="range"
+            min="-3.301"
+            max="-0.301"
+            step="0.01"
+            value={defaultLogPrev.toFixed(3)}
+            class="lab-range mt-1.5 w-full"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <div class="flex items-center justify-between text-xs sm:text-[13px]">
+              <label for="scr-se1" class="font-semibold text-text">Sensitivity</label>
+              <span id="scr-se1-val" class="num font-mono text-text">72.0%</span>
+            </div>
+            <input
+              id="scr-se1"
+              type="range"
+              min="50"
+              max="99.5"
+              step="0.5"
+              value={(defaultPreset.parameters.test1.sensitivity * 100).toFixed(1)}
+              class="lab-range mt-1.5 w-full"
+            />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs sm:text-[13px]">
+              <label for="scr-sp1" class="font-semibold text-text">Specificity</label>
+              <span id="scr-sp1-val" class="num font-mono text-text">88.0%</span>
+            </div>
+            <input
+              id="scr-sp1"
+              type="range"
+              min="50"
+              max="99.9"
+              step="0.1"
+              value={(defaultPreset.parameters.test1.specificity * 100).toFixed(1)}
+              class="lab-range mt-1.5 w-full"
+            />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-xs sm:text-[13px]">
+            <label for="scr-harm" class="font-semibold text-text">
+              FN : FP harm ratio
+            </label>
+            <span id="scr-harm-val" class="num font-mono text-text">8.5:1</span>
+          </div>
+          <input
+            id="scr-harm"
+            type="range"
+            min="0"
+            max="2"
+            step="0.01"
+            value={defaultLogHarm.toFixed(3)}
+            class="lab-range mt-1.5 w-full"
+          />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-xs sm:text-[13px]">
+            <label for="scr-rho" class="font-semibold text-text">
+              Error correlation (&rho;)
+            </label>
+            <span id="scr-rho-val" class="num font-mono text-text">0.10</span>
+          </div>
+          <input
+            id="scr-rho"
+            type="range"
+            min="0"
+            max="0.5"
+            step="0.05"
+            value={defaultPreset.parameters.default_rho.toFixed(2)}
+            class="lab-range mt-1.5 w-full"
+          />
+        </div>
+      </div>
+
+      <!-- Progressive Disclosure: Stage-2 & Direct Test Costs -->
+      <details class="lab-details tonal-tile">
+        <summary class="lab-summary cursor-pointer px-4 py-3.5 text-xs font-semibold text-text-secondary transition-colors hover:text-text">
+          Stage-2 accuracy &amp; direct testing costs
+        </summary>
+        <div class="space-y-4 border-t border-border/50 px-4 py-4">
+          <div class="grid grid-cols-2 gap-3.5">
+            <div>
+              <div class="flex items-center justify-between text-xs">
+                <label for="scr-se2" class="font-medium text-text-secondary">Stage-2 Se</label>
+                <span id="scr-se2-val" class="num font-mono text-text">93.0%</span>
+              </div>
+              <input
+                id="scr-se2"
+                type="range"
+                min="50"
+                max="99.5"
+                step="0.5"
+                value={(defaultPreset.parameters.test2.sensitivity * 100).toFixed(1)}
+                class="lab-range mt-1.5 w-full"
+              />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs">
+                <label for="scr-sp2" class="font-medium text-text-secondary">Stage-2 Sp</label>
+                <span id="scr-sp2-val" class="num font-mono text-text">41.0%</span>
+              </div>
+              <input
+                id="scr-sp2"
+                type="range"
+                min="35"
+                max="99.9"
+                step="0.5"
+                value={(defaultPreset.parameters.test2.specificity * 100).toFixed(1)}
+                class="lab-range mt-1.5 w-full"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5">
+            <div>
+              <div class="flex items-center justify-between text-xs">
+                <label for="scr-c1" class="font-medium text-text-secondary">Test 1 cost</label>
+                <span id="scr-c1-val" class="num font-mono text-text">0.04</span>
+              </div>
+              <input
+                id="scr-c1"
+                type="range"
+                min="0"
+                max="0.3"
+                step="0.01"
+                value={defaultPreset.parameters.test1.cost.toFixed(2)}
+                class="lab-range mt-1.5 w-full"
+              />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs">
+                <label for="scr-c2" class="font-medium text-text-secondary">Test 2 cost</label>
+                <span id="scr-c2-val" class="num font-mono text-text">0.20</span>
+              </div>
+              <input
+                id="scr-c2"
+                type="range"
+                min="0"
+                max="0.5"
+                step="0.01"
+                value={defaultPreset.parameters.test2.cost.toFixed(2)}
+                class="lab-range mt-1.5 w-full"
+              />
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Expected Loss Comparison Across 4 Action Regimes -->
+      <div>
+        <p class="mb-2 text-xs font-medium text-muted">
+          Expected loss per 1,000 screened (<span id="scr-loss-unit">{defaultPreset.cost_unit}</span>)
+        </p>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div id="scr-card-never" class="tonal-tile px-3 py-2.5">
+            <span class="block text-muted">Never Test</span>
+            <span id="scr-loss-never" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
+              212.5
+            </span>
+          </div>
+          <div id="scr-card-single" class="tonal-tile px-3 py-2.5">
+            <span class="block text-muted">Single Test</span>
+            <span id="scr-loss-single" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
+              216.5
+            </span>
+          </div>
+          <div id="scr-card-twostage" class="tonal-tile px-3 py-2.5">
+            <span class="block text-muted">Two-Stage Confirm</span>
+            <span id="scr-loss-twostage" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
+              212.7
+            </span>
+          </div>
+          <div id="scr-card-always" class="tonal-tile px-3 py-2.5">
+            <span class="block text-muted">Always Intervene</span>
+            <span id="scr-loss-always" class="num mt-0.5 block font-mono text-sm font-semibold text-text">
+              975.0
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Open-Canvas SVG Charts Column -->
+    <div class="space-y-8 lg:col-span-7">
+      <!-- Chart 1: 1,000-Case Icon Array -->
+      <div class="bleed-mobile px-4 sm:px-0">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 pb-2">
+          <h3 class="text-sm font-semibold text-text">
+            1,000-Case Outcome Breakdown
+            <span id="scr-icon-stage" class="font-normal text-muted">&middot; Single test</span>
+          </h3>
+          <span id="scr-icon-flagged" class="num text-xs text-muted">135 flagged per 1,000</span>
+        </div>
+
+        <div class="mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="scr-swatch-tp inline-block h-2.5 w-2.5 rounded-xs" aria-hidden="true" />
+            True pos: <strong id="scr-count-tp" class="num font-mono text-text">18</strong>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="scr-swatch-fp inline-block h-2.5 w-2.5 rounded-xs" aria-hidden="true" />
+            False alarms: <strong id="scr-count-fp" class="num font-mono text-amber">117</strong>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="scr-swatch-fn inline-block h-2.5 w-2.5 rounded-xs" aria-hidden="true" />
+            Missed: <strong id="scr-count-fn" class="num font-mono text-text">7</strong>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="scr-swatch-tn inline-block h-2.5 w-2.5 rounded-xs" aria-hidden="true" />
+            Cleared: <strong id="scr-count-tn" class="num font-mono text-text">858</strong>
+          </span>
+        </div>
+
+        <svg
+          id="scr-icon-svg"
+          viewBox="0 0 360 220"
+          class="block h-auto w-full"
+          role="img"
+          aria-label="1,000-case icon array showing true positives, false alarms, missed cases, and cleared negatives"
+        />
+      </div>
+
+      <!-- Chart 2: PPV & Optimal Action-Regime Curve -->
+      <div class="bleed-mobile border-t border-border/50 px-4 pt-6 sm:px-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5">
+          <h3 class="text-sm font-semibold text-text">PPV &amp; Bayes-Optimal Regime vs. Base Rate</h3>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="scr-swatch-single inline-block h-0.5 w-4" aria-hidden="true" />
+              Single test
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span
+                class="inline-block h-0.5 w-4 border-t-2 border-dashed border-teal"
+                aria-hidden="true"
+              />
+              Two-stage
+            </span>
+          </div>
+        </div>
+
+        <!-- Fixed-height readout row prevents layout shift while scrubbing -->
+        <p id="scr-curve-readout" class="scr-readout-row num flex items-center text-xs text-text-secondary">
+          Base rate 2.5% &middot; Single PPV 13.3% &middot; Two-stage PPV 18.1% &middot; Optimal: Never Test
+        </p>
+
+        <svg
+          id="scr-curve-svg"
+          viewBox="0 0 360 265"
+          class="block h-auto w-full touch-pan-y"
+          role="img"
+          aria-label="Positive predictive value and Bayes-optimal action regimes plotted across log-scale base rate from 0.05% to 50%"
+        />
+        <p class="mt-1 text-center text-xs text-muted">Base rate / prevalence (log scale) &rarr;</p>
+      </div>
+    </div>
+  </div>
+</div>

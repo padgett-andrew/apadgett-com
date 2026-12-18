@@ -25,20 +25,31 @@ const calLinePath = calBins
   <!-- Trust & Accuracy -->
   <div class="lg:col-span-5">
     <h3 class="font-display text-xl font-medium text-text">
-      When It Predicts 70%, Kickers Make ~70%
+      Out-of-Sample Calibration &amp; Long-Kick Drift
     </h3>
     <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-      I trained the model only on 2016&ndash;2023 kicks, then tested it blindly on{" "}
+      Trained only on 2016&ndash;2023 kicks and tested blindly on{" "}
       <strong class="num font-semibold text-text">
-        {validation.kick_walkforward.test_n.toLocaleString()} kicks from 2024&ndash;2026</strong>.
-      Adding weather physics beats a distance-only model on 50+ yard kicks.
+        {validation.kick_walkforward.test_n.toLocaleString()} kicks from 2024&ndash;2026</strong>,
+      weather physics beats a distance-only baseline on 50+ yard attempts (Brier{" "}
+      <span class="num font-mono text-text">
+        {validation.kick_walkforward.brier_50plus_full.toFixed(4)}
+      </span>{" "}
+      vs{" "}
+      <span class="num font-mono text-text">
+        {validation.kick_walkforward.brier_50plus_dist_only.toFixed(4)}
+      </span>
+      ). In the two longest-kick bins, actual 2024&ndash;2026 makes ran{" "}
+      <strong class="num font-semibold text-amber">+5.0 to +5.9 pp</strong> above predictions as NFL
+      kickers improved faster than the 2016&ndash;2023 linear trend &mdash; real concept drift the
+      walk-forward check exposes rather than hides.
     </p>
 
     <svg
       viewBox={`0 0 ${calW} ${calH}`}
       class="mt-4 block h-auto w-full"
       role="img"
-      aria-label="Predicted make chance versus actual observed make rate on 2024 to 2026 kicks"
+      aria-label="Predicted make chance versus actual observed make rate on 2024 to 2026 kicks, highlighting +5 to +6 percentage point long-kick drift in the two lowest predicted bins"
     >
       <line x1={calX(0.5)} y1={calY(0.5)} x2={calX(1.0)} y2={calY(1.0)} class="lab-dome-curve" />
       {
@@ -56,22 +67,27 @@ const calLinePath = calBins
       }
       <path d={calLinePath} class="lab-active-curve" />
       {
-        calBins.map((b) => (
-          <circle
-            cx={calX(b.pred_mean).toFixed(1)}
-            cy={calY(b.obs_rate).toFixed(1)}
-            r="4.5"
-            class="lab-cal-dot"
-          >
-            <title>
-              Predicted {(b.pred_mean * 100).toFixed(1)}% vs Actual {(b.obs_rate * 100).toFixed(1)}%
-              ({b.n} kicks)
-            </title>
-          </circle>
-        ))
+        calBins.map((b, i) => {
+          const isDriftBin = i < 2;
+          return (
+            <circle
+              cx={calX(b.pred_mean).toFixed(1)}
+              cy={calY(b.obs_rate).toFixed(1)}
+              r={isDriftBin ? "5.2" : "4.5"}
+              class={isDriftBin ? "lab-marker-neg" : "lab-cal-dot"}
+            >
+              <title>
+                Predicted {(b.pred_mean * 100).toFixed(1)}% vs Actual {(b.obs_rate * 100).toFixed(1)}%
+                ({b.n} kicks)
+              </title>
+            </circle>
+          );
+        })
       }
     </svg>
-    <p class="mt-1 text-center text-xs text-muted">Predicted make odds &rarr;</p>
+    <p class="mt-1 text-center text-xs text-muted">
+      Predicted make odds &rarr; (amber points mark +5&ndash;6 pp 2024&ndash;2026 long-kick drift)
+    </p>
   </div>
 
   <!-- Selection Bias -->

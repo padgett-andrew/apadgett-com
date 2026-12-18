@@ -1,0 +1,161 @@
+---
+import nflData from "../data/decision-lab-nfl.json";
+import screeningData from "../data/decision-lab-screening.json";
+
+const actual = nflData.flagship.actual_burn_to;
+const pMakePct = actual.p_make.mean * 100;
+const pLoPct = actual.p_make.p05 * 100;
+const pHiPct = actual.p_make.p95 * 100;
+const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
+const beKeepPct = actual.ewpa.breakeven_keep_to_pct;
+const winImpactPct = Math.abs(actual.ewpa.kick_vs_punt_pct);
+
+const rarePreset =
+  screeningData.presets.find((p) => p.id === "rare_disease") ?? screeningData.presets[0];
+const psaPreset =
+  screeningData.presets.find((p) => p.id === "psa_screening") ?? screeningData.presets[0];
+const rarePpvPct = rarePreset.cohort_1000.single_test.ppv * 100;
+const psaPpvPct = psaPreset.cohort_1000.single_test.ppv * 100;
+const presetCount = screeningData.presets.length;
+---
+
+<section
+  id="decision-lab"
+  class="space-y-10 sm:space-y-12"
+  aria-label="Decision Lab published and planned studies"
+>
+  <div class="grid gap-6 md:grid-cols-2">
+    <!-- Study 01: NFL 4th Downs -->
+    <a
+      href="/projects/decision-lab/nfl-fourth-down"
+      class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-6 sm:p-7"
+    >
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-medium text-accent-bright">Study 01</span>
+          <span class="text-muted">NFL 4th downs &middot; 11 seasons</span>
+        </div>
+
+        <h2 class="font-display mt-3 text-2xl font-medium leading-snug text-text">
+          NFL 4th Downs
+        </h2>
+
+        <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
+          Should Green Bay have attempted a freezing 59-yard field goal or punted? A hierarchical
+          kicking model matched to hourly airport weather and late-game timeout option value.
+        </p>
+      </div>
+
+      <div class="mt-6">
+        <div class="grid grid-cols-3 gap-3 border-t border-border/50 pt-4 text-left">
+          <div>
+            <span class="block text-xs text-muted">Make odds</span>
+            <span class="num mt-1 block text-base font-semibold text-text sm:text-lg">
+              {pMakePct.toFixed(1)}%
+            </span>
+            <span class="num mt-0.5 block text-[11px] text-muted">
+              {pLoPct.toFixed(0)}&ndash;{pHiPct.toFixed(0)}% range
+            </span>
+          </div>
+          <div>
+            <span class="block text-xs text-muted">Breakeven</span>
+            <span class="num mt-1 block text-base font-semibold text-text sm:text-lg">
+              {beBurnPct.toFixed(1)}%
+            </span>
+            <span class="num mt-0.5 block text-[11px] text-muted">
+              {beKeepPct.toFixed(1)}% keep TO
+            </span>
+          </div>
+          <div>
+            <span class="block text-xs text-muted">Win impact</span>
+            <span class="num mt-1 block text-base font-semibold text-amber sm:text-lg">
+              &minus;{winImpactPct.toFixed(1)}%
+            </span>
+            <span class="mt-0.5 block text-[11px] text-muted">Delay + punt</span>
+          </div>
+        </div>
+
+        <p class="mt-4 border-t border-border/40 pt-3.5 text-xs font-medium text-accent-bright">
+          Open simulator &amp; 2026 kick log &rarr;
+        </p>
+      </div>
+    </a>
+
+    <!-- Study 02: Why More Tests Is Bad, Actually -->
+    <a
+      href="/projects/decision-lab/screening-thresholds"
+      class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-6 sm:p-7"
+    >
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-medium text-accent-bright">Study 02</span>
+          <span class="text-muted">Screening &amp; error costs</span>
+        </div>
+
+        <h2 class="font-display mt-3 text-2xl font-medium leading-snug text-text">
+          Why More Tests Is Bad, Actually
+        </h2>
+
+        <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
+          When does a 99%-accurate test still generate mostly false alarms? Exact Bayes&rsquo;
+          theorem, asymmetric harm ratios, and correlated two-stage confirmation across medicine,
+          payment fraud, and AI escalation.
+        </p>
+      </div>
+
+      <div class="mt-6">
+        <div class="grid grid-cols-3 gap-3 border-t border-border/50 pt-4 text-left">
+          <div>
+            <span class="block text-xs text-muted">99%/99% PPV</span>
+            <span class="num mt-1 block text-base font-semibold text-amber sm:text-lg">
+              {rarePpvPct.toFixed(1)}%
+            </span>
+            <span class="num mt-0.5 block text-[11px] text-muted">At 0.1% base rate</span>
+          </div>
+          <div>
+            <span class="block text-xs text-muted">PSA single PPV</span>
+            <span class="num mt-1 block text-base font-semibold text-text sm:text-lg">
+              {psaPpvPct.toFixed(1)}%
+            </span>
+            <span class="mt-0.5 block text-[11px] text-muted">Net harm vs none</span>
+          </div>
+          <div>
+            <span class="block text-xs text-muted">Benchmarks</span>
+            <span class="num mt-1 block text-base font-semibold text-text sm:text-lg">
+              {presetCount}
+            </span>
+            <span class="mt-0.5 block text-[11px] text-muted">Cited presets</span>
+          </div>
+        </div>
+
+        <p class="mt-4 border-t border-border/40 pt-3.5 text-xs font-medium text-accent-bright">
+          Open Bayes &amp; threshold lab &rarr;
+        </p>
+      </div>
+    </a>
+  </div>
+
+  <!-- Quiet Upcoming Studies -->
+  <div class="border-t border-border/50 pt-8">
+    <h2 class="font-display text-lg font-medium text-text">Upcoming studies</h2>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      <div class="tonal-tile p-5">
+        <p class="text-xs font-medium text-muted">Study 03 &middot; Planned</p>
+        <p class="font-display mt-1.5 text-lg font-medium text-text">The Roth IRA Paradox</p>
+        <p class="mt-1.5 text-sm leading-relaxed text-text-secondary">
+          Comparing pre-tax versus Roth contributions under future tax-bracket uncertainty,
+          required minimum distributions, and state-tax migration.
+        </p>
+      </div>
+
+      <div class="tonal-tile p-5">
+        <p class="text-xs font-medium text-muted">Study 04 &middot; Planned</p>
+        <p class="font-display mt-1.5 text-lg font-medium text-text">The Annuity Puzzle</p>
+        <p class="mt-1.5 text-sm leading-relaxed text-text-secondary">
+          Why rational longevity insurance underperforms textbook utility models once liquidity
+          shocks, inflation risk, and bequest preferences enter the calculation.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

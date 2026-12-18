@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import screeningData from "../src/data/decision-lab-screening.json";
+import { allocateIconCounts } from "../src/scripts/screening-lab/icon-array-chart";
+import {
+  buildPrevalenceCurve,
+  evaluateScreening,
+  gaussianCopulaJointProb,
+} from "../src/scripts/screening-lab/math";
+import type { ScreeningParams } from "../src/scripts/screening-lab/types";
+
+function presetToParams(
+  preset: (typeof screeningData.presets)[number],
+  overrides: Partial<ScreeningParams> = {}
+): ScreeningParams {
+  const { prevalence, test1, test2, costs, default_rho } = preset.parameters;
+  return {
+    prevalence,
+    sensitivity: test1.sensitivity,
+    specificity: test1.specificity,
+    fpCost: costs.fp_cost,
+    harmRatio: costs.fn_cost / costs.fp_cost,
+    testCost: test1.cost,
+    confirmSensitivity: test2.sensitivity,
+    confirmSpecificity: test2.specificity,
+    confirmTestCost: test2.cost,
+    correlation: default_rho,
+    twoStageEnabled: true,
+    ...overrides,
+  };
+}
+
+describe("Decision Lab Study 02 (Screening Thresholds) client-Python parity", () => {
+  it("matches exact single-stage Bayes counts, PPV, NPV, and expected losses across all 6 presets", () => {
+    for (const preset of screeningData.presets) {
+      const ev = evaluateScreening(presetToParams(preset, { twoStageEnabled: false }));
+      const pySingle = preset.cohort_1000.single_test;
+
+      expect(ev.single.tpPer1000, `${preset.id} TP`).toBeCloseTo(pySingle.tp, 1);
+      expect(ev.single.fpPer1000, `${preset.id} FP`).toBeCloseTo(pySingle.fp, 1);
+      expect(ev.single.fnPer1000, `${preset.id} FN`).toBeCloseTo(pySingle.fn, 1);
+      expect(ev.single.tnPer1000, `${preset.id} TN`).toBeCloseTo(pySingle.tn, 1);
+      expect(ev.single.ppv, `${preset.id} PPV`).toBeCloseTo(pySingle.ppv, 3);
+      expect(ev.single.npv, `${preset.id} NPV`).toBeCloseTo(pySingle.npv, 3);
+      expect(ev.thresholdPStar, `${preset.id} p*`).toBeCloseTo(preset.regimes.p_star, 4);
+
+      expect(ev.lossesPerCase.never_test, `${preset.id} L_never`).toBeCloseTo(
+        preset.regimes.expected_loss.never_test,
+        4
+      );
+      expect(ev.lossesPerCase.always_intervene, `${preset.id} L_always`).toBeCloseTo(
+        preset.regimes.expected_loss.always_intervene,
+        4
+      );
+      expect(ev.lossesPerCase.single_test, `${preset.id} L_single`).toBeCloseTo(
+        preset.regimes.expected_loss.single_test,
+        4
+      );
+    }
+  });
+
+  it("matches Python Gaussian-copula correlated two-stage effective Se/Sp, PPV, losses, and optimal regime", () => {
+    for (const preset of screeningData.presets) {
+      // Independent (rho = 0)
+      const evIndep = evaluateScreening(presetToParams(preset, { correlation: 0 }));
+      const pyIndep = preset.cohort_1000.two_stage_independent;
+      expect(evIndep.twoStage.effectiveSe, `${preset.id} indep eff_se`).toBeCloseTo(
+        pyIndep.eff_se,
+        4
+      );
+      expect(evIndep.twoStage.effectiveSp, `${preset.id} indep eff_sp`).toBeCloseTo(
+        pyIndep.eff_sp,
+        4
+      );
+      expect(evIndep.twoStage.ppv, `${preset.id} indep PPV`).toBeCloseTo(pyIndep.ppv, 3);
+      expect(evIndep.lossesPerCase.two_stage_confirm, `${preset.id} indep L_2`).toBeCloseTo(
+        preset.regimes.expected_loss.two_stage_independent,
+        4
+      );
+      expect(evIndep.optimalRegime, `${preset.id} indep optimal`).toBe(
+        preset.regimes.optimal_regime_independent
+      );
+
+      // Default correlated rho
+      const evRho = evaluateScreening(presetToParams(preset));
+      const pyRho = preset.cohort_1000.two_stage_default_rho;
+      expect(evRho.twoStage.effectiveSe, `${preset.id} rho eff_se`).toBeCloseTo(pyRho.eff_se, 3);
+      expect(evRho.twoStage.effectiveSp, `${preset.id} rho eff_sp`).toBeCloseTo(pyRho.eff_sp, 3);
+      expect(evRho.twoStage.ppv, `${preset.id} rho PPV`).toBeCloseTo(pyRho.ppv, 2);
+      expect(evRho.lossesPerCase.two_stage_confirm, `${preset.id} rho L_2`).toBeCloseTo(
+        preset.regimes.expected_loss.two_stage_default_rho,
+        3
+      );
+      expect(evRho.optimalRegime, `${preset.id} rho optimal`).toBe(
+        preset.regimes.optimal_regime_default_rho
+      );
+    }
+  });
+
+  it("demonstrates correlated-error attenuation (higher rho reduces two-stage PPV)", () => {
+    expect(gaussianCopulaJointProb(0.5, 0.5, 0)).toBeCloseTo(0.25, 6);
+    expect(gaussianCopulaJointProb(0.5, 0.5, 0.5)).toBeGreaterThan(0.32);
+
+    const fraud = screeningData.presets.find((p) => p.id === "payment_fraud")!;
+    const lowRho = evaluateScreening(presetToParams(fraud, { correlation: 0 })).twoStage.ppv;
+    const midRho = evaluateScreening(presetToParams(fraud, { correlation: 0.25 })).twoStage.ppv;
+    const highRho = evaluateScreening(presetToParams(fraud, { correlation: 0.5 })).twoStage.ppv;
+    expect(lowRho).toBeGreaterThan(midRho);
+    expect(midRho).toBeGreaterThan(highRho);
+  });
+
+  it("allocates exactly 1,000 icon-array cells and builds monotonic PPV prevalence curves", () => {
+    for (const preset of screeningData.presets) {
+      const params = presetToParams(preset);
+      const ev = evaluateScreening(params);
+      const counts = allocateIconCounts(ev.single);
+      expect(counts.tp + counts.fp + counts.fn + counts.tn).toBe(1000);
+
+      const curve = buildPrevalenceCurve(params, 40);
+      expect(curve).toHaveLength(40);
+      for (let i = 1; i < curve.length; i++) {
+        expect(curve[i].ppvSingle).toBeGreaterThanOrEqual(curve[i - 1].ppvSingle - 1e-9);
+        expect(curve[i].ppvTwoStage).toBeGreaterThanOrEqual(curve[i - 1].ppvTwoStage - 1e-9);
+      }
+    }
+  });
+});

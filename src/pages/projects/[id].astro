@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from "astro:content";
 import AdaptiveScreenImage from "../../components/AdaptiveScreenImage.astro";
-import DecisionLab from "../../components/DecisionLab.astro";
+import DecisionLabHub from "../../components/DecisionLabHub.astro";
 import { projectGalleries } from "../../data/project-screens";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
@@ -19,7 +19,7 @@ const { Content } = await render(project);
 
 const isDecisionLab = id === "decision-lab";
 const gallery = projectGalleries[id];
-const galleryLabel = isDecisionLab ? "Interactive decision lab" : "Product screenshots";
+const galleryLabel = isDecisionLab ? "Decision Lab studies" : "Product screenshots";
 ---
 
 <BaseLayout
@@ -84,7 +84,7 @@ const galleryLabel = isDecisionLab ? "Interactive decision lab" : "Product scree
     <section class="mt-10" aria-label={galleryLabel}>
       {
         isDecisionLab ? (
-          <DecisionLab />
+          <DecisionLabHub />
         ) : gallery ? (
           <>
             <div class="md:hidden">

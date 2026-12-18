@@ -68,6 +68,29 @@ export function buildKickFeatures(
   };
 }
 
+// Exact 11-point Gauss-Hermite nodes z_k = sqrt(2)*x_k and normalized weights w_k / sqrt(pi)
+// for standard normal expectations E[g(Z)], exact for polynomials up to degree 21.
+export const GAUSS_HERMITE_11_NODES: readonly number[] = [
+  -5.188001224374871, -3.936166607129977, -2.865123160643646, -1.876035020154846,
+  -0.9288689973810641, 0, 0.9288689973810641, 1.876035020154846, 2.865123160643646,
+  3.936166607129977, 5.188001224374871,
+];
+
+export const GAUSS_HERMITE_11_WEIGHTS: readonly number[] = [
+  8.121849790214924e-7, 0.0001956719302712231, 0.006720285235537279, 0.06613874607105788,
+  0.24224029987397, 0.3694083694083694, 0.24224029987397, 0.06613874607105788,
+  0.006720285235537279, 0.0001956719302712231, 8.121849790214924e-7,
+];
+
+export function expectedExpitNormal(mean: number, sd: number): number {
+  if (sd <= 0) return expit(mean);
+  let total = 0;
+  for (let i = 0; i < GAUSS_HERMITE_11_NODES.length; i++) {
+    total += GAUSS_HERMITE_11_WEIGHTS[i] * expit(mean + GAUSS_HERMITE_11_NODES[i] * sd);
+  }
+  return total;
+}
+
 export function predictKickPosterior(
   dist: number,
   isOutdoor: boolean,
@@ -98,23 +121,21 @@ export function predictKickPosterior(
     }
   }
 
-  const etaMean = etaFixed + kicker.theta_mean;
-  const etaVar = Math.max(1e-8, fixedVar + kicker.theta_sd * kicker.theta_sd);
-  const etaSd = Math.sqrt(etaVar);
-
-  const zs = [-2.5, -2.0, -1.645, -1.25, -0.9, -0.55, -0.25, 0, 0.25, 0.55, 0.9, 1.25, 1.645, 2.0, 2.5];
-  let wSum = 0;
-  let pSum = 0;
-  for (const z of zs) {
-    const w = Math.exp(-0.5 * z * z);
-    wSum += w;
-    pSum += w * expit(etaMean + z * etaSd);
+  let crossCov = 0;
+  if (kicker.cov_beta_theta && kicker.cov_beta_theta.length === x.length) {
+    for (let i = 0; i < x.length; i++) {
+      crossCov += x[i] * kicker.cov_beta_theta[i];
+    }
   }
 
+  const etaMean = etaFixed + kicker.theta_mean;
+  const etaVar = Math.max(1e-8, fixedVar + kicker.theta_sd * kicker.theta_sd + 2 * crossCov);
+  const etaSd = Math.sqrt(etaVar);
+
   return {
-    mean: pSum / wSum,
-    p05: expit(etaMean - 1.645 * etaSd),
-    p95: expit(etaMean + 1.645 * etaSd),
+    mean: expectedExpitNormal(etaMean, etaSd),
+    p05: expit(etaMean - 1.6448536269514722 * etaSd),
+    p95: expit(etaMean + 1.6448536269514722 * etaSd),
     etaMean: etaFixed,
     rho,
     crosswind,
