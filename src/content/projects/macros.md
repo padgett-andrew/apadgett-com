@@ -8,7 +8,6 @@ featured: false
 order: 4
 liveUrl: "https://macros.apadgett.com"
 liveLabel: "Live demo"
-repoUrl: "https://github.com/padgett-andrew/macros"
 ---
 
 ## Why I Built It
