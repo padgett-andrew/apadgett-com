@@ -17,6 +17,8 @@ const { data } = post;
 const { Content } = await render(post);
 const readingMinutes = estimateReadingMinutes(post.body);
 const hasCharts = post.body?.includes("data-essay-chart") ?? false;
+const showUpdated =
+  data.updatedAt !== undefined && data.updatedAt.getTime() > data.publishedAt.getTime();
 ---
 
 <BaseLayout
@@ -46,6 +48,23 @@ const hasCharts = post.body?.includes("data-essay-chart") ?? false;
             })
           }
         </time>
+        {
+          showUpdated && data.updatedAt && (
+            <>
+              <span aria-hidden="true">&middot;</span>
+              <span>
+                Updated{" "}
+                <time datetime={data.updatedAt.toISOString()}>
+                  {data.updatedAt.toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </time>
+              </span>
+            </>
+          )
+        }
         <span aria-hidden="true">&middot;</span>
         <span>{readingMinutes} min</span>
       </div>
