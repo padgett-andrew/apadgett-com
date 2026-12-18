@@ -33,7 +33,18 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
       {profile.homeBio}
     </p>
 
-    <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+      {
+        profile.links.email && (
+          <a
+            href={`mailto:${profile.links.email}`}
+            class="btn-primary"
+            title={profile.links.email}
+          >
+            Get in touch
+          </a>
+        )
+      }
       <a href="/cv" class="btn-secondary">View CV</a>
       <a
         href={profile.links.linkedin}
@@ -51,28 +62,24 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
       >
         GitHub &nearr;
       </a>
-      {
-        profile.links.email && (
-          <a
-            href={`mailto:${profile.links.email}`}
-            class="inline-flex min-h-[44px] items-center text-sm font-medium text-muted transition-colors hover:text-text sm:min-h-0"
-          >
-            Email
-          </a>
-        )
-      }
     </div>
   </section>
 
-  <!-- Featured Side Projects -->
+  <!-- Featured Projects -->
   <section id="projects" class="scroll-mt-24" aria-labelledby="projects-heading">
-    <div class="pb-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6">
       <h2
         id="projects-heading"
         class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl"
       >
         Projects
       </h2>
+      <a
+        href="/projects"
+        class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+      >
+        All projects &amp; systems &rarr;
+      </a>
     </div>
 
     <div class="space-y-12 sm:space-y-16">

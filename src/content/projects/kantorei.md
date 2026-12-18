@@ -10,22 +10,32 @@ liveUrl: "https://kantorei.apadgett.com"
 liveLabel: "Live preview"
 ---
 
-## Why I Built It
+## The Problem & Constraint
 
-Volunteer-run arts organizations rarely have DevOps staff or budget for per-seat portal software. Kantorei needed a modern public site for concertgoers alongside an authenticated portal where singers can open rehearsal tracks, PDF scores, seating charts, and call sheets on a phone or iPad.
+Volunteer-run arts organizations rarely have DevOps staff or budget for per-seat portal software. Kantorei needed a modern public site for concertgoers alongside an authenticated portal where singers open rehearsal tracks, PDF scores, seating charts, and call sheets on a phone or iPad.
 
-The main constraint was longevity: if the artistic director or music librarian updates a Google Sheet or drops a PDF into Drive, the entire site and portal should update on their own.
+The primary product constraint was bus-factor longevity: any future artistic director, board member, or music librarian must be able to run the site day to day without touching code, GitHub, or database dashboards. If someone edits a concert row in Google Sheets or drops a PDF into Drive, the site and portal should update on their own.
 
-## Key Decisions
+## Trade-offs & What I Chose Not to Build
 
-### Google Workspace as a zero-ops CMS
-Instead of a separate database, an 8-tab Choir Google Sheet and a Google Shared Drive power the entire site. Board members and librarians edit concert listings, rosters, call sheets, and repertoire in tools they already use, with no code deploys.
+### Google Workspace instead of a traditional database
+A Postgres database and custom admin dashboard would add hosting bills, migration upkeep, and an unfamiliar back office for volunteers. Backing the site with an 8-tab Choir Google Sheet and a Google Shared Drive keeps rosters, concert listings, leadership bios, schedules, and repertoire inside tools the board already uses.
 
-### Passwordless login for every singer
-Singers use a mix of Gmail, iCloud, Outlook, and university email addresses. The portal supports both 1-click Google sign-in and a 6-digit email verification code, each checked live against the active choir roster.
+### Embedded ticketing and fundraising instead of custom payment math
+All concert ticketing and season passes run through Ticket Tailor widgets, and standalone donations run through Little Green Light forms. Avoiding custom checkout logic eliminates PCI scope and lets volunteers manage pricing and donor records natively.
 
-### Zero-cost edge hosting with stale-cache fallback
-Rehearsal audio tracks and PDF scores stream at `$0` recurring hosting and bandwidth cost. Cached responses fall back gracefully if Google's APIs hiccup, keeping music and schedules available during rehearsals.
+### Bespoke brand identity instead of my personal design system
+Rather than forcing a 501(c)(3) chamber choir into my personal dark-slate design system, I built an editorial ivory-and-copper visual language suited to choral concertgoers while keeping the portal fast and legible on tablets.
 
-### Practical rehearsal workflows
-Singers browse scores and part-specific rehearsal audio in concert order with director markings attached. The schedule tab pairs the next call sheet with mobile riser roll call, self-service absence notices routed straight to section leaders, and a subscribable calendar feed.
+### Zero AI in the production choir portal
+Keeping LLMs out of the runtime portal was deliberate. Volunteer-operated nonprofit infrastructure should have zero extra API keys, token budgets, or probabilistic failure modes during Tuesday rehearsals.
+
+## Where AI Fits vs. Deterministic Code
+
+AI belonged in the build cycle, not the runtime. Using AI coding agents let me move from problem framing to a working prototype quickly enough to put real software in front of busy board members instead of running drawn-out requirements meetings (more on that workflow in [Rebuilding Kantorei](/writing/rebuilding-kantorei)).
+
+In production, the Cloudflare Worker is completely deterministic: Google Workspace REST calls authenticate via Web Crypto JWTs, Zod row-level parsing prevents blank spacer rows or sheet typos from crashing the site, and edge caching with stale-on-error fallback keeps scores and schedules reachable if Google APIs hiccup.
+
+## Outcomes & Operational Design
+
+Singers sign in with 1-click Google OAuth or a stateless 6-digit email verification code checked live against the active roster, covering Gmail, iCloud, Outlook, and university addresses alike. Rehearsal audio and PDF scores stream in concert order at `$0` recurring hosting cost, paired with mobile riser roll call, self-service absence routing straight to section leaders, and a subscribable calendar feed.

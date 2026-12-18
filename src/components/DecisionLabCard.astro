@@ -19,10 +19,10 @@ const winImpactPct = Math.abs(actual.ewpa.kick_vs_punt_pct);
 const tempF = Math.round(flagship.metar_obs.temp_f);
 const windMph = Math.round(flagship.metar_obs.wind_mph);
 
-const barW = 340;
+const barW = 480;
 const barH = 30;
-const barPadL = 4;
-const barPadR = 4;
+const barPadL = 6;
+const barPadR = 6;
 const barTrackW = barW - barPadL - barPadR;
 const barX = (pct: number) => barPadL + (Math.max(0, Math.min(100, pct)) / 100) * barTrackW;
 ---

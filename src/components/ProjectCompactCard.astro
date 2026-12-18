@@ -33,7 +33,7 @@ const gallery = projectGalleries[id];
                   screen={screen}
                   widths={[320, 480, 780]}
                   sizes="(max-width: 767px) 42vw, 210px"
-                  loading="eager"
+                  loading="lazy"
                 />
               </div>
             </div>
@@ -46,7 +46,7 @@ const gallery = projectGalleries[id];
               screen={gallery.desktop[0]}
               widths={[480, 760, 1080]}
               sizes="(max-width: 1024px) 50vw, 480px"
-              loading="eager"
+              loading="lazy"
               imgClass="h-full w-full object-cover object-top"
             />
           </div>
