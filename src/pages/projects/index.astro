@@ -55,8 +55,8 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
       Systems &amp; Craft
     </h2>
     <p class="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">
-      Shared foundations that keep my personal apps visually consistent, accessible, and guarded
-      against regressions.
+      Shared design, standards, and delivery foundations that keep my repositories visually
+      consistent, architecturally clean, and guarded against regressions.
     </p>
 
     <div class="mt-6 grid gap-5 md:grid-cols-2">
@@ -65,9 +65,12 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
           @apadgett/design
         </h3>
         <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-          Shared CSS tokens, self-hosted variable typography, automated WCAG 2.1 AA contrast checks
-          across dark and light themes, responsive chart utilities, and SolidJS 2.0 primitives used
-          across my personal app suite.
+          Executable design governance (v1.5) pairing machine-readable tokens and manifests,
+          self-hosted variable typography, borderless tonal card defaults, strict-CSP
+          theme-init.js bootstrapping, a responsive SVG chart kit, and SolidJS 2.0 primitives.
+          Ships 18 automated Vitest compliance rules via describeDesignCompliance plus
+          brand-agnostic describeUiHygiene for custom palettes, enforcing WCAG 2.1 AA contrast,
+          motion safety, and mobile ergonomics in CI.
         </p>
         <div class="mt-auto pt-4">
           <a
@@ -83,12 +86,16 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
 
       <div class="tonal-tile flex flex-col p-5 sm:p-6">
         <h3 class="font-display text-lg font-medium tracking-tight text-text">
-          Reusable CI &amp; Guardrail Workflows
+          @apadgett/standards &amp; Reusable Workflows
         </h3>
         <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-          Centralized GitHub Actions pipelines enforcing strict Content Security Policy checks,
-          500-line file-size ceilings, linting, typechecking, and Cloudflare Workers dry-runs across
-          repositories.
+          Dual-use governance package (v2) combining the zero-dependency padgett-check CLI
+          (400/500-line file ceilings, secret and runtime parity hygiene, doc-link accuracy, and
+          expand-and-contract SQL migration guards) with shared Biome, TypeScript, SolidJS,
+          dependency-cruiser, and Renovate presets. Paired with SHA-pinned @v2 GitHub Actions
+          covering Cloudflare Workers, Go, Python, multi-arch Docker/GHCR builds with SLSA
+          provenance, and Ops pipelines for PR previews, smoke-checked auto-rollbacks, daily
+          health checks, and weekly cross-repo drift audits.
         </p>
         <div class="mt-auto pt-4">
           <a

@@ -20,13 +20,13 @@ The primary product constraint was bus-factor longevity: any future artistic dir
 ## Trade-offs & What I Chose Not to Build
 
 ### Google Workspace instead of a traditional database
-A Postgres database and custom admin dashboard would add hosting bills, migration upkeep, and an unfamiliar back office for volunteers. Backing the site with an 8-tab Choir Google Sheet and a Google Shared Drive keeps rosters, concert listings, leadership bios, schedules, and repertoire inside tools the board already uses.
+A Postgres database and custom admin dashboard would add hosting bills, migration upkeep, and an unfamiliar back office for volunteers. Backing the site with an 11-tab Choir Google Sheet (5 operational portal tabs and 6 public CMS tabs, plus an optional volunteer signup tab) and a Google Shared Drive keeps rosters, concert listings, leadership bios, schedules, and repertoire inside tools the board already uses.
 
 ### Embedded ticketing and fundraising instead of custom payment math
 All concert ticketing and season passes run through Ticket Tailor widgets, and standalone donations run through Little Green Light forms. Avoiding custom checkout logic eliminates PCI scope and lets volunteers manage pricing and donor records natively.
 
-### Bespoke brand identity instead of my personal design system
-Rather than forcing a 501(c)(3) chamber choir into my personal dark-slate design system, I built an editorial ivory-and-copper visual language suited to choral concertgoers while keeping the portal fast and legible on tablets.
+### Bespoke brand identity backed by shared UI hygiene
+Rather than forcing a 501(c)(3) chamber choir into my personal dark-slate design system, I built a bespoke light-only Navy, Copper, and Ivory visual language suited to choral concertgoers. Even with its own brand palette, the repo imports `@apadgett/design`'s brand-agnostic `describeUiHygiene` Vitest suite in CI to enforce WCAG 2.1 AA contrast across color pairs, zero inline style attributes, reduced-motion defaults, and tablet-friendly touch targets.
 
 ### Zero AI in the production choir portal
 Keeping LLMs out of the runtime portal was deliberate. Volunteer-operated nonprofit infrastructure should have zero extra API keys, token budgets, or probabilistic failure modes during Tuesday rehearsals.
@@ -35,8 +35,10 @@ Keeping LLMs out of the runtime portal was deliberate. Volunteer-operated nonpro
 
 AI belonged in the build cycle, not the runtime. Using AI coding agents let me move from problem framing to a working prototype quickly enough to put real software in front of busy board members instead of running drawn-out requirements meetings (more on that workflow in [Rebuilding Kantorei](/writing/rebuilding-kantorei)).
 
-In production, the Cloudflare Worker is completely deterministic: Google Workspace REST calls authenticate via Web Crypto JWTs, Zod row-level parsing prevents blank spacer rows or sheet typos from crashing the site, and edge caching with stale-on-error fallback keeps scores and schedules reachable if Google APIs hiccup.
+In production, the Astro 5 and React 19 Cloudflare Worker is completely deterministic and released publicly as open-source software. Google Workspace REST calls authenticate via Web Crypto JWTs, Zod row-level parsing prevents blank spacer rows or sheet typos from crashing the site, and edge caching with stale-on-error fallback keeps scores and schedules reachable if Google APIs hiccup.
 
-## Outcomes & Operational Design
+## Security, Architecture & Operational Design
 
-Singers sign in with 1-click Google OAuth or a stateless 6-digit email verification code checked live against the active roster, covering Gmail, iCloud, Outlook, and university addresses alike. Rehearsal audio and PDF scores stream in concert order at `$0` recurring hosting cost, paired with mobile riser roll call, self-service absence routing straight to section leaders, and a subscribable calendar feed.
+Layered boundaries are enforced mechanically with `dependency-cruiser` so domain logic stays pure, types stay leaf-only, and UI components never reach straight into upstream Google providers. Static architecture tests verify defense-in-depth authentication across every non-allowlisted `/api/*` and `/portal/*` route, re-verifying sessions against the live choir roster.
+
+Portal media endpoints check Google Drive file ancestry against the choir's repertoire index to prevent insecure direct object reference (IDOR) access, webhooks fail closed whenever secrets are unconfigured, and stateless 6-digit email OTP sign-in enforces rate-limit lockout and replay protection alongside 1-click Google OAuth. Rehearsal audio and PDF scores stream in concert order at `$0` recurring hosting cost, paired with mobile riser roll call, self-service absence routing straight to section leaders, and a subscribable calendar feed. Reusable `@v2` GitHub Actions handle CI verification, pull-request previews, smoke-checked production deploys, and weekly automated health monitoring.
