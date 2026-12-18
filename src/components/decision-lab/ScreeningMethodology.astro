@@ -5,35 +5,48 @@ const { methodology, citations } = screeningData.meta;
 ---
 
 <div class="grid gap-10 border-t border-border/50 pt-10 sm:pt-12 lg:grid-cols-12">
-  <div class="space-y-4 lg:col-span-7">
+  <div class="space-y-4 lg:col-span-6">
     <h2 class="font-display text-2xl font-medium tracking-tight text-text">
-      One Threshold Equation Across Medicine, Fraud, and AI
+      Model Specification &amp; Assumptions
     </h2>
     <p class="text-sm leading-relaxed text-text-secondary">
-      {methodology}
+      Every calculation in this simulator runs on the exact same closed-form Bayes and
+      expected-loss equations exported from the Python study pipeline, with zero server round-trips
+      and parity checked automatically in CI.
     </p>
-    <p class="text-sm leading-relaxed text-text-secondary">
-      Whether a clinic screens for cancer, a card network flags a 15-basis-point fraud rate, or an
-      engineering team runs an automated verifier on agent trajectories, intervening pays off only
-      when posterior risk clears{" "}
-      <span class="num font-mono text-text">p* = c_FP / (c_FP + c_FN)</span>. Adding a second
-      confirmatory screen helps only to the extent its errors stay uncorrelated with Stage 1: as{" "}
-      <span class="font-mono text-text">&rho;</span> rises toward{" "}
-      <span class="num font-mono text-text">0.35&ndash;0.50</span> &mdash; common when two LLM
-      judges or two feature-overlapping fraud models share the same blind spots &mdash; false
-      alarms leak straight through both gates.
-    </p>
+
+    <dl class="space-y-2.5 text-xs leading-relaxed">
+      <div class="tonal-tile px-4 py-3">
+        <dt class="font-semibold text-text">Posterior positive predictive value</dt>
+        <dd class="num mt-1 font-mono text-text-secondary">{methodology.bayes_formula}</dd>
+      </div>
+      <div class="tonal-tile px-4 py-3">
+        <dt class="font-semibold text-text">Bayes-optimal action threshold</dt>
+        <dd class="num mt-1 font-mono text-text-secondary">{methodology.decision_threshold}</dd>
+      </div>
+      <div class="tonal-tile px-4 py-3">
+        <dt class="font-semibold text-text">Correlated two-stage confirmation</dt>
+        <dd class="mt-1 text-text-secondary">{methodology.dependence_model}</dd>
+      </div>
+      <div class="tonal-tile px-4 py-3">
+        <dt class="font-semibold text-text">Threshold-policy calibration simulation</dt>
+        <dd class="mt-1 text-text-secondary">{methodology.calibration_model}</dd>
+      </div>
+    </dl>
+
     <p class="text-sm leading-relaxed text-text-secondary">
       The same threshold discipline sits behind{" "}
-      <a href="/writing/invert-the-burden-of-proof" class="text-accent-bright underline-offset-4 hover:underline">
+      <a
+        href="/writing/invert-the-burden-of-proof"
+        class="text-accent-bright underline-offset-4 hover:underline"
+      >
         Invert the Burden of Proof
       </a>
-      : stop debating headline accuracy in the abstract and force every rule or human override to
-      clear the explicit cost-weighted breakeven.
+      , where an explicit breakeven replaces ad hoc overrides.
     </p>
   </div>
 
-  <div class="lg:col-span-5">
+  <div class="lg:col-span-6">
     <h3 class="font-display text-lg font-medium text-text">Published Sources &amp; Benchmarks</h3>
     <ol class="mt-3 space-y-2.5 text-xs leading-relaxed text-text-secondary">
       {

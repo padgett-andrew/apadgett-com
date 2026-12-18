@@ -30,7 +30,8 @@ function presetToParams(
 }
 
 describe("Decision Lab Study 02 (Screening Thresholds) client-Python parity", () => {
-  it("matches exact single-stage Bayes counts, PPV, NPV, and expected losses across all 6 presets", () => {
+  it("matches exact single-stage Bayes counts, PPV, NPV, and expected losses across all 7 presets", () => {
+    expect(screeningData.presets).toHaveLength(7);
     for (const preset of screeningData.presets) {
       const ev = evaluateScreening(presetToParams(preset, { twoStageEnabled: false }));
       const pySingle = preset.cohort_1000.single_test;
@@ -94,6 +95,27 @@ describe("Decision Lab Study 02 (Screening Thresholds) client-Python parity", ()
         preset.regimes.optimal_regime_default_rho
       );
     }
+  });
+
+  it("verifies whole_body_mri loses to never_test at healthy baseline and flips to two_stage_confirm at elevated risk", () => {
+    const mri = screeningData.presets.find((p) => p.id === "whole_body_mri");
+    expect(mri, "missing whole_body_mri preset").toBeDefined();
+
+    const baseline = evaluateScreening(presetToParams(mri!));
+    expect(baseline.single.ppv).toBeLessThan(0.05);
+    expect(baseline.single.fpPer1000).toBeCloseTo(295.5, 1);
+    expect(baseline.single.tpPer1000).toBeCloseTo(12.75, 1);
+    expect(baseline.optimalRegime).toBe("never_test");
+    expect(baseline.lossesPer1000.single_test).toBeGreaterThan(baseline.lossesPer1000.never_test);
+    expect(baseline.lossesPer1000.two_stage_confirm).toBeGreaterThan(
+      baseline.lossesPer1000.never_test
+    );
+
+    const elevated = evaluateScreening(presetToParams(mri!, { prevalence: 0.06 }));
+    expect(elevated.optimalRegime).toBe("two_stage_confirm");
+    expect(elevated.lossesPer1000.two_stage_confirm).toBeLessThan(
+      elevated.lossesPer1000.never_test
+    );
   });
 
   it("demonstrates correlated-error attenuation (higher rho reduces two-stage PPV)", () => {
