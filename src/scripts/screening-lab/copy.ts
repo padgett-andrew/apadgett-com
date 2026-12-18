@@ -44,7 +44,7 @@ export function formatHarmMultiple(ratio: number): string {
   return ratio >= 10 ? `${ratio.toFixed(0)}×` : `${ratio.toFixed(1)}×`;
 }
 
-export function formatCaseCount(n: number): string {
+function formatCaseCount(n: number): string {
   return n < 9.95 ? n.toFixed(1) : String(Math.round(n));
 }
 

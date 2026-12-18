@@ -1,5 +1,6 @@
 {
   "meta": {
+    "schema_version": "1.0.0",
     "generated_utc": "2026-12-15T23:53:01Z",
     "seasons": "2016\u20132026",
     "total_kicks": 11609,

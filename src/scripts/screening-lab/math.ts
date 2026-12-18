@@ -11,7 +11,7 @@ import type {
 
 const SQRT2 = Math.SQRT2;
 
-export function clampProb(p: number, eps = 1e-6): number {
+function clampProb(p: number, eps = 1e-6): number {
   return Math.max(eps, Math.min(1 - eps, p));
 }
 
@@ -21,33 +21,32 @@ function erfApprox(x: number): number {
   const ax = Math.abs(x);
   const t = 1 / (1 + 0.3275911 * ax);
   const poly =
-    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) *
-    t;
+    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
   return sign * (1 - poly * Math.exp(-ax * ax));
 }
 
-export function normalCdf(z: number): number {
+function normalCdf(z: number): number {
   return 0.5 * (1 + erfApprox(z / SQRT2));
 }
 
 // Acklam's rational approximation for standard normal quantile (max error < 1.15e-9)
-export function normalInvCdf(pInput: number): number {
+function normalInvCdf(pInput: number): number {
   const p = clampProb(pInput, 1e-12);
   const a = [
-    -39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269,
-    -30.66479806614716, 2.506628277459239,
-  ];
+    -39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716,
+    2.506628277459239,
+  ] as const;
   const b = [
     -54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972,
     -13.28068155288572,
-  ];
+  ] as const;
   const c = [
     -0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734,
     4.374664141464968, 2.938163982698783,
-  ];
+  ] as const;
   const d = [
     0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416,
-  ];
+  ] as const;
 
   const pLow = 0.02425;
   const pHigh = 1 - pLow;
@@ -93,6 +92,7 @@ export function gaussianCopulaJointProb(p1: number, p2: number, rhoInput: number
   for (let i = 0; i < GAUSS_HERMITE_11_NODES.length; i++) {
     const u = GAUSS_HERMITE_11_NODES[i];
     const w = GAUSS_HERMITE_11_WEIGHTS[i];
+    if (u === undefined || w === undefined) continue;
     joint += w * normalCdf((za - sRho * u) / sComp) * normalCdf((zb - sRho * u) / sComp);
   }
   const lo = Math.max(0, a + b - 1);
@@ -100,7 +100,7 @@ export function gaussianCopulaJointProb(p1: number, p2: number, rhoInput: number
   return Math.max(lo, Math.min(hi, joint));
 }
 
-export function computeConfusion(
+function computeConfusion(
   prevalence: number,
   sensitivity: number,
   specificity: number
@@ -133,7 +133,7 @@ export function computeConfusion(
   };
 }
 
-export function computeTwoStage(params: ScreeningParams): TwoStageMetrics {
+function computeTwoStage(params: ScreeningParams): TwoStageMetrics {
   const p = clampProb(params.prevalence, 1e-7);
   const se1 = clampProb(params.sensitivity, 1e-7);
   const sp1 = clampProb(params.specificity, 1e-7);
@@ -189,14 +189,19 @@ export function evaluateScreening(params: ScreeningParams): ScreeningEvaluation 
     always_intervene: alwaysLoss / 1000,
   };
 
-  const candidates: Array<[RegimeId, number]> = [
-    ["never_test", neverLoss],
+  let optimalRegime: RegimeId = "never_test";
+  let minLoss = neverLoss;
+  const others: ReadonlyArray<readonly [RegimeId, number]> = [
     ["two_stage_confirm", twoStageLoss],
     ["single_test", singleLoss],
     ["always_intervene", alwaysLoss],
   ];
-  candidates.sort((a, b) => a[1] - b[1]);
-  const [optimalRegime, minLoss] = candidates[0];
+  for (const [regime, loss] of others) {
+    if (loss < minLoss) {
+      minLoss = loss;
+      optimalRegime = regime;
+    }
+  }
 
   return {
     single,

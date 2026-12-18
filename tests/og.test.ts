@@ -142,7 +142,7 @@ describe("Build-time OpenGraph PNG generator", () => {
         '<meta name="twitter:card" content="summary_large_image">'
       );
 
-      const imgUrl = new URL(ogImgMatch![1]);
+      const imgUrl = new URL(ogImgMatch?.[1] ?? "");
       expect(imgUrl.pathname.startsWith("/og/"), `unexpected og:image path in ${rel}`).toBe(true);
       expect(imgUrl.pathname.endsWith(".png"), `non-PNG og:image in ${rel}`).toBe(true);
 

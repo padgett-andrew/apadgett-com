@@ -183,7 +183,8 @@ export const projectGalleries: Record<string, ProjectGallery> = {
     mobile: [
       {
         title: "Training & Body Trends",
-        caption: "Smoothed body-weight trend paired with resting heart rate and Strava training load.",
+        caption:
+          "Smoothed body-weight trend paired with resting heart rate and Strava training load.",
         darkSrc: macrosMobileTrainingDark,
         lightSrc: macrosMobileTrainingLight,
         alt: "Macros mobile Training view showing smoothed body weight trend, daily scale points, and resting heart rate baseline",
@@ -199,7 +200,8 @@ export const projectGalleries: Record<string, ProjectGallery> = {
     desktop: [
       {
         title: "Training & Body Trends",
-        caption: "Smoothed body-weight trend paired with resting heart rate and Strava training load.",
+        caption:
+          "Smoothed body-weight trend paired with resting heart rate and Strava training load.",
         darkSrc: macrosTrainingDark,
         lightSrc: macrosTrainingLight,
         alt: "Macros desktop Training view showing 21-day smoothed body weight trend, resting heart rate baseline, and training stimulus",
@@ -217,7 +219,8 @@ export const projectGalleries: Record<string, ProjectGallery> = {
     mobile: [
       {
         title: "Today Briefing",
-        caption: "Precipitation probability split into ensemble agreement and conditional wet intensity.",
+        caption:
+          "Precipitation probability split into ensemble agreement and conditional wet intensity.",
         darkSrc: weatherMobileOverviewDark,
         lightSrc: weatherMobileOverviewLight,
         alt: "Minneapolis Weather mobile Today view showing current conditions, precipitation agreement ring, dew point, wind, and 10-day forecast",

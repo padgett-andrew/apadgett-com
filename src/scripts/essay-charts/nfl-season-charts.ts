@@ -28,6 +28,155 @@ const MISTAKE_ROWS: MistakeRow[] = [
   { label: "Over-aggressive punt spots", shortLabel: "Go/FG → Punt", share: 2, highlight: false },
 ];
 
+function renderPctAxisGrid(
+  svg: SVGSVGElement,
+  ticks: readonly number[],
+  xOf: (pct: number) => number,
+  padT: number,
+  plotBottom: number,
+  labelY: number
+): void {
+  for (const t of ticks) {
+    const x = xOf(t);
+    svg.appendChild(
+      svgEl("line", {
+        x1: x.toFixed(1),
+        y1: padT,
+        x2: x.toFixed(1),
+        y2: plotBottom,
+        class: "ec-grid",
+      })
+    );
+    addText(svg, `${t}%`, {
+      x: x.toFixed(1),
+      y: labelY,
+      "text-anchor": "middle",
+      class: "ec-num-muted",
+    });
+  }
+}
+
+function renderDistanceMode(svg: SVGSVGElement, W: number, compact: boolean): void {
+  const padL = compact ? 84 : 96;
+  const padR = compact ? 42 : 52;
+  const padT = 30;
+  const padB = 30;
+  const rowH = 52;
+  const H = padT + DISTANCE_ROWS.length * rowH + padB;
+  const plotW = W - padL - padR;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  const xOf = (pct: number) => padL + (pct / 100) * plotW;
+
+  const lx = compact ? 8 : padL;
+  svg.appendChild(
+    svgEl("rect", { x: lx, y: 7, width: 12, height: 10, rx: 2, class: "ec-bar-accent" })
+  );
+  addText(svg, compact ? "Model says go" : "Model recommends go", {
+    x: lx + 17,
+    y: 16,
+    class: "ec-label",
+  });
+  const l2 = compact ? lx + 122 : padL + 172;
+  svg.appendChild(
+    svgEl("rect", { x: l2, y: 7, width: 12, height: 10, rx: 2, class: "ec-bar-muted" })
+  );
+  addText(svg, compact ? "NFL coaches go" : "NFL coaches actually go", {
+    x: l2 + 17,
+    y: 16,
+    class: "ec-label",
+  });
+
+  renderPctAxisGrid(svg, [0, 25, 50, 75, 100], xOf, padT, H - padB, H - 8);
+
+  DISTANCE_ROWS.forEach((row, idx) => {
+    const top = padT + idx * rowH + 8;
+    const isGap = idx === 1 || idx === 2;
+
+    addText(svg, row.bucket, {
+      x: padL - 10,
+      y: top + 20,
+      "text-anchor": "end",
+      class: isGap ? "ec-label-strong" : "ec-label",
+    });
+
+    const wModel = (row.modelGo / 100) * plotW;
+    svg.appendChild(
+      svgEl("rect", {
+        x: padL,
+        y: top,
+        width: Math.max(2, wModel).toFixed(1),
+        height: 14,
+        rx: 3,
+        class: isGap ? "ec-bar-accent" : "ec-bar-sage",
+      })
+    );
+    addText(svg, `${row.modelGo}%`, {
+      x: (padL + wModel + 6).toFixed(1),
+      y: top + 11,
+      class: isGap ? "ec-num-accent" : "ec-num-pos",
+    });
+
+    const wCoach = (row.coachesGo / 100) * plotW;
+    svg.appendChild(
+      svgEl("rect", {
+        x: padL,
+        y: top + 18,
+        width: Math.max(2, wCoach).toFixed(1),
+        height: 14,
+        rx: 3,
+        class: "ec-bar-muted",
+      })
+    );
+    addText(svg, `${row.coachesGo}%`, {
+      x: (padL + wCoach + 6).toFixed(1),
+      y: top + 29,
+      class: "ec-num-muted",
+    });
+  });
+}
+
+function renderMistakeMode(svg: SVGSVGElement, W: number, compact: boolean): void {
+  const padL = compact ? 104 : 210;
+  const padR = 52;
+  const padT = 18;
+  const padB = 28;
+  const rowH = 38;
+  const H = padT + MISTAKE_ROWS.length * rowH + padB;
+  const plotW = W - padL - padR;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  const xOf = (pct: number) => padL + (pct / 55) * plotW;
+  renderPctAxisGrid(svg, [0, 15, 30, 45], xOf, padT, H - padB, H - 8);
+
+  MISTAKE_ROWS.forEach((row, idx) => {
+    const cy = padT + idx * rowH + rowH * 0.5;
+    addText(svg, compact ? row.shortLabel : row.label, {
+      x: padL - 10,
+      y: cy + 4,
+      "text-anchor": "end",
+      class: row.highlight ? "ec-label-strong" : "ec-label",
+    });
+
+    const bw = (row.share / 55) * plotW;
+    svg.appendChild(
+      svgEl("rect", {
+        x: padL,
+        y: (cy - 9).toFixed(1),
+        width: Math.max(3, bw).toFixed(1),
+        height: 18,
+        rx: 3,
+        class: row.highlight ? "ec-bar-accent" : "ec-bar-muted",
+      })
+    );
+    addText(svg, `${row.share}%`, {
+      x: (padL + bw + 6).toFixed(1),
+      y: cy + 4,
+      class: row.highlight ? "ec-num-accent" : "ec-num-muted",
+    });
+  });
+}
+
 export function mountNflDistanceChart(figure: HTMLElement, svg: SVGSVGElement): void {
   let renderFn = (_w: number) => {};
   const getMode = bindModeTabs(figure, "distance", () => {
@@ -36,127 +185,11 @@ export function mountNflDistanceChart(figure: HTMLElement, svg: SVGSVGElement): 
 
   renderFn = (W: number) => {
     clearSvg(svg);
-    const mode = getMode();
     const compact = W < 470;
-
-    if (mode === "distance") {
-      const padL = compact ? 84 : 96;
-      const padR = compact ? 42 : 52;
-      const padT = 30;
-      const padB = 30;
-      const rowH = 52;
-      const H = padT + DISTANCE_ROWS.length * rowH + padB;
-      const plotW = W - padL - padR;
-      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-
-      const xOf = (pct: number) => padL + (pct / 100) * plotW;
-
-      const lx = compact ? 8 : padL;
-      svg.appendChild(svgEl("rect", { x: lx, y: 7, width: 12, height: 10, rx: 2, class: "ec-bar-accent" }));
-      addText(svg, compact ? "Model says go" : "Model recommends go", { x: lx + 17, y: 16, class: "ec-label" });
-      const l2 = compact ? lx + 122 : padL + 172;
-      svg.appendChild(svgEl("rect", { x: l2, y: 7, width: 12, height: 10, rx: 2, class: "ec-bar-muted" }));
-      addText(svg, compact ? "NFL coaches go" : "NFL coaches actually go", { x: l2 + 17, y: 16, class: "ec-label" });
-
-      for (const t of [0, 25, 50, 75, 100]) {
-        const x = xOf(t);
-        svg.appendChild(
-          svgEl("line", { x1: x.toFixed(1), y1: padT, x2: x.toFixed(1), y2: H - padB, class: "ec-grid" })
-        );
-        addText(svg, `${t}%`, { x: x.toFixed(1), y: H - 8, "text-anchor": "middle", class: "ec-num-muted" });
-      }
-
-      DISTANCE_ROWS.forEach((row, idx) => {
-        const top = padT + idx * rowH + 8;
-        const isGap = idx === 1 || idx === 2;
-
-        addText(svg, row.bucket, {
-          x: padL - 10,
-          y: top + 20,
-          "text-anchor": "end",
-          class: isGap ? "ec-label-strong" : "ec-label",
-        });
-
-        const wModel = (row.modelGo / 100) * plotW;
-        svg.appendChild(
-          svgEl("rect", {
-            x: padL,
-            y: top,
-            width: Math.max(2, wModel).toFixed(1),
-            height: 14,
-            rx: 3,
-            class: isGap ? "ec-bar-accent" : "ec-bar-sage",
-          })
-        );
-        addText(svg, `${row.modelGo}%`, {
-          x: (padL + wModel + 6).toFixed(1),
-          y: top + 11,
-          class: isGap ? "ec-num-accent" : "ec-num-pos",
-        });
-
-        const wCoach = (row.coachesGo / 100) * plotW;
-        svg.appendChild(
-          svgEl("rect", {
-            x: padL,
-            y: top + 18,
-            width: Math.max(2, wCoach).toFixed(1),
-            height: 14,
-            rx: 3,
-            class: "ec-bar-muted",
-          })
-        );
-        addText(svg, `${row.coachesGo}%`, {
-          x: (padL + wCoach + 6).toFixed(1),
-          y: top + 29,
-          class: "ec-num-muted",
-        });
-      });
+    if (getMode() === "distance") {
+      renderDistanceMode(svg, W, compact);
     } else {
-      const padL = compact ? 104 : 210;
-      const padR = 52;
-      const padT = 18;
-      const padB = 28;
-      const rowH = 38;
-      const H = padT + MISTAKE_ROWS.length * rowH + padB;
-      const plotW = W - padL - padR;
-      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-
-      const xOf = (pct: number) => padL + (pct / 55) * plotW;
-
-      for (const t of [0, 15, 30, 45]) {
-        const x = xOf(t);
-        svg.appendChild(
-          svgEl("line", { x1: x.toFixed(1), y1: padT, x2: x.toFixed(1), y2: H - padB, class: "ec-grid" })
-        );
-        addText(svg, `${t}%`, { x: x.toFixed(1), y: H - 8, "text-anchor": "middle", class: "ec-num-muted" });
-      }
-
-      MISTAKE_ROWS.forEach((row, idx) => {
-        const cy = padT + idx * rowH + rowH * 0.5;
-        addText(svg, compact ? row.shortLabel : row.label, {
-          x: padL - 10,
-          y: cy + 4,
-          "text-anchor": "end",
-          class: row.highlight ? "ec-label-strong" : "ec-label",
-        });
-
-        const bw = (row.share / 55) * plotW;
-        svg.appendChild(
-          svgEl("rect", {
-            x: padL,
-            y: (cy - 9).toFixed(1),
-            width: Math.max(3, bw).toFixed(1),
-            height: 18,
-            rx: 3,
-            class: row.highlight ? "ec-bar-accent" : "ec-bar-muted",
-          })
-        );
-        addText(svg, `${row.share}%`, {
-          x: (padL + bw + 6).toFixed(1),
-          y: cy + 4,
-          class: row.highlight ? "ec-num-accent" : "ec-num-muted",
-        });
-      });
+      renderMistakeMode(svg, W, compact);
     }
   };
 
@@ -189,6 +222,62 @@ const COACHES_3YR: CoachRow[] = [
   { name: "Mike Tomlin", wp: -0.23 },
   { name: "Sean Payton", wp: -0.29 },
 ];
+
+function coachDotClass(isFocus: boolean, wp: number): string {
+  if (isFocus) return "ec-dot-accent";
+  return wp >= 0 ? "ec-dot-sage" : "ec-dot-amber";
+}
+
+function coachValueClass(isFocus: boolean, wp: number): string {
+  if (isFocus) return "ec-num-accent";
+  return wp >= 0 ? "ec-num-pos" : "ec-num-warn";
+}
+
+function renderCoachRow(
+  svg: SVGSVGElement,
+  row: CoachRow,
+  cy: number,
+  padL: number,
+  W: number,
+  x0: number,
+  xVal: number
+): void {
+  const isFocus = row.name === "Matt LaFleur";
+
+  addText(svg, row.name, {
+    x: padL - 10,
+    y: cy + 4,
+    "text-anchor": "end",
+    class: isFocus ? "ec-label-strong" : "ec-label",
+  });
+
+  svg.appendChild(
+    svgEl("line", {
+      x1: x0.toFixed(1),
+      y1: cy.toFixed(1),
+      x2: xVal.toFixed(1),
+      y2: cy.toFixed(1),
+      class: isFocus ? "ec-stem-accent" : "ec-stem",
+    })
+  );
+
+  svg.appendChild(
+    svgEl("circle", {
+      cx: xVal.toFixed(1),
+      cy: cy.toFixed(1),
+      r: isFocus ? 6 : 5,
+      class: coachDotClass(isFocus, row.wp),
+    })
+  );
+
+  const labelSign = row.wp >= 0 ? "+" : "−";
+  addText(svg, `${labelSign}${Math.abs(row.wp).toFixed(2)}%`, {
+    x: W - 4,
+    y: cy + 4,
+    "text-anchor": "end",
+    class: coachValueClass(isFocus, row.wp),
+  });
+}
 
 export function mountNflCoachChart(figure: HTMLElement, svg: SVGSVGElement): void {
   let renderFn = (_w: number) => {};
@@ -244,38 +333,7 @@ export function mountNflCoachChart(figure: HTMLElement, svg: SVGSVGElement): voi
 
     rows.forEach((row, idx) => {
       const cy = padT + idx * rowH + rowH * 0.5;
-      const xVal = xOf(row.wp);
-      const isFocus = row.name === "Matt LaFleur";
-
-      addText(svg, row.name, {
-        x: padL - 10,
-        y: cy + 4,
-        "text-anchor": "end",
-        class: isFocus ? "ec-label-strong" : "ec-label",
-      });
-
-      svg.appendChild(
-        svgEl("line", {
-          x1: x0.toFixed(1),
-          y1: cy.toFixed(1),
-          x2: xVal.toFixed(1),
-          y2: cy.toFixed(1),
-          class: isFocus ? "ec-stem-accent" : "ec-stem",
-        })
-      );
-
-      const dotCls = isFocus ? "ec-dot-accent" : row.wp >= 0 ? "ec-dot-sage" : "ec-dot-amber";
-      svg.appendChild(svgEl("circle", { cx: xVal.toFixed(1), cy: cy.toFixed(1), r: isFocus ? 6 : 5, class: dotCls }));
-
-      const labelSign = row.wp >= 0 ? "+" : "−";
-      const valText = `${labelSign}${Math.abs(row.wp).toFixed(2)}%`;
-      const isPos = row.wp >= 0;
-      addText(svg, valText, {
-        x: W - 4,
-        y: cy + 4,
-        "text-anchor": "end",
-        class: isFocus ? "ec-num-accent" : isPos ? "ec-num-pos" : "ec-num-warn",
-      });
+      renderCoachRow(svg, row, cy, padL, W, x0, xOf(row.wp));
     });
   };
 

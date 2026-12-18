@@ -1,27 +1,28 @@
-# Repository Engineering & Design Standards (`AGENTS.md`)
+# Repository Engineering Standards (`AGENTS.md`)
 
-This repository powers **apadgett.com** (Astro 5 static output + Tailwind CSS v4 + Cloudflare Workers Static Assets) using [`@apadgett/design`](https://github.com/padgett-andrew/padgett-design) (`data-accent="blue"`).
+**Stack:** Astro 5 (`output: "static"`) + Tailwind CSS v4 + Cloudflare Workers Static Assets · Design via [`@apadgett/design`](https://github.com/padgett-andrew/padgett-design) (`data-accent="blue"`) · Governance via [`@apadgett/standards`](https://github.com/padgett-andrew/workflows) (`v2`).
 
-## 1. Shared Design System & Mobile-First UI Standards
-- **Canonical Spec:** Follow `node_modules/@apadgett/design/DESIGN.md` for all visual, mobile, and chart decisions. Never duplicate base tokens, fonts, or core primitives locally—update `@apadgett/design` and bump its tag in `package.json` (remembering to sync `public/theme-init.js`).
-- **Minimal-Border Tonal Depth:** Never stack bordered boxes inside bordered cards (max 1 containment level). Prefer `.tonal-panel`, borderless `.tonal-tile` (`--color-surface-calm`), subtle dividers, and whitespace over wireframe borders.
-- **Mobile Ergonomics:** Maintain `>=44px` mobile touch targets on interactive controls, `16px` (`text-base sm:text-sm`) on mobile form inputs to prevent iOS auto-zoom, `.scroll-strip` for horizontal pill/chip rows, and `.bleed-mobile` where dense charts/visuals need full width on `<640px`.
-- **Open-Canvas, 1:1 Responsive SVG Charts:** Do not wrap `<svg>` charts in nested bordered boxes. Measure rendered container width with `ResizeObserver` so `viewBox` renders at 1:1 CSS pixels on mobile (`>=12px` axis labels, collision-free X ticks via `@apadgett/design/charts`, `touch-pan-y` scrubbing, fixed-height readouts).
-- **Semantic Tokens Only:** Never hardcode Tailwind zinc/slate/sky colors for surfaces, borders, or text; use `@apadgett/design` tokens (`bg-bg`, `bg-surface`, `text-text`, `text-muted`, `border-border`, `text-accent`, etc.) and `.num` for tabular numbers.
+## 1. Hard Invariants
+- **Strict Static CSP:** Keep `output: "static"` and `inlineStylesheets: "never"` in `astro.config.mjs`. Emit zero inline `<script>`, `<style>`, or `style="..."` attributes in rendered HTML (enforced by `tests/security.test.ts` and `public/_headers` without `'unsafe-inline'`). Place client logic in `src/scripts/` or external scripts in `public/`.
+- **Solo First-Person Voice & Privacy:** Always write site copy in first-person singular (**"I" / "my"**), never `"we"` or `"our"`. Never leak private LAN IPs, homelab hostnames, personal contact PII, or `draft: true` posts into `dist/`.
+- **Shared Design System:** Follow `node_modules/@apadgett/design/DESIGN.md` — semantic tokens only, max 1 containment level (`.tonal-panel` / `.tonal-tile`), `>=44px` mobile touch targets, `16px` mobile inputs, `prefers-reduced-motion` support, and open-canvas 1:1 `ResizeObserver` SVG charts (`>=12px` labels, `touch-pan-y`). Keep `public/theme-init.js` byte-synced with `@apadgett/design`.
+- **Cross-Repo Study Contracts:** Static Decision Lab bundles (`src/data/decision-lab-nfl.json`, `src/data/decision-lab-screening.json`) must declare `meta.schema_version: "1.0.0"` and pass Draft 2020-12 validation against vendored schemas in `schemas/decision-lab/` (`tests/invariants/decision-lab-contract.test.ts`).
+- **Modularity & Standards:** Keep `src/` files `<= 400` lines (`500` ceiling via `padgett-check --all`). Extend `@apadgett/standards` presets (`biome.json`, `standards.json`, `renovate.json`) rather than duplicating configs locally. Note: `src/lib/og-image.ts` runs at SSG build time in Node (do not enable `noNodejsModules` on it).
 
-## 2. Voice, Content & Privacy
-- **Solo First-Person Voice:** This site is a solo effort—always write copy in first-person singular (**"I" / "my"**), never `"we"` or `"our"`.
-- **Privacy & Draft Guardrails:** Never include private LAN IPs, homelab hostnames, personal contact PII, or unpublished `draft: true` posts in the static build output.
+## 2. Canonical Verification
+Run and pass before committing or opening a PR (Node 24 per `.node-version`, exact CI parity with `.github/workflows/ci-cd.yml`):
 
-## 3. Strict CSP & Static Architecture
-- Keep `output: "static"` and `inlineStylesheets: "never"`.
-- **Zero inline scripts or inline `style="..."` attributes** in rendered HTML (enforced by `tests/security.test.ts` and `public/_headers` without `'unsafe-inline'`). Move interactive client logic to bundled TypeScript modules under `src/scripts/` or external same-origin scripts in `public/`.
+```bash
+npm run verify
+```
 
-## 4. Required Verification Before Completing Work
-Run and pass all checks before committing or deploying (Node 24 per `.node-version`; automated via `.github/workflows/ci-cd.yml` calling `padgett-andrew/workflows@v1`):
-1. `npm run lint` (`biome lint --diagnostic-level=error`)
-2. `npm run typecheck` (`astro check`, aliased as `npm run check`)
-3. `npm run check:sizes` (400-line target, 500-line hard ceiling)
-4. `npm run build` (`astro build`)
-5. `npm test` (`vitest run` — CSP, privacy, RSS, OG, and `theme-init.js` sync invariants)
-6. `npm run cf:dry-run` (whenever `wrangler.jsonc`, `public/_headers`, or build output structure changes)
+Fast inner-loop check (format/lint, strict `astro check`, `padgett-check --all`, `knip`):
+
+```bash
+npm run verify:fast
+```
+
+## 3. On-Demand References
+- Architecture & layer boundaries: `ARCHITECTURE.md`
+- Architecture Decision Records: `docs/adr/0001-static-csp-and-study-contracts.md`
+- Essay drafting & editorial voice: `.agents/skills/andrew-writing-voice/SKILL.md`

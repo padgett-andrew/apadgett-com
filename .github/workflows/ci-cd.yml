@@ -13,10 +13,9 @@ permissions:
 jobs:
   verify:
     name: Verify
-    uses: padgett-andrew/workflows/.github/workflows/cf-verify.yml@v1
+    uses: padgett-andrew/workflows/.github/workflows/cf-verify.yml@v2
     with:
-      build-command: npm run build
-      dry-run-command: npx --no-install wrangler deploy --dry-run
+      verify-command: npm run verify
       timeout-minutes: 10
 
   preview:
@@ -26,7 +25,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: padgett-andrew/workflows/.github/workflows/cf-preview.yml@v1
+    uses: padgett-andrew/workflows/.github/workflows/cf-preview.yml@v2
     with:
       cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       timeout-minutes: 10
@@ -40,7 +39,7 @@ jobs:
     permissions:
       contents: read
       deployments: write
-    uses: padgett-andrew/workflows/.github/workflows/cf-deploy.yml@v1
+    uses: padgett-andrew/workflows/.github/workflows/cf-deploy.yml@v2
     with:
       environment: production
       environment-url: https://apadgett.com

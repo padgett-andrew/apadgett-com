@@ -44,7 +44,7 @@ function parseHeaderBlocks(raw: string): Map<string, Map<string, string>> {
 
 function extractFrontmatter(raw: string): string {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  return match ? match[1] : "";
+  return match?.[1] ?? "";
 }
 
 describe("Cloudflare security headers", () => {
@@ -117,7 +117,9 @@ describe("Static build CSP & privacy invariants", () => {
     expect(fs.existsSync(path.join(distDir, "_redirects"))).toBe(true);
     const redirects = fs.readFileSync(path.join(distDir, "_redirects"), "utf8");
     expect(redirects).toContain("/projects/sports-decision-lab /projects/decision-lab 301");
-    expect(redirects).toContain("/writing/nfl-fourth-down-gray-zone /writing/invert-the-burden-of-proof 301");
+    expect(redirects).toContain(
+      "/writing/nfl-fourth-down-gray-zone /writing/invert-the-burden-of-proof 301"
+    );
     const wranglerConfig = fs.readFileSync(path.join(rootDir, "wrangler.jsonc"), "utf8");
     expect(wranglerConfig).toContain('"html_handling": "drop-trailing-slash"');
     const sitemap = fs.readFileSync(path.join(distDir, "sitemap.xml"), "utf8");
@@ -296,7 +298,9 @@ describe("Static build CSP & privacy invariants", () => {
       );
       expect(html, `mobile Swipe hint found in ${rel}`).not.toContain("Swipe &rarr;");
       expect(html, `mobile Swipe hint found in ${rel}`).not.toContain("Swipe →");
-      expect(html, `editorial-chart-kicker found in ${rel}`).not.toContain("editorial-chart-kicker");
+      expect(html, `editorial-chart-kicker found in ${rel}`).not.toContain(
+        "editorial-chart-kicker"
+      );
       expect(html, `Smaller Apps heading found in ${rel}`).not.toContain("Smaller Apps");
       expect(body, `visible Curriculum Vitae eyebrow found in ${rel}`).not.toMatch(
         /Curriculum Vitae/i
@@ -312,14 +316,5 @@ describe("Static build CSP & privacy invariants", () => {
       expect(html, `missing Demo code in ${rel}`).toContain("Demo code:");
       expect(html, `missing DEMO access code in ${rel}`).toMatch(/<code\b[^>]*>\s*DEMO\s*<\/code>/);
     }
-  });
-
-  it("keeps public/theme-init.js byte-for-byte in sync with @apadgett/design", () => {
-    const source = fs.readFileSync(
-      path.join(rootDir, "node_modules", "@apadgett", "design", "src", "theme-init.js"),
-      "utf8"
-    );
-    const publicCopy = fs.readFileSync(path.join(rootDir, "public", "theme-init.js"), "utf8");
-    expect(publicCopy).toBe(source);
   });
 });

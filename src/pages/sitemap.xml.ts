@@ -21,9 +21,7 @@ export const GET: APIRoute = async () => {
   const allRoutes = [...staticRoutes, ...projectRoutes, ...writingRoutes];
 
   const urls = allRoutes
-    .map(
-      (route) => `  <url>\n    <loc>${new URL(route, SITE).toString()}</loc>\n  </url>`,
-    )
+    .map((route) => `  <url>\n    <loc>${new URL(route, SITE).toString()}</loc>\n  </url>`)
     .join("\n");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;

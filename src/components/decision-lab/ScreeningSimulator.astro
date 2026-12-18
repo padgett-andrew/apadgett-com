@@ -20,6 +20,9 @@ import type { RegimeId, ScreeningParams } from "../../scripts/screening-lab/type
 
 const defaultPreset =
   screeningData.presets.find((p) => p.id === DEFAULT_PRESET_ID) ?? screeningData.presets[0];
+if (!defaultPreset) {
+  throw new Error("Missing screening presets in decision-lab-screening.json");
+}
 const orderedPresets = [
   defaultPreset,
   ...screeningData.presets.filter((p) => p.id !== defaultPreset.id),

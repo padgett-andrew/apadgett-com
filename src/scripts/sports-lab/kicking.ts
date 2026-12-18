@@ -1,7 +1,7 @@
 import labData from "../../data/decision-lab-nfl.json";
 import type { KickerProfile, KickPosterior } from "./types";
 
-export const STANDARD_DOME_AIR_DENSITY = labData.meta.standard_dome_air_density;
+const STANDARD_DOME_AIR_DENSITY = labData.meta.standard_dome_air_density;
 const R_DRY = 287.058;
 const R_VAPOR = 461.495;
 
@@ -78,15 +78,18 @@ export const GAUSS_HERMITE_11_NODES: readonly number[] = [
 
 export const GAUSS_HERMITE_11_WEIGHTS: readonly number[] = [
   8.121849790214924e-7, 0.0001956719302712231, 0.006720285235537279, 0.06613874607105788,
-  0.24224029987397, 0.3694083694083694, 0.24224029987397, 0.06613874607105788,
-  0.006720285235537279, 0.0001956719302712231, 8.121849790214924e-7,
+  0.24224029987397, 0.3694083694083694, 0.24224029987397, 0.06613874607105788, 0.006720285235537279,
+  0.0001956719302712231, 8.121849790214924e-7,
 ];
 
 export function expectedExpitNormal(mean: number, sd: number): number {
   if (sd <= 0) return expit(mean);
   let total = 0;
   for (let i = 0; i < GAUSS_HERMITE_11_NODES.length; i++) {
-    total += GAUSS_HERMITE_11_WEIGHTS[i] * expit(mean + GAUSS_HERMITE_11_NODES[i] * sd);
+    const node = GAUSS_HERMITE_11_NODES[i];
+    const weight = GAUSS_HERMITE_11_WEIGHTS[i];
+    if (node === undefined || weight === undefined) continue;
+    total += weight * expit(mean + node * sd);
   }
   return total;
 }
@@ -112,19 +115,24 @@ export function predictKickPosterior(
   const cov = labData.interactive.kick_cov_fixed;
 
   let etaFixed = 0;
-  for (let i = 0; i < beta.length; i++) etaFixed += x[i] * beta[i];
+  for (let i = 0; i < beta.length; i++) {
+    etaFixed += (x[i] ?? 0) * (beta[i] ?? 0);
+  }
 
   let fixedVar = 0;
   for (let i = 0; i < x.length; i++) {
+    const xi = x[i] ?? 0;
+    const covRow = cov[i];
+    if (!covRow) continue;
     for (let j = 0; j < x.length; j++) {
-      fixedVar += x[i] * cov[i][j] * x[j];
+      fixedVar += xi * (covRow[j] ?? 0) * (x[j] ?? 0);
     }
   }
 
   let crossCov = 0;
   if (kicker.cov_beta_theta && kicker.cov_beta_theta.length === x.length) {
     for (let i = 0; i < x.length; i++) {
-      crossCov += x[i] * kicker.cov_beta_theta[i];
+      crossCov += (x[i] ?? 0) * (kicker.cov_beta_theta[i] ?? 0);
     }
   }
 
@@ -150,7 +158,9 @@ export function domeEquivalentDistance(targetEtaFixed: number): number {
   for (let d = 30; d <= 75; d += 0.1) {
     const { x } = buildKickFeatures(d, false, 70, 0, 0, 10);
     let eta = 0;
-    for (let i = 0; i < beta.length; i++) eta += x[i] * beta[i];
+    for (let i = 0; i < beta.length; i++) {
+      eta += (x[i] ?? 0) * (beta[i] ?? 0);
+    }
     const err = Math.abs(eta - targetEtaFixed);
     if (err < bestErr) {
       bestErr = err;

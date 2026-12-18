@@ -65,23 +65,46 @@ export function mountNflLambeauChart(figure: HTMLElement, svg: SVGSVGElement): v
     // Legend (stacked cleanly at top on mobile, single row on desktop)
     const legX = compact ? 4 : padL;
     const legY = 12;
-    svg.appendChild(svgEl("rect", { x: legX, y: legY - 5, width: 18, height: 10, rx: 3, class: "ec-band" }));
+    svg.appendChild(
+      svgEl("rect", { x: legX, y: legY - 5, width: 18, height: 10, rx: 3, class: "ec-band" })
+    );
     svg.appendChild(svgEl("circle", { cx: legX + 9, cy: legY, r: 4, class: "ec-dot-accent" }));
     addText(svg, "Projected make % (90% CI)", { x: legX + 24, y: legY + 4, class: "ec-label" });
 
     const leg2X = compact ? 13 : padL + 196;
     const leg2Y = compact ? 30 : legY;
     svg.appendChild(
-      svgEl("line", { x1: leg2X, y1: leg2Y - 6, x2: leg2X, y2: leg2Y + 6, class: "ec-threshold-line" })
+      svgEl("line", {
+        x1: leg2X,
+        y1: leg2Y - 6,
+        x2: leg2X,
+        y2: leg2Y + 6,
+        class: "ec-threshold-line",
+      })
     );
-    addText(svg, "Breakeven threshold", { x: leg2X + (compact ? 15 : 8), y: leg2Y + 4, class: "ec-label" });
+    addText(svg, "Breakeven threshold", {
+      x: leg2X + (compact ? 15 : 8),
+      y: leg2Y + 4,
+      class: "ec-label",
+    });
 
     for (const t of [35, 45, 55, 65]) {
       const x = xOf(t);
       svg.appendChild(
-        svgEl("line", { x1: x.toFixed(1), y1: padT, x2: x.toFixed(1), y2: H - padB, class: "ec-grid" })
+        svgEl("line", {
+          x1: x.toFixed(1),
+          y1: padT,
+          x2: x.toFixed(1),
+          y2: H - padB,
+          class: "ec-grid",
+        })
       );
-      addText(svg, `${t}%`, { x: x.toFixed(1), y: H - 8, "text-anchor": "middle", class: "ec-num-muted" });
+      addText(svg, `${t}%`, {
+        x: x.toFixed(1),
+        y: H - 8,
+        "text-anchor": "middle",
+        class: "ec-num-muted",
+      });
     }
 
     LAMBEAU_SCENARIOS.forEach((row, idx) => {

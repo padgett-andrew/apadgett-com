@@ -1,4 +1,4 @@
-export interface ExperienceItem {
+interface ExperienceItem {
   role: string;
   organization: string;
   period: string;
@@ -7,14 +7,14 @@ export interface ExperienceItem {
   highlights: string[];
 }
 
-export interface EducationItem {
+interface EducationItem {
   degree: string;
   institution: string;
   period?: string;
   notes?: string[];
 }
 
-export interface SkillGroup {
+interface SkillGroup {
   label: string;
   items: string[];
 }
@@ -126,13 +126,7 @@ export const profile: ProfileConfig = {
     },
     {
       label: "Data, AI & Analytics",
-      items: [
-        "SQL",
-        "Python",
-        "Tableau",
-        "R",
-        "LLM Prototyping & Code Analysis",
-      ],
+      items: ["SQL", "Python", "Tableau", "R", "LLM Prototyping & Code Analysis"],
     },
     {
       label: "Engineering & Platforms",
