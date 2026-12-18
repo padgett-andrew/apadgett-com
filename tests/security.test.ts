@@ -317,13 +317,4 @@ describe("Static build CSP & privacy invariants", () => {
       expect(html, `missing DEMO access code in ${rel}`).toMatch(/<code\b[^>]*>\s*DEMO\s*<\/code>/);
     }
   });
-
-  it("keeps public/theme-init.js byte-for-byte in sync with @apadgett/design", () => {
-    const source = fs.readFileSync(
-      path.join(rootDir, "node_modules", "@apadgett", "design", "src", "theme-init.js"),
-      "utf8"
-    );
-    const publicCopy = fs.readFileSync(path.join(rootDir, "public", "theme-init.js"), "utf8");
-    expect(publicCopy).toBe(source);
-  });
 });

@@ -1,4 +1,5 @@
 ---
+import { THEME_META_COLORS } from "@apadgett/design/tokens";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import { profile } from "../data/profile";
@@ -57,7 +58,7 @@ const structuredData = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0d1016" />
+    <meta name="theme-color" content={THEME_META_COLORS.dark} />
     <meta name="description" content={description} />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="canonical" href={canonicalUrl} />

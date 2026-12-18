@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
+import { type AccentName, SANCTUARY_TOKENS } from "@apadgett/design/tokens";
 import satori, { type Font } from "satori";
 import sharp from "sharp";
 
@@ -14,72 +15,30 @@ export interface OgCardInput {
   accent?: OgAccent;
 }
 
-interface AccentPalette {
+interface ResolvedOgPalette {
   base: string;
   bright: string;
   soft: string;
   onAccent: string;
-  glow: string;
+  glowPrimary: string;
+  glowSecondary: string;
 }
 
-const ACCENT_PALETTES: Record<OgAccent, AccentPalette> = {
-  accent: {
-    base: "#7bbbe3",
-    bright: "#a3d2ee",
-    soft: "rgba(123, 187, 227, 0.16)",
-    onAccent: "#071520",
-    glow: "rgba(123, 187, 227, 0.16)",
-  },
-  blue: {
-    base: "#7bbbe3",
-    bright: "#a3d2ee",
-    soft: "rgba(123, 187, 227, 0.16)",
-    onAccent: "#071520",
-    glow: "rgba(123, 187, 227, 0.16)",
-  },
-  sage: {
-    base: "#58a484",
-    bright: "#83c6a7",
-    soft: "rgba(88, 164, 132, 0.16)",
-    onAccent: "#071a12",
-    glow: "rgba(88, 164, 132, 0.16)",
-  },
-  terracotta: {
-    base: "#d88464",
-    bright: "#ebb098",
-    soft: "rgba(216, 132, 100, 0.16)",
-    onAccent: "#1c0c06",
-    glow: "rgba(216, 132, 100, 0.16)",
-  },
-  cerulean: {
-    base: "#6aa0cc",
-    bright: "#8cc0ea",
-    soft: "rgba(106, 160, 204, 0.16)",
-    onAccent: "#09131d",
-    glow: "rgba(106, 160, 204, 0.17)",
-  },
-  plum: {
-    base: "#b87aa8",
-    bright: "#cf99c1",
-    soft: "rgba(184, 122, 168, 0.16)",
-    onAccent: "#1a0d17",
-    glow: "rgba(184, 122, 168, 0.16)",
-  },
-  amber: {
-    base: "#dfb267",
-    bright: "#ecc98e",
-    soft: "rgba(223, 178, 103, 0.16)",
-    onAccent: "#1c1205",
-    glow: "rgba(223, 178, 103, 0.16)",
-  },
-  teal: {
-    base: "#6ec2b9",
-    bright: "#95d5ce",
-    soft: "rgba(110, 194, 185, 0.16)",
-    onAccent: "#061816",
-    glow: "rgba(110, 194, 185, 0.16)",
-  },
-};
+const DARK = SANCTUARY_TOKENS.dark;
+
+function resolveOgPalette(accent: OgAccent = "blue"): ResolvedOgPalette {
+  const key: AccentName = accent === "accent" ? "blue" : accent;
+  const mineral = DARK.minerals[key];
+  const glow = DARK.glows[key];
+  return {
+    base: mineral.base,
+    bright: mineral.bright,
+    soft: mineral.soft,
+    onAccent: mineral.on,
+    glowPrimary: glow.primary,
+    glowSecondary: glow.secondary,
+  };
+}
 
 type SatoriNode = {
   type: string;
@@ -150,7 +109,7 @@ function titleFontSize(title: string): number {
   return 40;
 }
 
-function buildOgHeader(palette: AccentPalette, rawEyebrow: string | undefined): SatoriNode {
+function buildOgHeader(palette: ResolvedOgPalette, rawEyebrow: string | undefined): SatoriNode {
   const monogram = box(
     {
       width: "48px",
@@ -173,10 +132,10 @@ function buildOgHeader(palette: AccentPalette, rawEyebrow: string | undefined): 
     monogram,
     box({ display: "flex", flexDirection: "column" }, [
       box(
-        { fontSize: "20px", fontWeight: 600, color: "#edf0f5", letterSpacing: "-0.01em" },
+        { fontSize: "20px", fontWeight: 600, color: DARK.text.text, letterSpacing: "-0.01em" },
         "Andrew Padgett"
       ),
-      box({ fontSize: "14px", fontWeight: 400, color: "#8e99ad" }, "apadgett.com"),
+      box({ fontSize: "14px", fontWeight: 400, color: DARK.text.muted }, "apadgett.com"),
     ]),
   ]);
 
@@ -229,7 +188,7 @@ function buildOgBody(title: string, description: string): SatoriNode {
           fontSize: `${titleFontSize(title)}px`,
           lineHeight: 1.14,
           letterSpacing: "-0.025em",
-          color: "#edf0f5",
+          color: DARK.text.text,
         },
         title
       ),
@@ -238,7 +197,7 @@ function buildOgBody(title: string, description: string): SatoriNode {
           fontSize: "22px",
           fontWeight: 400,
           lineHeight: 1.48,
-          color: "#b6bfce",
+          color: DARK.text.textSecondary,
           maxWidth: "960px",
         },
         description
@@ -247,7 +206,7 @@ function buildOgBody(title: string, description: string): SatoriNode {
   );
 }
 
-function buildOgFooter(palette: AccentPalette, meta: string): SatoriNode {
+function buildOgFooter(palette: ResolvedOgPalette, meta: string): SatoriNode {
   const metaLeft = box(
     {
       display: "flex",
@@ -255,7 +214,7 @@ function buildOgFooter(palette: AccentPalette, meta: string): SatoriNode {
       alignItems: "center",
       gap: "12px",
       fontSize: "16px",
-      color: "#8e99ad",
+      color: DARK.text.muted,
     },
     [
       box({
@@ -264,7 +223,7 @@ function buildOgFooter(palette: AccentPalette, meta: string): SatoriNode {
         borderRadius: "9999px",
         backgroundColor: palette.base,
       }),
-      box({ color: "#b6bfce", fontWeight: 600 }, meta),
+      box({ color: DARK.text.textSecondary, fontWeight: 600 }, meta),
     ]
   );
 
@@ -274,14 +233,14 @@ function buildOgFooter(palette: AccentPalette, meta: string): SatoriNode {
       flexDirection: "row",
       alignItems: "center",
       paddingTop: "22px",
-      borderTop: "1px solid rgba(235, 240, 250, 0.08)",
+      borderTop: `1px solid ${DARK.borders.border}`,
     },
     [metaLeft]
   );
 }
 
 export async function renderOgSvg(input: OgCardInput): Promise<string> {
-  const palette = ACCENT_PALETTES[input.accent ?? "blue"] ?? ACCENT_PALETTES.blue;
+  const palette = resolveOgPalette(input.accent);
   const title = clampText(input.title, 96);
   const description = clampText(input.description, 235);
   const trimmedMeta = input.meta?.trim();
@@ -309,9 +268,9 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
       display: "flex",
       flexDirection: "column",
       borderRadius: "28px",
-      backgroundColor: "#151922",
-      border: "1px solid rgba(235, 240, 250, 0.1)",
-      boxShadow: "0 24px 64px rgba(4, 7, 14, 0.55)",
+      backgroundColor: DARK.surfaces.surface,
+      border: `1px solid ${DARK.borders.borderStrong}`,
+      boxShadow: `0 24px 64px ${DARK.surfaces.surfaceGlass}`,
     },
     cardInner
   );
@@ -323,10 +282,10 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: "#0d1016",
-      backgroundImage: `radial-gradient(circle at 14% 10%, ${palette.glow} 0%, transparent 52%), radial-gradient(circle at 88% 92%, rgba(88, 164, 132, 0.08) 0%, transparent 48%)`,
+      backgroundColor: DARK.surfaces.bg,
+      backgroundImage: `radial-gradient(circle at 14% 10%, ${palette.glowPrimary} 0%, transparent 52%), radial-gradient(circle at 88% 92%, ${palette.glowSecondary} 0%, transparent 48%)`,
       fontFamily: "Plus Jakarta Sans",
-      color: "#edf0f5",
+      color: DARK.text.text,
     },
     card
   );

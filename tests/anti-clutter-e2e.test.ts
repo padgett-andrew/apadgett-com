@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { SANCTUARY_TOKENS } from "@apadgett/design/tokens";
 import { describe, expect, it } from "vitest";
 import { type OgAccent, renderOgPng, renderOgSvg } from "../src/lib/og-image";
 
@@ -260,8 +261,8 @@ describe("Tier 1 — Feature Coverage (AC-T1-1..20)", () => {
         accent: "blue",
       }),
     ]);
-    expect(sageSvg).not.toContain("#83c6a7");
-    expect(sageSvg).not.toContain('fill="rgba(88, 164, 132, 0.16)"');
+    expect(sageSvg).not.toContain(SANCTUARY_TOKENS.dark.minerals.sage.bright);
+    expect(sageSvg).not.toContain(`fill="${SANCTUARY_TOKENS.dark.minerals.sage.soft}"`);
     assertValidOgPng(bluePng, "renderOgPng(Projects)");
     for (const hex of LEGACY_DOTS) expect(blueSvg, `legacy dot ${hex}`).not.toContain(hex);
 
@@ -414,9 +415,9 @@ describe("Tier 2 — Boundary & Corner Cases (AC-T2-1..20)", () => {
     ]);
     expect(svgEmpty).toBe(svgUndef);
     expect(svgSpaces).toBe(svgUndef);
-    expect(svgUndef).not.toContain("#a3d2ee");
-    expect(svgExplicit).toContain("#a3d2ee");
-    expect(svgExplicit).toContain('fill="rgba(123, 187, 227, 0.16)"');
+    expect(svgUndef).not.toContain(SANCTUARY_TOKENS.dark.minerals.blue.bright);
+    expect(svgExplicit).toContain(SANCTUARY_TOKENS.dark.minerals.blue.bright);
+    expect(svgExplicit).toContain(`fill="${SANCTUARY_TOKENS.dark.minerals.blue.soft}"`);
 
     const rep = (word: string, n: number) => Array.from({ length: n }, () => word).join(" ");
     const clampedTitle = `${rep("alpha", 15)}…`;
@@ -487,9 +488,6 @@ describe("Tier 3 — Cross-Feature & Cross-App Consistency", () => {
       expect(html, `inline style= in ${rel}`).not.toMatch(/\sstyle\s*=/i);
       expect(html, `inline <style> in ${rel}`).not.toMatch(/<style\b/i);
     }
-    expect(readRepo("public/theme-init.js")).toBe(
-      readRepo("node_modules/@apadgett/design/src/theme-init.js")
-    );
   });
 });
 

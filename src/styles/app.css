@@ -28,8 +28,8 @@
     background: var(--color-surface);
     overflow: hidden;
     box-shadow:
-      0 18px 46px rgba(4, 7, 14, 0.42),
-      0 2px 6px rgba(4, 7, 14, 0.22);
+      0 18px 46px color-mix(in srgb, black 42%, transparent),
+      0 2px 6px color-mix(in srgb, black 22%, transparent);
     transition:
       border-color 0.25s ease,
       transform 0.28s ease,
@@ -39,21 +39,21 @@
   .screenshot-frame-interactive:hover {
     transform: translateY(-3px);
     box-shadow:
-      0 28px 66px rgba(4, 7, 14, 0.56),
-      0 4px 10px rgba(4, 7, 14, 0.3);
+      0 28px 66px color-mix(in srgb, black 56%, transparent),
+      0 4px 10px color-mix(in srgb, black 30%, transparent);
   }
 
   html.light .screenshot-frame {
     background: var(--color-surface);
     box-shadow:
-      0 18px 44px rgba(28, 25, 23, 0.1),
-      0 2px 6px rgba(28, 25, 23, 0.05);
+      0 18px 44px color-mix(in srgb, var(--color-text) 10%, transparent),
+      0 2px 6px color-mix(in srgb, var(--color-text) 5%, transparent);
   }
 
   html.light .screenshot-frame-interactive:hover {
     box-shadow:
-      0 24px 56px rgba(28, 25, 23, 0.14),
-      0 4px 10px rgba(28, 25, 23, 0.06);
+      0 24px 56px color-mix(in srgb, var(--color-text) 14%, transparent),
+      0 4px 10px color-mix(in srgb, var(--color-text) 6%, transparent);
   }
 
   /* Sleek mobile PWA device frame */
@@ -61,11 +61,11 @@
     border-radius: 13px;
     padding: 5px;
     border: 1px solid var(--color-border-strong);
-    background: linear-gradient(160deg, #212836 0%, #141923 100%);
+    background: linear-gradient(160deg, var(--color-surface-hover) 0%, var(--color-surface) 100%);
     box-shadow:
-      0 24px 56px rgba(4, 7, 14, 0.5),
-      0 2px 6px rgba(4, 7, 14, 0.3),
-      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      0 24px 56px color-mix(in srgb, black 50%, transparent),
+      0 2px 6px color-mix(in srgb, black 30%, transparent),
+      inset 0 1px 0 color-mix(in srgb, white 12%, transparent);
     transition:
       transform 0.28s ease,
       box-shadow 0.28s ease;
@@ -74,36 +74,36 @@
   .phone-frame-interactive:hover {
     transform: translateY(-4px);
     box-shadow:
-      0 30px 68px rgba(4, 7, 14, 0.6),
-      0 4px 10px rgba(4, 7, 14, 0.35),
-      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      0 30px 68px color-mix(in srgb, black 60%, transparent),
+      0 4px 10px color-mix(in srgb, black 35%, transparent),
+      inset 0 1px 0 color-mix(in srgb, white 16%, transparent);
   }
 
   html.light .phone-frame {
-    background: linear-gradient(160deg, #e7e3da 0%, #d9d4c9 100%);
-    border-color: rgba(28, 25, 23, 0.16);
+    background: linear-gradient(
+      160deg,
+      var(--color-surface-elevated) 0%,
+      var(--color-surface-hover) 100%
+    );
+    border-color: var(--color-border-strong);
     box-shadow:
-      0 20px 48px rgba(28, 25, 23, 0.14),
-      0 2px 6px rgba(28, 25, 23, 0.06),
-      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      0 20px 48px color-mix(in srgb, var(--color-text) 14%, transparent),
+      0 2px 6px color-mix(in srgb, var(--color-text) 6%, transparent),
+      inset 0 1px 0 color-mix(in srgb, white 70%, transparent);
   }
 
   html.light .phone-frame-interactive:hover {
     box-shadow:
-      0 26px 60px rgba(28, 25, 23, 0.19),
-      0 4px 10px rgba(28, 25, 23, 0.08),
-      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      0 26px 60px color-mix(in srgb, var(--color-text) 19%, transparent),
+      0 4px 10px color-mix(in srgb, var(--color-text) 8%, transparent),
+      inset 0 1px 0 color-mix(in srgb, white 80%, transparent);
   }
 
   .phone-screen {
     border-radius: 8px;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--color-border);
     background: var(--color-bg);
-  }
-
-  html.light .phone-screen {
-    border-color: rgba(28, 25, 23, 0.08);
   }
 
   /* Horizontal snap gallery on mobile, responsive grid on tablet/desktop */
