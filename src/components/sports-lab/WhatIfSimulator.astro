@@ -60,7 +60,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
             Delay + Punt
           </p>
           <p id="out-dome-eq" class="num mt-0.5 text-xs text-muted">
-            Plays like {actual.dome_equiv_distance.toFixed(0)} yd dome
+            Plays like {actual.dome_equiv_distance.toFixed(0)} yds indoors
           </p>
         </div>
       </div>
@@ -125,7 +125,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
           <div>
             <span class="block text-sm font-semibold text-text">Burn timeout to kick</span>
             <span id="out-to-cost" class="mt-0.5 block text-xs leading-snug text-text-secondary">
-              &minus;0.65% win odds (66% close finish)
+              Costs {actual.ewpa.timeout_cost_wp_pct.toFixed(1)}% in late-game win odds
             </span>
           </div>
           <input
@@ -159,7 +159,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
             Stadium
           </label>
           <select id="lab-env" class="lab-select mt-1.5 w-full">
-            <option value="outdoor">Outdoor (640 ft)</option>
+            <option value="outdoor">Outdoor</option>
             <option value="dome">Indoor Dome</option>
             <option value="denver">Denver (5,280 ft)</option>
           </select>
@@ -206,11 +206,17 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
           <select id="lab-kicker" class="lab-select mt-1.5 w-full">
             {
               interactive.kickers.map((k) => {
-                const displayName = k.id === "__new_kicker__" ? "Rookie baseline" : k.name;
+                const displayName =
+                  k.id === "__new_kicker__"
+                    ? "Rookie baseline"
+                    : k.id === "league_avg"
+                      ? "League average"
+                      : k.name;
                 const teamSuffix = k.team === "NFL" ? "" : ` (${k.team})`;
+                const oeSign = k.fg_oe_50yd_pct > 0 ? "+" : "−";
                 const oeSuffix =
                   k.fg_oe_50yd_pct !== 0
-                    ? ` · ${k.fg_oe_50yd_pct > 0 ? "+" : ""}${k.fg_oe_50yd_pct}% vs avg`
+                    ? ` · ${oeSign}${Math.abs(k.fg_oe_50yd_pct).toFixed(1)}% vs avg`
                     : "";
                 return (
                   <option value={k.id}>{`${displayName}${teamSuffix}${oeSuffix}`}</option>
@@ -232,9 +238,9 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
               Wind angle
             </label>
             <select id="lab-wind-angle" class="lab-select mt-1.5 w-full">
-              <option value="90">Crosswind (90&deg;)</option>
-              <option value="50" selected>Diagonal (50&deg;)</option>
-              <option value="0">Head / Tailwind (0&deg;)</option>
+              <option value="90">Crosswind</option>
+              <option value="50" selected>Diagonal</option>
+              <option value="0">Head / Tailwind</option>
             </select>
           </div>
 
@@ -276,7 +282,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
             <div>
               <div class="flex items-center justify-between text-xs">
                 <label for="lab-spread" class="font-medium text-text-secondary">Spread</label>
-                <span id="lab-spread-val" class="num font-mono text-text">Dog 2.5</span>
+                <span id="lab-spread-val" class="num font-mono text-text">Underdog 2.5</span>
               </div>
               <input
                 id="lab-spread"

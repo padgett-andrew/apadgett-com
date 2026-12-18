@@ -25,7 +25,12 @@ const MISTAKE_ROWS: MistakeRow[] = [
   { label: "Kicked FG when math says go", shortLabel: "FG → Go", share: 33, highlight: true },
   { label: "Punted when math says kick", shortLabel: "Punted → FG", share: 12, highlight: false },
   { label: "Went for it when math says kick", shortLabel: "Go → FG", share: 4, highlight: false },
-  { label: "Over-aggressive punt spots", shortLabel: "Go/FG → Punt", share: 2, highlight: false },
+  {
+    label: "Kicked or went when math says punt",
+    shortLabel: "Go/FG → Punt",
+    share: 2,
+    highlight: false,
+  },
 ];
 
 function renderPctAxisGrid(
@@ -137,7 +142,7 @@ function renderDistanceMode(svg: SVGSVGElement, W: number, compact: boolean): vo
 }
 
 function renderMistakeMode(svg: SVGSVGElement, W: number, compact: boolean): void {
-  const padL = compact ? 104 : 210;
+  const padL = compact ? 104 : 224;
   const padR = 52;
   const padT = 18;
   const padB = 28;

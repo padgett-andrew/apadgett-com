@@ -5,7 +5,6 @@ interface RepoCeilingRow {
   shortLabel: string;
   maxLines: number;
   files: number;
-  stack: string;
   governed: boolean;
 }
 
@@ -15,7 +14,6 @@ const REPO_CEILING_ROWS: readonly RepoCeilingRow[] = [
     shortLabel: "Finance",
     maxLines: 498,
     files: 415,
-    stack: "TS/Solid",
     governed: true,
   },
   {
@@ -23,15 +21,13 @@ const REPO_CEILING_ROWS: readonly RepoCeilingRow[] = [
     shortLabel: "Kantorei",
     maxLines: 474,
     files: 192,
-    stack: "Astro/React",
     governed: true,
   },
   {
     label: "@apadgett/design",
-    shortLabel: "Design pkg",
+    shortLabel: "Design",
     maxLines: 395,
     files: 42,
-    stack: "Solid/CSS",
     governed: true,
   },
   {
@@ -39,7 +35,13 @@ const REPO_CEILING_ROWS: readonly RepoCeilingRow[] = [
     shortLabel: "Weather",
     maxLines: 390,
     files: 82,
-    stack: "Hono/Solid",
+    governed: true,
+  },
+  {
+    label: "apadgett.com",
+    shortLabel: "apadgett.com",
+    maxLines: 386,
+    files: 60,
     governed: true,
   },
   {
@@ -47,15 +49,6 @@ const REPO_CEILING_ROWS: readonly RepoCeilingRow[] = [
     shortLabel: "Macros",
     maxLines: 384,
     files: 127,
-    stack: "Go/Solid",
-    governed: true,
-  },
-  {
-    label: "apadgett.com",
-    shortLabel: "apadgett.com",
-    maxLines: 381,
-    files: 60,
-    stack: "Astro/TS",
     governed: true,
   },
   {
@@ -63,15 +56,13 @@ const REPO_CEILING_ROWS: readonly RepoCeilingRow[] = [
     shortLabel: "Decision Lab",
     maxLines: 360,
     files: 38,
-    stack: "Python",
     governed: true,
   },
   {
-    label: "Home Portal (governed)",
+    label: "Home Portal (after)",
     shortLabel: "Portal (after)",
     maxLines: 299,
     files: 19,
-    stack: "Node/JS",
     governed: true,
   },
   {
@@ -79,23 +70,20 @@ const REPO_CEILING_ROWS: readonly RepoCeilingRow[] = [
     shortLabel: "Standards",
     maxLines: 229,
     files: 10,
-    stack: "Node CLI",
     governed: true,
   },
   {
-    label: "Home Portal (before — JS)",
-    shortLabel: "Portal pre-JS",
+    label: "Home Portal (JS)",
+    shortLabel: "Portal (JS)",
     maxLines: 980,
     files: 1,
-    stack: "Pre-gate",
     governed: false,
   },
   {
-    label: "Home Portal (before — CSS)",
-    shortLabel: "Portal pre-CSS",
+    label: "Home Portal (CSS)",
+    shortLabel: "Portal (CSS)",
     maxLines: 880,
     files: 1,
-    stack: "Pre-gate",
     governed: false,
   },
 ];
@@ -140,17 +128,17 @@ function renderCeilingLegend(svg: SVGSVGElement, padL: number, compact: boolean)
   svg.appendChild(
     svgEl("rect", { x: lx, y: 6, width: 11, height: 10, rx: 2, class: "ec-bar-sage" })
   );
-  addText(svg, compact ? "CI-governed" : "CI-governed (0 over 500)", {
+  addText(svg, "With 500-line gate", {
     x: lx + 16,
     y: 15,
     class: "ec-label",
   });
 
-  const l2 = compact ? 104 : padL + 174;
+  const l2 = compact ? 142 : padL + 150;
   svg.appendChild(
     svgEl("rect", { x: l2, y: 6, width: 11, height: 10, rx: 2, class: "ec-bar-warn" })
   );
-  addText(svg, "Before gate (historical)", {
+  addText(svg, "Before gate", {
     x: l2 + 16,
     y: 15,
     class: "ec-label",
@@ -171,7 +159,7 @@ function renderCeilingMode(svg: SVGSVGElement, W: number, compact: boolean): voi
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute(
     "aria-label",
-    `Horizontal bar chart comparing largest source file line counts across ${GOVERNED_COUNT} CI-governed codebases (${TOTAL_GOVERNED_FILES} files, zero over 500 lines) against the historical before-gate Home Portal baseline (980-line JS and 880-line CSS).`
+    `Horizontal bar chart comparing largest source file line counts across ${GOVERNED_COUNT} size-gated codebases (${TOTAL_GOVERNED_FILES} governed source files, zero over 500 lines) against the Home Portal before adding the 500-line gate (980-line JS and 880-line CSS).`
   );
 
   const maxX = 1050;
@@ -211,15 +199,11 @@ function renderCeilingMode(svg: SVGSVGElement, W: number, compact: boolean): voi
         class: "ec-grid",
       })
     );
-    addText(
-      svg,
-      compact ? "Before 500-line gate" : "Before the 500-line gate (historical baseline)",
-      {
-        x: padL,
-        y: (divBaseY + 24).toFixed(1),
-        class: "ec-label ec-halo",
-      }
-    );
+    addText(svg, compact ? "Before 500-line gate" : "Before adding the 500-line gate", {
+      x: padL,
+      y: (divBaseY + 24).toFixed(1),
+      class: "ec-label ec-halo",
+    });
   }
 
   ORDERED_CEILING_ROWS.forEach((row, idx) => {
@@ -255,7 +239,7 @@ function renderCeilingMode(svg: SVGSVGElement, W: number, compact: boolean): voi
 
 function renderScaleMode(svg: SVGSVGElement, W: number, compact: boolean): void {
   const padL = compact ? 106 : 182;
-  const padR = compact ? 44 : 112;
+  const padR = compact ? 42 : 52;
   const padT = 32;
   const padB = 30;
   const rowH = 32;
@@ -270,14 +254,14 @@ function renderScaleMode(svg: SVGSVGElement, W: number, compact: boolean): void 
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute(
     "aria-label",
-    `Horizontal bar chart showing governed source file counts across ${GOVERNED_COUNT} CI-governed codebases totaling ${TOTAL_GOVERNED_FILES} files${leaderNote}.`
+    `Horizontal bar chart showing governed source file counts across ${GOVERNED_COUNT} size-gated codebases totaling ${TOTAL_GOVERNED_FILES} files${leaderNote}.`
   );
 
   addText(
     svg,
     compact
       ? `${TOTAL_GOVERNED_FILES} governed files · ${GOVERNED_COUNT} codebases`
-      : `CI-governed source files (${TOTAL_GOVERNED_FILES} across ${GOVERNED_COUNT} codebases)`,
+      : `${TOTAL_GOVERNED_FILES} governed source files across ${GOVERNED_COUNT} codebases`,
     {
       x: compact ? 4 : padL,
       y: 16,
@@ -319,15 +303,6 @@ function renderScaleMode(svg: SVGSVGElement, W: number, compact: boolean): void 
       y: cy + 4,
       class: isLargest ? "ec-num-accent ec-halo" : "ec-num-pos ec-halo",
     });
-
-    if (!compact) {
-      addText(svg, row.stack, {
-        x: W - 4,
-        y: cy + 4,
-        "text-anchor": "end",
-        class: "ec-label",
-      });
-    }
   });
 }
 

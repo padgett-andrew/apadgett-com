@@ -72,7 +72,12 @@ const { flagship, season_2026_explorer } = labData;
                 </div>
                 <span class="hidden font-mono text-[11px] text-muted md:inline">
                   Q{play.qtr} {play.time} (
-                  {play.score_diff > 0 ? `+${play.score_diff}` : play.score_diff})
+                  {play.score_diff > 0
+                    ? `+${play.score_diff}`
+                    : play.score_diff < 0
+                      ? `−${Math.abs(play.score_diff)}`
+                      : "0"}
+                  )
                 </span>
               </td>
               <td class="hidden px-2 py-2.5 text-text-secondary md:table-cell">{play.kicker}</td>
@@ -80,7 +85,7 @@ const { flagship, season_2026_explorer } = labData;
                 {play.kick_distance} yd
               </td>
               <td class="hidden px-2 py-2.5 font-mono text-xs text-muted md:table-cell">
-                {play.is_outdoor ? `${play.temp_f}°F · ${play.wind_mph} mph` : "Dome"}
+                {play.is_outdoor ? `${play.temp_f}°F · ${Math.round(play.wind_mph)} mph` : "Dome"}
               </td>
               <td class="num hidden px-2 py-2.5 text-right font-mono text-text-secondary md:table-cell">
                 {play.p_make_pct}%
@@ -94,7 +99,7 @@ const { flagship, season_2026_explorer } = labData;
                 >
                   {play.ewpa_vs_punt_pct >= 0
                     ? `+${play.ewpa_vs_punt_pct.toFixed(1)}%`
-                    : `${play.ewpa_vs_punt_pct.toFixed(1)}%`}
+                    : `−${Math.abs(play.ewpa_vs_punt_pct).toFixed(1)}%`}
                 </span>
                 <span class="num block text-[11px] text-muted md:hidden">
                   {play.p_make_pct}% &middot; {play.result}

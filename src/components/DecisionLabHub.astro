@@ -36,7 +36,7 @@ const mriFlipPct =
       <div>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="font-medium text-accent-bright">Study 01</span>
-          <span class="text-muted">NFL 4th downs &middot; 11 seasons</span>
+          <span class="text-muted">11 NFL seasons</span>
         </div>
 
         <h2 class="font-display mt-3 text-2xl font-medium leading-snug text-text">
@@ -44,8 +44,9 @@ const mriFlipPct =
         </h2>
 
         <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
-          Should Green Bay have attempted a freezing 59-yard field goal or punted? A hierarchical
-          kicking model matched to hourly airport weather and late-game timeout option value.
+          Should Green Bay have attempted a freezing 59-yard field goal or punted? A
+          weather-adjusted kicking model that accounts for freezing air, wind, and the cost of
+          burning a late timeout.
         </p>
       </div>
 
@@ -66,7 +67,7 @@ const mriFlipPct =
               {beBurnPct.toFixed(1)}%
             </span>
             <span class="num mt-0.5 block text-[11px] text-muted">
-              {beKeepPct.toFixed(1)}% keep TO
+              {beKeepPct.toFixed(1)}% if timeout kept
             </span>
           </div>
           <div>
@@ -74,7 +75,7 @@ const mriFlipPct =
             <span class="num mt-1 block text-base font-semibold text-amber sm:text-lg">
               &minus;{winImpactPct.toFixed(1)}%
             </span>
-            <span class="mt-0.5 block text-[11px] text-muted">Delay + punt</span>
+            <span class="mt-0.5 block text-[11px] text-muted">Kicking vs. punting</span>
           </div>
         </div>
 
@@ -122,11 +123,11 @@ const mriFlipPct =
             <span class="mt-0.5 block text-[11px] text-muted">False vs. real flags</span>
           </div>
           <div>
-            <span class="block text-xs text-muted">Risk to scan</span>
+            <span class="block text-xs text-muted">Break-even risk</span>
             <span class="num mt-1 block text-base font-semibold text-text sm:text-lg">
               {mriFlipPct.toFixed(1)}%
             </span>
-            <span class="mt-0.5 block text-[11px] text-muted">Prior risk cutoff</span>
+            <span class="mt-0.5 block text-[11px] text-muted">Before scanning pays</span>
           </div>
         </div>
 
@@ -142,7 +143,7 @@ const mriFlipPct =
     <h2 class="font-display text-lg font-medium text-text">Upcoming studies</h2>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
       <div class="tonal-tile p-5">
-        <p class="text-xs font-medium text-muted">Study 03 &middot; Planned</p>
+        <p class="text-xs font-medium text-muted">Study 03</p>
         <p class="font-display mt-1.5 text-lg font-medium text-text">The Roth IRA Paradox</p>
         <p class="mt-1.5 text-sm leading-relaxed text-text-secondary">
           Comparing pre-tax versus Roth contributions under future tax-bracket uncertainty,
@@ -151,11 +152,11 @@ const mriFlipPct =
       </div>
 
       <div class="tonal-tile p-5">
-        <p class="text-xs font-medium text-muted">Study 04 &middot; Planned</p>
+        <p class="text-xs font-medium text-muted">Study 04</p>
         <p class="font-display mt-1.5 text-lg font-medium text-text">The Annuity Puzzle</p>
         <p class="mt-1.5 text-sm leading-relaxed text-text-secondary">
-          Why rational longevity insurance underperforms textbook utility models once liquidity
-          shocks, inflation risk, and bequest preferences enter the calculation.
+          Why lifetime annuities fall short of textbook math once cash-flow shocks, inflation, and
+          leaving money to heirs enter the picture.
         </p>
       </div>
     </div>

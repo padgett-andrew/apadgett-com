@@ -33,7 +33,7 @@ const LAMBEAU_SCENARIOS: LambeauRow[] = [
     positive: false,
   },
   {
-    label: "30°F Lambeau · burned TO",
+    label: "30°F · burned timeout",
     shortLabel: "30°F · burned TO",
     makeMean: 47.6,
     makeLow: 38.2,
@@ -47,10 +47,10 @@ const LAMBEAU_SCENARIOS: LambeauRow[] = [
 export function mountNflLambeauChart(figure: HTMLElement, svg: SVGSVGElement): void {
   observeChart(figure, svg, (W) => {
     clearSvg(svg);
-    const compact = W < 470;
+    const compact = W < 544;
     const padL = compact ? 110 : 178;
     const padR = compact ? 54 : 64;
-    const padT = compact ? 48 : 32;
+    const padT = compact ? 48 : 42;
     const padB = 30;
     const rowH = 58;
     const H = padT + LAMBEAU_SCENARIOS.length * rowH + padB;
@@ -69,9 +69,9 @@ export function mountNflLambeauChart(figure: HTMLElement, svg: SVGSVGElement): v
       svgEl("rect", { x: legX, y: legY - 5, width: 18, height: 10, rx: 3, class: "ec-band" })
     );
     svg.appendChild(svgEl("circle", { cx: legX + 9, cy: legY, r: 4, class: "ec-dot-accent" }));
-    addText(svg, "Projected make % (90% CI)", { x: legX + 24, y: legY + 4, class: "ec-label" });
+    addText(svg, "Projected make % (90% range)", { x: legX + 24, y: legY + 4, class: "ec-label" });
 
-    const leg2X = compact ? 13 : padL + 196;
+    const leg2X = compact ? 13 : padL + 220;
     const leg2Y = compact ? 30 : legY;
     svg.appendChild(
       svgEl("line", {
@@ -85,6 +85,13 @@ export function mountNflLambeauChart(figure: HTMLElement, svg: SVGSVGElement): v
     addText(svg, "Breakeven threshold", {
       x: leg2X + (compact ? 15 : 8),
       y: leg2Y + 4,
+      class: "ec-label",
+    });
+
+    addText(svg, "Win prob.", {
+      x: W - 4,
+      y: compact ? leg2Y + 4 : padT - 8,
+      "text-anchor": "end",
       class: "ec-label",
     });
 

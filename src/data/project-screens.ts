@@ -76,12 +76,12 @@ export const projectGalleries: Record<string, ProjectGallery> = {
         alt: "Household Finance mobile Net Worth History chart showing balance history curve and live Today's Market Move summary by investment bucket",
       },
       {
-        title: "Portfolio X-Ray",
+        title: "Look-Through Portfolio",
         caption:
           "Investment buckets grouped by horizon with drift summaries and look-through exposure.",
         darkSrc: financeMobileXrayDark,
         lightSrc: financeMobileXrayLight,
-        alt: "Household Finance mobile X-Ray view showing investment bucket tabs, bucket drift overview cards, Market Exposure percentage, and global stock and bond weights",
+        alt: "Household Finance mobile Look-Through Portfolio view showing investment bucket tabs, bucket drift overview cards, Market Exposure percentage, and global stock and bond weights",
       },
       {
         title: "Target Mix & Rebalancing",
@@ -100,7 +100,7 @@ export const projectGalleries: Record<string, ProjectGallery> = {
       },
       {
         title: "Accounts",
-        caption: "Joint, Primary, and Partner accounts across bank sync and CSV imports.",
+        caption: "Joint and individual accounts across bank sync and CSV imports.",
         darkSrc: financeMobileAccountsDark,
         lightSrc: financeMobileAccountsLight,
         alt: "Household Finance mobile Accounts view showing summary tiles, Joint banking accounts, and Partner retirement accounts labeled by investment bucket",
@@ -122,12 +122,12 @@ export const projectGalleries: Record<string, ProjectGallery> = {
         alt: "Household Finance desktop Wealth overview showing net worth breakdown tiles, Net Worth History curve, and live Today's Market Move by investment bucket",
       },
       {
-        title: "Portfolio X-Ray",
+        title: "Look-Through Portfolio",
         caption:
           "Investment buckets grouped by horizon with drift summaries and look-through exposure.",
         darkSrc: financeDesktopXrayDark,
         lightSrc: financeDesktopXrayLight,
-        alt: "Household Finance desktop Portfolio X-Ray showing investment bucket tabs, bucket drift cards, invested total, global asset weights, and US vs. international geography",
+        alt: "Household Finance desktop Look-Through Portfolio showing investment bucket tabs, bucket drift cards, invested total, global asset weights, and US vs. international geography",
       },
       {
         title: "Target Mix & Rebalancing",
@@ -146,7 +146,7 @@ export const projectGalleries: Record<string, ProjectGallery> = {
       },
       {
         title: "Accounts",
-        caption: "Joint, Primary, and Partner accounts across bank sync and CSV imports.",
+        caption: "Joint and individual accounts across bank sync and CSV imports.",
         darkSrc: financeDesktopAccountsDark,
         lightSrc: financeDesktopAccountsLight,
         alt: "Household Finance desktop Accounts view showing asset-debt summary tiles, Joint banking accounts, and retirement and brokerage accounts labeled by investment bucket",
@@ -157,7 +157,7 @@ export const projectGalleries: Record<string, ProjectGallery> = {
     mobile: [
       {
         title: "Public Concert Site",
-        caption: "Public concert listings and ticket reservations driven by Google Sheets.",
+        caption: "Concert listings and ticket reservations driven by Google Sheets.",
         src: kantoreiMobileHome,
         alt: "Kantorei mobile homepage featuring concert photography, editorial typography, and Advent concert card",
       },
@@ -171,7 +171,7 @@ export const projectGalleries: Record<string, ProjectGallery> = {
     desktop: [
       {
         title: "Public Concert Site",
-        caption: "Public concert listings and ticket reservations driven by Google Sheets.",
+        caption: "Concert listings and ticket reservations driven by Google Sheets.",
         src: kantoreiHome,
         alt: "Kantorei public desktop homepage featuring concert photography, editorial typography, and upcoming performance card",
       },
@@ -195,7 +195,7 @@ export const projectGalleries: Record<string, ProjectGallery> = {
       },
       {
         title: "Nutrition Log",
-        caption: "Daily meals tracked against a protein floor and flexible ±10% energy band.",
+        caption: "Daily meals tracked against a protein floor and flexible ±10% calorie range.",
         darkSrc: macrosMobileLogDark,
         lightSrc: macrosMobileLogLight,
         alt: "Macros mobile Log view showing 14-day calorie target range, protein hit markers, and logged meals",
@@ -212,10 +212,10 @@ export const projectGalleries: Record<string, ProjectGallery> = {
       },
       {
         title: "Nutrition Log",
-        caption: "Daily meals tracked against a protein floor and flexible ±10% energy band.",
+        caption: "Daily meals tracked against a protein floor and flexible ±10% calorie range.",
         darkSrc: macrosLogDark,
         lightSrc: macrosLogLight,
-        alt: "Macros desktop Log view showing 14-day energy band, protein floor cadence, logged meals, and satiety tags",
+        alt: "Macros desktop Log view showing 14-day calorie target range, protein floor cadence, logged meals, and satiety tags",
       },
     ],
   },
@@ -223,15 +223,14 @@ export const projectGalleries: Record<string, ProjectGallery> = {
     mobile: [
       {
         title: "Today Briefing",
-        caption:
-          "Precipitation probability split into ensemble agreement and conditional wet intensity.",
+        caption: "Rain odds split into model agreement and expected rainfall intensity.",
         darkSrc: weatherMobileOverviewDark,
         lightSrc: weatherMobileOverviewLight,
         alt: "Minneapolis Weather mobile Today view showing current conditions, precipitation agreement ring, dew point, wind, and 10-day forecast",
       },
       {
         title: "Models & Spread",
-        caption: "72-hour precipitation spread fan chart above five-model guidance.",
+        caption: "72-hour precipitation spread paired with five-model forecasts.",
         darkSrc: weatherMobileModelsDark,
         lightSrc: weatherMobileModelsLight,
         alt: "Minneapolis Weather mobile Models view showing 72-hour P10/P50/P90 precipitation spread chart and five-model comparison",
@@ -240,14 +239,14 @@ export const projectGalleries: Record<string, ProjectGallery> = {
     desktop: [
       {
         title: "Today Briefing",
-        caption: "Rain odds split into 122-member ensemble agreement and wet-case intensity.",
+        caption: "Rain odds split into model agreement and expected rainfall intensity.",
         darkSrc: weatherOverviewDark,
         lightSrc: weatherOverviewLight,
         alt: "Minneapolis Weather desktop Today view showing current temperature, precipitation agreement ring, dew point, wind, confidence, and 10-day forecast with hourly temperature curve",
       },
       {
         title: "Models & Spread",
-        caption: "72-hour ensemble spread fan chart above five-model guidance.",
+        caption: "72-hour precipitation spread paired with five-model forecasts.",
         darkSrc: weatherModelsDark,
         lightSrc: weatherModelsLight,
         alt: "Minneapolis Weather desktop Models view showing 72-hour precipitation spread fan chart and five-model comparison table",

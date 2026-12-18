@@ -12,29 +12,29 @@ draft: false
 
 Late in the third quarter of Week 14 Sunday Night Football at Lambeau Field, Green Bay led Buffalo 30–20 and faced 4th-and-11 at the Bills' 41-yard line. Matt LaFleur's first instinct was sound. He planned to let the play clock expire, absorb a 5-yard delay-of-game penalty, and punt into the corner. During the final fifteen seconds on the headset, someone talked him out of it. LaFleur burned a second-half timeout and sent rookie kicker Trey Smack out for a 59-yard field goal in 30°F air and a 9 mph wind. The kick fell short, Buffalo took over near midfield, scored in four plays, and rallied to win 40–37.
 
-Hindsight is easy, so I built a [weather-adjusted kicking and 4th-down model](/projects/decision-lab/nfl-fourth-down) trained on eleven seasons of `nflverse` play-by-play data and hourly airport weather observations to see what the ex-ante math actually said. Expanding that model across 2,260 gray-zone 4th downs from 2021 to 2026 reframed both the Lambeau miss and a much broader question in economics and management. When probabilistic models consistently outperform seasoned experts, what should human discretion look like?
+Hindsight is easy, so I built a [weather-adjusted kicking and 4th-down model](/projects/decision-lab/nfl-fourth-down) trained on eleven seasons of NFL play-by-play data and hourly airport weather observations to see what the ex-ante math actually said. Expanding that model across 2,260 gray-zone 4th downs from 2021 to 2026 reframed both the Lambeau miss and a much broader question in economics and management. When probabilistic models consistently outperform seasoned experts, what should human discretion look like?
 
 ## What the Model Saw at Lambeau
 
-At kickoff temperature and air pressure, Green Bay's nearest weather station recorded 30.0°F air, an 18.0°F dew point, and a 7.1 mph crosswind across Lambeau's north–south axis. That combination made the air 5.8% denser than a 70°F dome and added nearly four yards of effective distance, turning a 59-yard try into roughly a 63-yard indoor kick. Smack had gone 5-for-5 from 50+ yards in warm air or domes earlier in the season, which made him look invincible on highlights, yet a hierarchical Bayesian model shrinks a 22-kick rookie sample back toward league reality. His true make probability in those conditions sat at **47.6%** (with a 90% interval from 38.2% to 56.9%).
+At kickoff, Green Bay's nearest weather station recorded 30°F air and a 7.1 mph crosswind across Lambeau's north–south axis. The cold made the air 5.8% denser than a 70°F dome, and paired with the wind it added nearly four yards of effective distance, turning a 59-yard try into roughly a 63-yard indoor kick. Smack had gone 5-for-5 from 50+ yards in warm air or domes earlier in the season, which made him look invincible on highlights, yet a hierarchical Bayesian model shrinks a 22-kick rookie sample back toward league reality. His true make probability in those conditions sat at **47.6%** (with a 90% interval from 38.2% to 56.9%).
 
-The quieter error was the timeout. Taking an intentional 5-yard delay of game and punting from the 46 costs just 0.19% in expected win probability (touchbacks actually drop from 20.2% to 17.7%). Burning a second-half timeout in a game with a 65.8% probability of remaining within one score inside the final four minutes costs 0.65% win probability, more than three times the penalty. That decision pushed the breakeven make rate from 57.1% up to 61.2%, leaving the kick worth **−1.47% in expected win probability**, the worst non-end-of-half gray-zone field goal attempt of the 2026 NFL season.
+The quieter error was the timeout. Taking an intentional 5-yard delay of game and punting from the 46 costs just 0.19% in expected win probability (punting from five yards deeper slightly trims touchback risk). Burning a second-half timeout in a game likely to stay within one score late costs 0.65% win probability, more than three times the penalty. That decision pushed the breakeven make rate from 57.1% up to 61.2%, leaving the kick worth **−1.47% in expected win probability**, the worst non-end-of-half gray-zone field goal attempt of the 2026 NFL season.
 
 <aside class="editorial-stat-strip" aria-label="Lambeau 4th-and-11 headline numbers">
   <div class="editorial-stat-item">
     <p class="editorial-stat-eyebrow">Projected Make Odds</p>
     <p class="editorial-stat-value editorial-stat-value-accent">47.6%</p>
-    <p class="editorial-stat-note">Bayesian estimate in 30°F air and 7.1 mph crosswind (62.8 yd dome equivalent).</p>
+    <p class="editorial-stat-note">Bayesian estimate in 30°F air and 7.1 mph crosswind (~63-yard dome equivalent).</p>
   </div>
   <div class="editorial-stat-item">
     <p class="editorial-stat-eyebrow">Breakeven After Timeout</p>
     <p class="editorial-stat-value editorial-stat-value-warn">61.2%</p>
-    <p class="editorial-stat-note">Burning Timeout #1 added +4.1 points to the required make threshold.</p>
+    <p class="editorial-stat-note">Burning a second-half timeout raised the required make rate by 4.1 points.</p>
   </div>
   <div class="editorial-stat-item">
     <p class="editorial-stat-eyebrow">Expected Win Impact</p>
     <p class="editorial-stat-value editorial-stat-value-warn">−1.47%</p>
-    <p class="editorial-stat-note">1.1% posterior probability of beating Delay + Punt; #1 worst gray-zone FG of 2026.</p>
+    <p class="editorial-stat-note">Just a 1.1% chance of beating a delay and punt; worst gray-zone kick of 2026.</p>
   </div>
 </aside>
 
@@ -46,7 +46,7 @@ The quieter error was the timeout. Taking an intentional 5-yard delay of game an
   <div class="editorial-chart-stage">
     <svg class="editorial-chart-svg" role="img" aria-label="Comparison of projected field goal make probability against breakeven thresholds across dome, cold outdoor, and burned timeout scenarios"></svg>
   </div>
-  <figcaption class="editorial-chart-caption">Source: Weather-adjusted hierarchical kicking and win-probability model trained on 2016–2026 nflverse play-by-play and hourly ASOS/METAR observations. Interactive simulator available in the <a href="/projects/decision-lab/nfl-fourth-down">Decision Lab</a>.</figcaption>
+  <figcaption class="editorial-chart-caption">Source: Weather-adjusted hierarchical kicking and win-probability model trained on 2016–2026 nflverse play-by-play and hourly airport weather observations. Interactive simulator available in the <a href="/projects/decision-lab/nfl-fourth-down">Decision Lab</a>.</figcaption>
 </figure>
 
 Raw cold-weather make rates obscure this gap through severe selection bias. From the opponent's 40 to 44 yard line, coaches attempt field goals 6.8% of the time indoors versus just 1.1% outdoors at or below 35°F, and 85.7% of freezing 58+ yard attempts happen at the end of a half when punting isn't an option. Across six seasons in that exact cold second-half game state, seven of seven coaches punted, including LaFleur himself at Lambeau in 2022.
@@ -60,21 +60,21 @@ Once going for it enters the three-way equation, conservatism dwarfs everything 
 <figure class="editorial-chart bleed-mobile" data-essay-chart="nfl-distance-gap">
   <div class="editorial-chart-head">
     <p class="editorial-chart-title">Coaches Have Solved 4th-and-Short, Yet Still Blink on 4th-and-Medium</p>
-    <p class="editorial-chart-sub">Actual NFL go-for-it rates versus model-optimal recommendations across 2021–2026, or switch to the share of total win probability lost by mistake type.</p>
+    <p class="editorial-chart-sub">Actual NFL go-for-it rates versus model recommendations across 2,260 gray-zone plays (2021–2026).</p>
   </div>
   <div class="editorial-chart-controls" role="group" aria-label="Chart metric view">
     <button type="button" class="editorial-tab" data-chart-mode="distance" aria-pressed="true">Go Rate by Distance</button>
-    <button type="button" class="editorial-tab" data-chart-mode="mistakes" aria-pressed="false">Share of WP Lost</button>
+    <button type="button" class="editorial-tab" data-chart-mode="mistakes" aria-pressed="false">Win Prob. Lost</button>
   </div>
   <div class="editorial-chart-stage">
     <svg class="editorial-chart-svg" role="img" aria-label="Grouped bar chart comparing NFL coach go-for-it rates against model-optimal rates by distance to go"></svg>
   </div>
-  <figcaption class="editorial-chart-caption">Source: Out-of-sample walk-forward 4th-down model across 2021–2026 gray-zone situations (opponent 34–45 yard line, within 14 points, ≥3 minutes remaining).</figcaption>
+  <figcaption class="editorial-chart-caption">Source: Out-of-sample 4th-down model across 2021–2026 gray-zone situations (opponent 34–45 yard line, within 14 points, ≥3 minutes remaining).</figcaption>
 </figure>
 
 Comparing coaches strictly against theoretical perfection still conflates routine league-wide conservatism with genuinely bizarre calls. To separate the two, I fit an out-of-sample "typical coach" model predicting how an average NFL staff behaves in each exact spot, then graded every play against peer expectations.
 
-That peer-adjusted lens clarifies two things immediately. First, two distinct temperaments beat the league. Aggressive contrarians like **Mike Vrabel** (+0.36% WP per play over six seasons, with zero rogue blunders), **Nick Sirianni**, and **Sean McVay** hunt the 4th-and-4 to 4th-and-6 spots where three-quarters of their peers kick or punt, while disciplined coaches like **Dan Campbell** pile up gains by refusing to blink on 4th-and-short. Second, zooming out rescues Matt LaFleur from caricature. Over six seasons, he grades slightly above a typical NFL coach (+0.05% per play), goes for it well above the league average (47% versus 34%), and Sunday against Buffalo was his only rogue gray-zone blunder in six years.
+That peer-adjusted lens clarifies two things immediately. First, two distinct temperaments beat the league. Aggressive contrarians like **Mike Vrabel** (+0.36% win probability per play over six seasons, with zero rogue blunders), **Nick Sirianni**, and **Sean McVay** hunt the 4th-and-4 to 4th-and-6 spots where three-quarters of their peers kick or punt, while disciplined coaches like **Dan Campbell** pile up gains by refusing to blink on 4th-and-short. Second, zooming out rescues Matt LaFleur from caricature. Over six seasons, he grades slightly above a typical NFL coach (+0.05% per play), goes for it well above the league average (47% versus 34%), and Sunday against Buffalo was his only rogue gray-zone blunder in six years.
 
 <figure class="editorial-chart bleed-mobile" data-essay-chart="nfl-coach-leaderboard">
   <div class="editorial-chart-head">

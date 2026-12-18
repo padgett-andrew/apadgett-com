@@ -35,23 +35,24 @@ const keyCitations = keyCitationIds
 
     <div class="space-y-4 border-t border-border/50 px-5 py-5 text-sm leading-relaxed text-text-secondary">
       <p>
-        Every simulator readout runs on the same Bayes and expected-loss equations exported from the
-        Python pipeline, with parity verified in CI. Acting on a flag beats skipping once posterior
-        probability clears the{" "}
-        <span class="num font-mono text-text">c_FP / (c_FP + c_FN)</span> cost cutoff, and
-        correlated two-stage tests are modeled with a bivariate Gaussian copula via Plackett&rsquo;s
-        identity rather than assuming independent errors.
+        Every simulator readout runs directly on Bayes&rsquo; theorem and expected-loss math. Acting
+        on a flag beats skipping once the chance a flag is real clears the{" "}
+        <span class="font-medium text-text">
+          false-alarm cost &divide; (false-alarm cost + miss cost)
+        </span>{" "}
+        cutoff, and correlated two-stage tests are modeled with a Gaussian copula to capture shared
+        error tendencies rather than assuming independent tests.
       </p>
 
       <p>
-        Headline accuracy breaks down under rare base rates. In my{" "}
-        <span class="num">{scenario.n_samples.toLocaleString()}</span>-case calibration simulation
-        (<span class="num">AUC {scenario.auc.toFixed(2)}</span>,{" "}
+        Headline accuracy breaks down under rare base rates. In a simulated high-accuracy screening
+        test (<span class="num">{scenario.auc.toFixed(2)}</span> AUC on a 0.5&ndash;1.0 scale,{" "}
         <span class="num">{(scenario.prevalence * 100).toFixed(0)}%</span> base rate,{" "}
         <span class="num">{scenario.fn_cost.toFixed(0)}&times;</span> miss cost), maximizing raw
         accuracy hits <span class="num">{(accPolicy.accuracy * 100).toFixed(1)}%</span> while
-        forfeiting <span class="num">{lostValuePct}%</span> of achievable value, and Youden&rsquo;s
-        J loses value compared to skipping.
+        forfeiting <span class="num">{lostValuePct}%</span> of achievable value &mdash; and
+        balancing sensitivity and specificity equally (Youden&rsquo;s J) does worse than skipping
+        altogether.
       </p>
 
       <div class="border-t border-border/40 pt-4">

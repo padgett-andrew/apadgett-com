@@ -92,7 +92,7 @@ function renderCompareMode(svg: SVGSVGElement, W: number, compact: boolean): voi
   svg.appendChild(
     svgEl("rect", { x: l2, y: 7, width: 12, height: 10, rx: 2, class: "ec-bar-muted" })
   );
-  addText(svg, compact ? "Model optimal" : "Model-optimal benchmark", {
+  addText(svg, compact ? "Optimal" : "Optimal tax rate", {
     x: l2 + 17,
     y: 16,
     class: "ec-label",

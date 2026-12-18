@@ -10,7 +10,7 @@ tags:
 draft: false
 ---
 
-In *Why Nations Fail*, Daron Acemoglu and James Robinson trace long-run prosperity to a single institutional divide. Nations flourish when inclusive political and economic rules allow new firms and technologies to displace incumbent ones, and they stagnate when entrenched elites block that creative destruction to preserve their authority. The argument has enjoyed a remarkable resurgence, backed by consecutive Economics Nobels: the [2024 prize](https://www.nobelprize.org/prizes/economic-sciences/2024/press-release/) went to Acemoglu, Simon Johnson, and Robinson for their work on institutions, followed by the [2025 prize](https://www.nobelprize.org/prizes/economic-sciences/2025/press-release/) to Joel Mokyr, Philippe Aghion, and Peter Howitt for formalizing innovation-driven growth.
+In *Why Nations Fail*, Daron Acemoglu and James Robinson trace long-run prosperity to a single institutional divide. Nations flourish when inclusive political and economic rules allow new firms and technologies to displace incumbent ones, and they stagnate when entrenched elites block that creative destruction to preserve their authority. The argument has enjoyed a remarkable resurgence, backed by consecutive Economics Nobels. The [2024 prize](https://www.nobelprize.org/prizes/economic-sciences/2024/press-release/) went to Acemoglu, Simon Johnson, and Robinson for their work on institutions, followed by the [2025 prize](https://www.nobelprize.org/prizes/economic-sciences/2025/press-release/) to Joel Mokyr, Philippe Aghion, and Peter Howitt for formalizing innovation-driven growth.
 
 Acemoglu and Robinson explain history at the scale of centuries. Pairing their institutional framework with how modern economics and finance analyze creative destruction inside functioning markets brings that same logic into sharper focus for the United States today, just as artificial intelligence begins testing both market structure and household security.
 
@@ -21,10 +21,6 @@ Historically, efforts to halt creative destruction were blunt. Monarchs suppress
 Inside an established democracy, the friction is subtler. Economists working in the Aghion and Howitt tradition show that while rivalry spurs innovation, extreme scale advantages still [allow dominant incumbents to crowd out challengers](https://www.nber.org/papers/w26448) without any help from the state. Tax incentives and regulatory architecture similarly determine whether capital chases genuine productivity gains or simply finances incremental defenses of market share.
 
 Academic finance illuminates a second dimension of disruption. Major technological transitions reprice legacy firms and [trigger speculative booms and busts](https://www.aeaweb.org/articles?id=10.1257/aer.99.4.1451) while investors sort winners from losers. They also land squarely on household balance sheets. In personal finance, an individual's [future lifetime earnings function much like a bond](https://www.nber.org/papers/w3954), generating a relatively predictable stream of cash flows tied to a specialized skill set. Increasingly capable AI acts as an exogenous shock that [downgrades that personal bond rating](https://www.nber.org/papers/w31846). Expected earnings grow more precarious, and unlike an institutional investor, a mid-career worker can't easily hedge or diversify away a profession.
-
-<aside class="editorial-pullquote">
-  <p>Increasingly capable AI acts as an exogenous shock that downgrades that personal bond rating. Expected earnings grow more precarious, and unlike an institutional investor, a mid-career worker can't easily hedge or diversify away a profession.</p>
-</aside>
 
 Even in the United States, inclusive institutions are never self-executing. Guarded corporate interests and political factions can still exercise outsized leverage, calcifying market entry and eroding the dynamism that sustains American economic hegemony.
 
@@ -45,7 +41,7 @@ Tax policy deserves the same scrutiny. The US tax code [taxes human labor heavil
 <figure class="editorial-chart bleed-mobile" data-essay-chart="econ-tax-asymmetry">
   <div class="editorial-chart-head">
     <p class="editorial-chart-title">How the US Tax Code Subsidizes Automation Over Human Labor</p>
-    <p class="editorial-chart-sub">Effective US marginal tax rates on human labor versus software and equipment, compared against Acemoglu, Manera, and Restrepo's model-optimal neutral benchmark.</p>
+    <p class="editorial-chart-sub">Effective US marginal tax rates on human labor versus software and equipment, compared against Acemoglu, Manera, and Restrepo's optimal tax benchmark.</p>
   </div>
   <div class="editorial-chart-controls" role="group" aria-label="Tax asymmetry chart view">
     <button type="button" class="editorial-tab" data-chart-mode="compare" aria-pressed="true">Current vs. Optimal</button>
@@ -54,34 +50,34 @@ Tax policy deserves the same scrutiny. The US tax code [taxes human labor heavil
   <div class="editorial-chart-stage">
     <svg class="editorial-chart-svg" role="img" aria-label="Comparison of US effective marginal tax rates on human labor versus software and equipment capital"></svg>
   </div>
-  <figcaption class="editorial-chart-caption">Source: Daron Acemoglu, Andrea Manera, and Pascual Restrepo, <a href="https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/">"Does the U.S. Tax Code Favor Automation?"</a> Brookings Papers on Economic Activity (2020), and MIT Stone Center synthesis.</figcaption>
+  <figcaption class="editorial-chart-caption">Source: Daron Acemoglu, Andrea Manera, and Pascual Restrepo, <a href="https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/">"Does the U.S. Tax Code Favor Automation?"</a> Brookings Papers on Economic Activity (2020).</figcaption>
 </figure>
 
 ## Upgrading Human Capital and Widening the Upside
 
 Competition rules alone can't sustain political support for rapid technological change if households bear uninsurable career risk alone. Responding to AI's downgrade of the personal earnings bond calls for two complementary moves: strengthening the bond itself, and letting ordinary households offset the risk with equity.
 
-Strengthening the bond starts with [dismantling job lock](https://www.nber.org/papers/w4479). Tying health insurance to a specific employer gives workers a powerful incentive to cling to stagnant firms and view technological churn as an existential threat. [Non-compete agreements](https://repository.law.umich.edu/facarticles/2263/) and fragmented state occupational licensing compound the rigidity, trapping talent inside legacy industries. Portable healthcare and retirement benefits, broad restrictions on non-competes, and serious investment in mid-career retraining restore resilience to household earnings. Better still, they amplify productive creative destruction. When switching industries, consulting, or launching a venture no longer jeopardizes a family's baseline security, workers can pivot, specialize, or build new businesses as AI capabilities expand.
+Strengthening the bond starts with [dismantling job lock](https://www.nber.org/papers/w4479). Tying health insurance to a specific employer gives workers a powerful incentive to cling to stagnant firms and view technological churn as an existential threat. [Non-compete agreements](https://repository.law.umich.edu/facarticles/2263/), which bind roughly 18% of US workers, and fragmented state occupational licensing compound the rigidity, trapping talent inside legacy industries. Portable healthcare and retirement benefits, broad restrictions on non-competes, and serious investment in mid-career retraining restore resilience to household earnings. Better still, they amplify productive creative destruction. When switching industries, consulting, or launching a venture no longer jeopardizes a family's baseline security, workers can pivot, specialize, or build new businesses as AI capabilities expand.
 
-Offsetting residual earnings risk requires broader participation in capital markets. One straightforward hedge against labor disruption is owning equity in the firms capturing the productivity gains. Yet high-growth technology companies now [remain private far longer](https://www.nber.org/papers/w26317), often until valuations reach tens or hundreds of billions of dollars, leaving everyday savers locked out of the steepest compounding years. Lowering the friction to public listings widens access to that upside.
+Offsetting residual earnings risk requires broader participation in capital markets. One straightforward hedge against labor disruption is owning equity in the firms capturing the productivity gains. Yet high-growth technology companies now [remain private far longer](https://www.nber.org/papers/w26317), pushing the median US age at IPO from roughly five years in 1999–2000 to more than twelve and leaving everyday savers locked out of the steepest compounding years. Lowering the friction to public listings widens access to that upside.
 
-Geographic mobility matters just as much. Restrictive local zoning operates like an extractive moat for incumbent homeowners, [choking housing supply in the metropolitan areas](https://www.aeaweb.org/articles?id=10.1257/mac.20170388) where AI-driven industries cluster. Letting high-demand cities build gives workers a realistic path to relocate where new opportunities emerge.
+Geographic mobility matters just as much. Restrictive local zoning operates like an extractive moat for incumbent homeowners, [choking housing supply in the metropolitan areas](https://www.aeaweb.org/articles?id=10.1257/mac.20170388) where AI-driven industries cluster; Chang-Tai Hsieh and Enrico Moretti estimate those constraints lowered aggregate US growth by 36% between 1964 and 2009. Letting high-demand cities build gives workers a realistic path to relocate where new opportunities emerge.
 
-<aside class="editorial-stat-strip" aria-label="Three household policy levers for the AI economy">
+<aside class="editorial-stat-strip" aria-label="Three empirical bottlenecks to household adaptability">
   <div class="editorial-stat-item">
-    <p class="editorial-stat-eyebrow">01 · Upgrade the Bond</p>
-    <p class="editorial-stat-value editorial-stat-value-accent">Portable</p>
-    <p class="editorial-stat-note">Detach healthcare and retirement from employers, curb non-competes, and invest in mid-career retraining.</p>
+    <p class="editorial-stat-eyebrow">Labor Lock-In</p>
+    <p class="editorial-stat-value editorial-stat-value-accent">~18%</p>
+    <p class="editorial-stat-note">US workers bound by a non-compete agreement, curbing job switches alongside employer-tied health benefits.</p>
   </div>
   <div class="editorial-stat-item">
-    <p class="editorial-stat-eyebrow">02 · Hedge With Equity</p>
+    <p class="editorial-stat-eyebrow">Later Listings</p>
     <p class="editorial-stat-value editorial-stat-value-warn">5 → 12+ yrs</p>
-    <p class="editorial-stat-note">Median US age at IPO more than doubled since 1999–2000; lower listing friction widens early compounding.</p>
+    <p class="editorial-stat-note">Median US firm age at IPO since 1999–2000, keeping early compounding inside private markets.</p>
   </div>
   <div class="editorial-stat-item">
-    <p class="editorial-stat-eyebrow">03 · Unlock Mobility</p>
-    <p class="editorial-stat-value">Abundance</p>
-    <p class="editorial-stat-note">Loosen exclusionary zoning in high-demand metros so workers can move toward emerging industries.</p>
+    <p class="editorial-stat-eyebrow">Zoning Drag</p>
+    <p class="editorial-stat-value">−36%</p>
+    <p class="editorial-stat-note">Estimated loss to aggregate US growth (1964–2009) from housing constraints in high-productivity metros.</p>
   </div>
 </aside>
 
