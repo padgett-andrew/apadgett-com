@@ -20,8 +20,12 @@ import {
 } from "../src/scripts/sports-lab/presets";
 
 const kickers = labData.interactive.kickers as KickerProfile[];
-const smack = kickers.find((k) => k.name.includes("Smack")) ?? kickers[0];
-const leagueAvg = kickers.find((k) => k.id === "league_avg") ?? kickers[0];
+const firstKicker = kickers[0];
+if (!firstKicker) {
+  throw new Error("Missing kickers in decision-lab-nfl.json");
+}
+const smack = kickers.find((k) => k.name.includes("Smack")) ?? firstKicker;
+const leagueAvg = kickers.find((k) => k.id === "league_avg") ?? firstKicker;
 
 describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => {
   it("computes realistic moist air density across cold, dome, and Denver altitude", () => {
@@ -40,11 +44,11 @@ describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => 
     expect(weightSum).toBeCloseTo(1, 12);
 
     const m2 = GAUSS_HERMITE_11_NODES.reduce(
-      (acc, z, i) => acc + GAUSS_HERMITE_11_WEIGHTS[i] * z ** 2,
+      (acc, z, i) => acc + (GAUSS_HERMITE_11_WEIGHTS[i] ?? 0) * z ** 2,
       0
     );
     const m4 = GAUSS_HERMITE_11_NODES.reduce(
-      (acc, z, i) => acc + GAUSS_HERMITE_11_WEIGHTS[i] * z ** 4,
+      (acc, z, i) => acc + (GAUSS_HERMITE_11_WEIGHTS[i] ?? 0) * z ** 4,
       0
     );
     expect(m2).toBeCloseTo(1, 12);
@@ -67,11 +71,12 @@ describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => 
       return sum;
     };
 
-    for (const [mu, sd] of [
+    const cases: ReadonlyArray<readonly [number, number]> = [
       [-0.8, 0.35],
       [0.4, 0.5],
       [1.7, 0.25],
-    ]) {
+    ];
+    for (const [mu, sd] of cases) {
       expect(expectedExpitNormal(mu, sd)).toBeCloseTo(referenceExpectedExpit(mu, sd), 6);
     }
   });

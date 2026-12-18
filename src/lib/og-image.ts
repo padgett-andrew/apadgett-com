@@ -4,14 +4,7 @@ import satori, { type Font } from "satori";
 import sharp from "sharp";
 
 export type OgAccent =
-  | "accent"
-  | "blue"
-  | "sage"
-  | "plum"
-  | "terracotta"
-  | "cerulean"
-  | "amber"
-  | "teal";
+  "accent" | "blue" | "sage" | "plum" | "terracotta" | "cerulean" | "amber" | "teal";
 
 export interface OgCardInput {
   title: string;
@@ -157,13 +150,7 @@ function titleFontSize(title: string): number {
   return 40;
 }
 
-export async function renderOgSvg(input: OgCardInput): Promise<string> {
-  const palette = ACCENT_PALETTES[input.accent ?? "blue"] ?? ACCENT_PALETTES.blue;
-  const title = clampText(input.title, 96);
-  const description = clampText(input.description, 235);
-  const trimmedMeta = input.meta?.trim();
-  const meta = trimmedMeta ? clampText(trimmedMeta, 68) : "Minneapolis, MN";
-
+function buildOgHeader(palette: AccentPalette, rawEyebrow: string | undefined): SatoriNode {
   const monogram = box(
     {
       width: "48px",
@@ -193,7 +180,7 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
     ]),
   ]);
 
-  const eyebrow = input.eyebrow?.trim();
+  const eyebrow = rawEyebrow?.trim();
   const headerChildren: SatoriNode[] = [brand];
   if (eyebrow) {
     headerChildren.push(
@@ -214,7 +201,7 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
     );
   }
 
-  const headerRow = box(
+  return box(
     {
       display: "flex",
       flexDirection: "row",
@@ -223,8 +210,10 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
     },
     headerChildren
   );
+}
 
-  const bodyBlock = box(
+function buildOgBody(title: string, description: string): SatoriNode {
+  return box(
     {
       display: "flex",
       flexDirection: "column",
@@ -256,7 +245,9 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
       ),
     ]
   );
+}
 
+function buildOgFooter(palette: AccentPalette, meta: string): SatoriNode {
   const metaLeft = box(
     {
       display: "flex",
@@ -277,7 +268,7 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
     ]
   );
 
-  const footerRow = box(
+  return box(
     {
       display: "flex",
       flexDirection: "row",
@@ -287,6 +278,14 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
     },
     [metaLeft]
   );
+}
+
+export async function renderOgSvg(input: OgCardInput): Promise<string> {
+  const palette = ACCENT_PALETTES[input.accent ?? "blue"] ?? ACCENT_PALETTES.blue;
+  const title = clampText(input.title, 96);
+  const description = clampText(input.description, 235);
+  const trimmedMeta = input.meta?.trim();
+  const meta = trimmedMeta ? clampText(trimmedMeta, 68) : "Minneapolis, MN";
 
   const cardInner = box(
     {
@@ -296,7 +295,11 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
       justifyContent: "space-between",
       margin: "42px 48px",
     },
-    [headerRow, bodyBlock, footerRow]
+    [
+      buildOgHeader(palette, input.eyebrow),
+      buildOgBody(title, description),
+      buildOgFooter(palette, meta),
+    ]
   );
 
   const card = box(

@@ -140,8 +140,13 @@ describe("Decision Lab Study 02 (Screening Thresholds) client-Python parity", ()
       const curve = buildPrevalenceCurve(params, 40);
       expect(curve).toHaveLength(40);
       for (let i = 1; i < curve.length; i++) {
-        expect(curve[i].ppvSingle).toBeGreaterThanOrEqual(curve[i - 1].ppvSingle - 1e-9);
-        expect(curve[i].ppvTwoStage).toBeGreaterThanOrEqual(curve[i - 1].ppvTwoStage - 1e-9);
+        const cur = curve[i];
+        const prev = curve[i - 1];
+        expect(cur).toBeDefined();
+        expect(prev).toBeDefined();
+        if (!cur || !prev) continue;
+        expect(cur.ppvSingle).toBeGreaterThanOrEqual(prev.ppvSingle - 1e-9);
+        expect(cur.ppvTwoStage).toBeGreaterThanOrEqual(prev.ppvTwoStage - 1e-9);
       }
     }
   });

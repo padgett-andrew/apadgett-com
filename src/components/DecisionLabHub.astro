@@ -12,6 +12,9 @@ const winImpactPct = Math.abs(actual.ewpa.kick_vs_punt_pct);
 
 const mriPreset =
   screeningData.presets.find((p) => p.id === "whole_body_mri") ?? screeningData.presets[0];
+if (!mriPreset) {
+  throw new Error("Missing screening presets in decision-lab-screening.json");
+}
 const mriSingle = mriPreset.cohort_1000.single_test;
 const mriPpvPct = mriSingle.ppv * 100;
 const mriFlipPct =

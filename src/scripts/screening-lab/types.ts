@@ -1,8 +1,4 @@
-export type RegimeId =
-  | "never_test"
-  | "single_test"
-  | "two_stage_confirm"
-  | "always_intervene";
+export type RegimeId = "never_test" | "single_test" | "two_stage_confirm" | "always_intervene";
 
 export interface ScreeningParams {
   prevalence: number;

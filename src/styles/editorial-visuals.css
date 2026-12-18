@@ -239,9 +239,19 @@
   }
 
   /* Semantic SVG chart primitives (Dark + Light adaptive) */
-  .ec-grid { stroke: var(--color-chart-grid); stroke-width: 1; }
-  .ec-axis-line { stroke: var(--color-chart-crosshair); stroke-width: 1.25; }
-  .ec-threshold-line { stroke: var(--color-amber); stroke-width: 1.75; stroke-dasharray: 4 3; }
+  .ec-grid {
+    stroke: var(--color-chart-grid);
+    stroke-width: 1;
+  }
+  .ec-axis-line {
+    stroke: var(--color-chart-crosshair);
+    stroke-width: 1.25;
+  }
+  .ec-threshold-line {
+    stroke: var(--color-amber);
+    stroke-width: 1.75;
+    stroke-dasharray: 4 3;
+  }
 
   .ec-label,
   .ec-label-strong {
@@ -249,8 +259,13 @@
     font-size: 12px;
   }
 
-  .ec-label { fill: var(--color-chart-axis); }
-  .ec-label-strong { fill: var(--color-text); font-weight: 600; }
+  .ec-label {
+    fill: var(--color-chart-axis);
+  }
+  .ec-label-strong {
+    fill: var(--color-text);
+    font-weight: 600;
+  }
 
   .ec-num,
   .ec-num-muted,
@@ -262,11 +277,25 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .ec-num { fill: var(--color-text); font-weight: 600; }
-  .ec-num-muted { fill: var(--color-chart-axis); }
-  .ec-num-pos { fill: var(--color-sage-bright); font-weight: 600; }
-  .ec-num-warn { fill: var(--color-amber); font-weight: 600; }
-  .ec-num-accent { fill: var(--color-accent-bright); font-weight: 600; }
+  .ec-num {
+    fill: var(--color-text);
+    font-weight: 600;
+  }
+  .ec-num-muted {
+    fill: var(--color-chart-axis);
+  }
+  .ec-num-pos {
+    fill: var(--color-sage-bright);
+    font-weight: 600;
+  }
+  .ec-num-warn {
+    fill: var(--color-amber);
+    font-weight: 600;
+  }
+  .ec-num-accent {
+    fill: var(--color-accent-bright);
+    font-weight: 600;
+  }
 
   .ec-halo {
     paint-order: stroke;
@@ -275,15 +304,36 @@
     stroke-linejoin: round;
   }
 
-  .ec-bar-muted { fill: var(--color-surface-hover); }
-  .ec-bar-track { fill: var(--color-track); }
-  .ec-bar-accent { fill: var(--color-accent); }
-  .ec-bar-sage { fill: var(--color-sage); }
-  .ec-bar-warn { fill: var(--color-amber); }
-  .ec-band { fill: var(--color-accent); fill-opacity: 0.22; }
+  .ec-bar-muted {
+    fill: var(--color-surface-hover);
+  }
+  .ec-bar-track {
+    fill: var(--color-track);
+  }
+  .ec-bar-accent {
+    fill: var(--color-accent);
+  }
+  .ec-bar-sage {
+    fill: var(--color-sage);
+  }
+  .ec-bar-warn {
+    fill: var(--color-amber);
+  }
+  .ec-band {
+    fill: var(--color-accent);
+    fill-opacity: 0.22;
+  }
 
-  .ec-stem { stroke: var(--color-border-strong); stroke-width: 2; stroke-linecap: round; }
-  .ec-stem-accent { stroke: var(--color-accent); stroke-width: 2.5; stroke-linecap: round; }
+  .ec-stem {
+    stroke: var(--color-border-strong);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .ec-stem-accent {
+    stroke: var(--color-accent);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
 
   .ec-dot-muted,
   .ec-dot-accent,
@@ -294,11 +344,27 @@
     stroke-width: 2;
   }
 
-  .ec-dot-muted { fill: var(--color-muted); }
-  .ec-dot-accent { fill: var(--color-accent-bright); }
-  .ec-dot-sage { fill: var(--color-sage); }
-  .ec-dot-amber { fill: var(--color-amber); }
-  .ec-dot-fail { fill: var(--color-rose); }
+  .ec-dot-muted {
+    fill: var(--color-muted);
+  }
+  .ec-dot-accent {
+    fill: var(--color-accent-bright);
+  }
+  .ec-dot-sage {
+    fill: var(--color-sage);
+  }
+  .ec-dot-amber {
+    fill: var(--color-amber);
+  }
+  .ec-dot-fail {
+    fill: var(--color-rose);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prose-editorial .editorial-tab {
+    transition: none;
+  }
 }
 
 @media print {

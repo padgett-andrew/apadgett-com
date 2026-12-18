@@ -98,5 +98,5 @@ Avoiding the recognizable "AI essay voice" is paramount. Calibrated from ~63,000
    - [ ] **First-person check:** Zero editorial `"we"` / `"our"` / `"us"`.
 4. **Verify repo checks** whenever editing `src/content/writing/` or `.agents/skills/`:
    ```bash
-   npm run lint && npm run typecheck && npm run check:sizes && npm run build && npm test
+   npm run verify
    ```

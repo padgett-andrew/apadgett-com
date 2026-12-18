@@ -1,4 +1,4 @@
-(function () {
+(() => {
   var storageKey = "apadgett-theme";
 
   function readPreference() {
@@ -46,7 +46,7 @@
 
     if (typeof window.matchMedia === "function") {
       mq = window.matchMedia("(prefers-color-scheme: light)");
-      onSystemChange = function (e) {
+      onSystemChange = (e) => {
         if (readPreference() === "system") {
           applyTheme(e.matches ? "light" : "dark", "system");
         }
@@ -61,7 +61,7 @@
     var button = document.getElementById("theme-toggle");
     if (!button) return;
 
-    button.addEventListener("click", function () {
+    button.addEventListener("click", () => {
       var isLight = document.documentElement.classList.contains("light");
       var next = isLight ? "dark" : "light";
       try {

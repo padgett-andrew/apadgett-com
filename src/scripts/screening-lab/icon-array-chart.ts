@@ -38,8 +38,11 @@ export function allocateIconCounts(metrics: ConfusionMetrics): IconArrayCounts {
   const byRem = [...floors].sort((a, b) => b.rem - a.rem);
   let idx = 0;
   while (used < 1000 && idx < byRem.length) {
-    byRem[idx].count += 1;
-    used += 1;
+    const item = byRem[idx];
+    if (item) {
+      item.count += 1;
+      used += 1;
+    }
     idx += 1;
   }
 

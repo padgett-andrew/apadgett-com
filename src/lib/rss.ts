@@ -36,8 +36,8 @@ export function buildRssXml(posts: readonly RssPost[], channel: RssChannel): str
     .slice()
     .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
 
-  const lastBuildDate =
-    published.length > 0 ? published[0].publishedAt.toUTCString() : new Date(0).toUTCString();
+  const latest = published[0];
+  const lastBuildDate = latest ? latest.publishedAt.toUTCString() : new Date(0).toUTCString();
 
   const itemsXml = published
     .map((post) => {

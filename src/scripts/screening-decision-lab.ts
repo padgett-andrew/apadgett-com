@@ -10,16 +10,12 @@ import {
   formatLossWithUnit,
 } from "./screening-lab/copy";
 import { renderIconArrayChart } from "./screening-lab/icon-array-chart";
+import { evaluateScreening, formatPrevalencePct, formatRegimeLabel } from "./screening-lab/math";
 import {
-  evaluateScreening,
-  formatPrevalencePct,
-  formatRegimeLabel,
-} from "./screening-lab/math";
-import {
-  bindRegimeChartScrub,
   type RegimeCurveRenderState,
   renderRegimeCurveChart,
 } from "./screening-lab/regime-curve-chart";
+import { bindRegimeChartScrub } from "./screening-lab/regime-curve-scrub";
 import type { ScreeningParams } from "./screening-lab/types";
 
 type PresetRecord = (typeof screeningData.presets)[number];
@@ -41,19 +37,8 @@ function presetToParams(preset: PresetRecord): ScreeningParams {
   };
 }
 
-function initScreeningLab(): void {
-  const root = document.getElementById("screening-lab");
-  if (!root) return;
-
-  const presets = screeningData.presets;
-  let activePreset: PresetRecord =
-    presets.find((p) => p.id === DEFAULT_PRESET_ID) ?? presets[0];
-  const state: ScreeningParams = presetToParams(activePreset);
-  let customTouched = false;
-  let scrubPrev: number | null = null;
-  let curveGeom: RegimeCurveRenderState | null = null;
-
-  const els = {
+function queryScreeningElements() {
+  return {
     domain: document.getElementById("scr-preset-domain") as HTMLElement,
     unitDetail: document.getElementById("scr-preset-unit") as HTMLElement,
     headline: document.getElementById("scr-verdict-headline") as HTMLElement,
@@ -103,175 +88,216 @@ function initScreeningLab(): void {
     curveSvg: document.getElementById("scr-curve-svg") as unknown as SVGSVGElement,
     curveReadout: document.getElementById("scr-curve-readout") as HTMLElement,
   };
+}
 
+type ScreeningElements = ReturnType<typeof queryScreeningElements>;
+
+function syncScreeningControls(els: ScreeningElements, state: ScreeningParams): void {
+  els.twoStage.checked = state.twoStageEnabled;
+  els.prevalence.value = Math.log10(state.prevalence).toFixed(3);
+  els.se1.value = (state.sensitivity * 100).toFixed(1);
+  els.sp1.value = (state.specificity * 100).toFixed(1);
+  els.harm.value = Math.log10(Math.max(1, Math.min(100, state.harmRatio))).toFixed(3);
+  els.rho.value = state.correlation.toFixed(2);
+  els.se2.value = (state.confirmSensitivity * 100).toFixed(1);
+  els.sp2.value = (state.confirmSpecificity * 100).toFixed(1);
+
+  const maxC1 = Math.max(0.3, state.fpCost * 0.25, state.testCost * 1.5);
+  const maxC2 = Math.max(0.5, state.fpCost * 0.5, state.confirmTestCost * 1.5);
+  els.c1.max = maxC1.toFixed(2);
+  els.c1.step = (maxC1 / 30).toFixed(3);
+  els.c1.value = Math.min(maxC1, state.testCost).toFixed(3);
+
+  els.c2.max = maxC2.toFixed(2);
+  els.c2.step = (maxC2 / 40).toFixed(3);
+  els.c2.value = Math.min(maxC2, state.confirmTestCost).toFixed(3);
+}
+
+function updateCurveReadoutText(
+  els: ScreeningElements,
+  state: ScreeningParams,
+  ev: ReturnType<typeof evaluateScreening>,
+  scrubPrev: number | null
+): void {
+  if (scrubPrev !== null) {
+    const scrubbed = evaluateScreening({ ...state, prevalence: scrubPrev });
+    els.curveReadout.textContent = formatCurveReadout(scrubbed, scrubPrev, true);
+    return;
+  }
+  els.curveReadout.textContent = formatCurveReadout(ev, state.prevalence, false);
+}
+
+function renderScreeningState(
+  els: ScreeningElements,
+  state: ScreeningParams,
+  activePreset: PresetRecord,
+  customTouched: boolean,
+  scrubPrev: number | null
+): RegimeCurveRenderState {
+  const ev = evaluateScreening(state);
+  const active = ev.active;
+  const unit = activePreset.cost_unit;
+
+  els.prevalenceVal.textContent = formatPrevalencePct(state.prevalence);
+  els.se1Val.textContent = `${(state.sensitivity * 100).toFixed(1)}%`;
+  els.sp1Val.textContent = `${(state.specificity * 100).toFixed(1)}%`;
+  els.harmVal.textContent = formatHarmMultiple(state.harmRatio);
+  els.rhoVal.textContent = state.correlation.toFixed(2);
+  els.se2Val.textContent = `${(state.confirmSensitivity * 100).toFixed(1)}%`;
+  els.sp2Val.textContent = `${(state.confirmSpecificity * 100).toFixed(1)}%`;
+  els.c1Val.textContent =
+    unit === "USD" ? `$${state.testCost.toFixed(2)}` : state.testCost.toFixed(2);
+  els.c2Val.textContent =
+    unit === "USD" ? `$${state.confirmTestCost.toFixed(2)}` : state.confirmTestCost.toFixed(2);
+
+  els.domain.textContent = customTouched
+    ? `${activePreset.short_name} · Custom`
+    : activePreset.short_name;
+  els.unitDetail.textContent = formatCostScale(activePreset);
+  els.test2Label.textContent = `${activePreset.test2_label} · flags real ${(ev.single.ppv * 100).toFixed(1)}% → ${(ev.twoStage.ppv * 100).toFixed(1)}%`;
+
+  const verdict = buildVerdictCopy(state, ev, activePreset);
+  els.headline.textContent = verdict.headline;
+  els.summary.textContent = verdict.summary;
+
+  els.outPpv.textContent = `${(active.ppv * 100).toFixed(1)}%`;
+  els.outPpv.classList.toggle("text-sage", active.ppv >= ev.thresholdPStar);
+  els.outPpv.classList.toggle("text-amber", active.ppv < ev.thresholdPStar);
+  els.outFpRatio.textContent =
+    active.fpPerTp !== null
+      ? `${active.fpPerTp.toFixed(1)} false alarms per real case`
+      : "No real cases expected";
+
+  els.outPstar.textContent = `${(ev.thresholdPStar * 100).toFixed(1)}%`;
+  els.outHarmLabel.textContent = `Miss costs ${formatHarmMultiple(state.harmRatio)} a false alarm`;
+  els.outOptimal.textContent = formatRegimeLabel(ev.optimalRegime);
+  els.outNetBenefit.textContent =
+    ev.optimalRegime === "never_test"
+      ? "Testing adds net harm"
+      : `Saves ${formatLossWithUnit(ev.optimalSavingsVsNeverPer1000, unit)} per 1,000 vs. skipping`;
+
+  els.lossUnit.textContent = unit;
+  els.lossNever.textContent = formatLossValue(ev.lossesPer1000.never_test, unit);
+  els.lossSingle.textContent = formatLossValue(ev.lossesPer1000.single_test, unit);
+  els.lossTwoStage.textContent = formatLossValue(ev.lossesPer1000.two_stage_confirm, unit);
+  els.lossAlways.textContent = formatLossValue(ev.lossesPer1000.always_intervene, unit);
+
+  els.cardNever.classList.toggle("lab-option-winner", ev.optimalRegime === "never_test");
+  els.cardSingle.classList.toggle("lab-option-winner", ev.optimalRegime === "single_test");
+  els.cardTwoStage.classList.toggle("lab-option-winner", ev.optimalRegime === "two_stage_confirm");
+  els.cardAlways.classList.toggle("lab-option-winner", ev.optimalRegime === "always_intervene");
+
+  const stageLabel = state.twoStageEnabled ? "Two-stage check" : "Single test";
+  els.iconStage.textContent = `· ${stageLabel}`;
+  els.iconFlagged.textContent = formatFlaggedCount(active.tpPer1000 + active.fpPer1000);
+
+  const counts = renderIconArrayChart(els.iconSvg, active, stageLabel);
+  els.countTp.textContent = String(counts.tp);
+  els.countFp.textContent = String(counts.fp);
+  els.countFn.textContent = String(counts.fn);
+  els.countTn.textContent = String(counts.tn);
+
+  const geom = renderRegimeCurveChart(els.curveSvg, state, ev, scrubPrev);
+  updateCurveReadoutText(els, state, ev, scrubPrev);
+  return geom;
+}
+
+function bindScreeningInputs(
+  els: ScreeningElements,
+  state: ScreeningParams,
+  onToggleTwoStage: () => void,
+  onCustomChange: (apply: () => void) => void
+): void {
+  els.twoStage.addEventListener("change", () => {
+    state.twoStageEnabled = els.twoStage.checked;
+    onToggleTwoStage();
+  });
+  els.prevalence.addEventListener("input", () =>
+    onCustomChange(() => {
+      state.prevalence = 10 ** Number(els.prevalence.value);
+    })
+  );
+  els.se1.addEventListener("input", () =>
+    onCustomChange(() => {
+      state.sensitivity = Number(els.se1.value) / 100;
+    })
+  );
+  els.sp1.addEventListener("input", () =>
+    onCustomChange(() => {
+      state.specificity = Number(els.sp1.value) / 100;
+    })
+  );
+  els.harm.addEventListener("input", () =>
+    onCustomChange(() => {
+      state.harmRatio = 10 ** Number(els.harm.value);
+    })
+  );
+  els.rho.addEventListener("input", () =>
+    onCustomChange(() => {
+      state.correlation = Number(els.rho.value);
+    })
+  );
+  els.se2.addEventListener("input", () =>
+    onCustomChange(() => {
+      state.confirmSensitivity = Number(els.se2.value) / 100;
+    })
+  );
+  els.sp2.addEventListener("input", () =>
+    onCustomChange(() => {
+      state.confirmSpecificity = Number(els.sp2.value) / 100;
+    })
+  );
+  els.c1.addEventListener("input", () =>
+    onCustomChange(() => {
+      state.testCost = Number(els.c1.value);
+    })
+  );
+  els.c2.addEventListener("input", () =>
+    onCustomChange(() => {
+      state.confirmTestCost = Number(els.c2.value);
+    })
+  );
+}
+
+function initScreeningLab(): void {
+  const root = document.getElementById("screening-lab");
+  if (!root) return;
+
+  const presets = screeningData.presets;
+  const initialPreset = presets.find((p) => p.id === DEFAULT_PRESET_ID) ?? presets[0];
+  if (!initialPreset) return;
+
+  let activePreset: PresetRecord = initialPreset;
+  const state: ScreeningParams = presetToParams(activePreset);
+  let customTouched = false;
+  let scrubPrev: number | null = null;
+  let curveGeom: RegimeCurveRenderState | null = null;
+
+  const els = queryScreeningElements();
   const presetBtns = root.querySelectorAll<HTMLButtonElement>("[data-screening-preset]");
-  function setActivePresetChip(id: string | null): void {
+  const setActivePresetChip = (id: string | null): void => {
     presetBtns.forEach((btn) => {
       const isActive = id !== null && btn.dataset.screeningPreset === id;
       btn.classList.toggle("lab-chip-active", isActive);
       btn.setAttribute("aria-pressed", isActive ? "true" : "false");
     });
-  }
+  };
 
-  function syncControls(): void {
-    els.twoStage.checked = state.twoStageEnabled;
-    els.prevalence.value = Math.log10(state.prevalence).toFixed(3);
-    els.se1.value = (state.sensitivity * 100).toFixed(1);
-    els.sp1.value = (state.specificity * 100).toFixed(1);
-    els.harm.value = Math.log10(Math.max(1, Math.min(100, state.harmRatio))).toFixed(3);
-    els.rho.value = state.correlation.toFixed(2);
-    els.se2.value = (state.confirmSensitivity * 100).toFixed(1);
-    els.sp2.value = (state.confirmSpecificity * 100).toFixed(1);
+  const render = (): void => {
+    curveGeom = renderScreeningState(els, state, activePreset, customTouched, scrubPrev);
+  };
 
-    const maxC1 = Math.max(0.3, state.fpCost * 0.25, state.testCost * 1.5);
-    const maxC2 = Math.max(0.5, state.fpCost * 0.5, state.confirmTestCost * 1.5);
-    els.c1.max = maxC1.toFixed(2);
-    els.c1.step = (maxC1 / 30).toFixed(3);
-    els.c1.value = Math.min(maxC1, state.testCost).toFixed(3);
-
-    els.c2.max = maxC2.toFixed(2);
-    els.c2.step = (maxC2 / 40).toFixed(3);
-    els.c2.value = Math.min(maxC2, state.confirmTestCost).toFixed(3);
-  }
-
-  function updateCurveReadout(ev: ReturnType<typeof evaluateScreening>): void {
-    if (scrubPrev !== null) {
-      const scrubbed = evaluateScreening({ ...state, prevalence: scrubPrev });
-      els.curveReadout.textContent = formatCurveReadout(scrubbed, scrubPrev, true);
-      return;
-    }
-    els.curveReadout.textContent = formatCurveReadout(ev, state.prevalence, false);
-  }
-
-  function render(): void {
-    const ev = evaluateScreening(state);
-    const active = ev.active;
-    const unit = activePreset.cost_unit;
-
-    els.prevalenceVal.textContent = formatPrevalencePct(state.prevalence);
-    els.se1Val.textContent = `${(state.sensitivity * 100).toFixed(1)}%`;
-    els.sp1Val.textContent = `${(state.specificity * 100).toFixed(1)}%`;
-    els.harmVal.textContent = formatHarmMultiple(state.harmRatio);
-    els.rhoVal.textContent = state.correlation.toFixed(2);
-    els.se2Val.textContent = `${(state.confirmSensitivity * 100).toFixed(1)}%`;
-    els.sp2Val.textContent = `${(state.confirmSpecificity * 100).toFixed(1)}%`;
-    els.c1Val.textContent = unit === "USD" ? `$${state.testCost.toFixed(2)}` : state.testCost.toFixed(2);
-    els.c2Val.textContent =
-      unit === "USD" ? `$${state.confirmTestCost.toFixed(2)}` : state.confirmTestCost.toFixed(2);
-
-    els.domain.textContent = customTouched
-      ? `${activePreset.short_name} · Custom`
-      : activePreset.short_name;
-    els.unitDetail.textContent = formatCostScale(activePreset);
-    els.test2Label.textContent = `${activePreset.test2_label} · flags real ${(ev.single.ppv * 100).toFixed(1)}% → ${(ev.twoStage.ppv * 100).toFixed(1)}%`;
-
-    const verdict = buildVerdictCopy(state, ev, activePreset);
-    els.headline.textContent = verdict.headline;
-    els.summary.textContent = verdict.summary;
-
-    els.outPpv.textContent = `${(active.ppv * 100).toFixed(1)}%`;
-    els.outPpv.classList.toggle("text-sage", active.ppv >= ev.thresholdPStar);
-    els.outPpv.classList.toggle("text-amber", active.ppv < ev.thresholdPStar);
-    els.outFpRatio.textContent =
-      active.fpPerTp !== null
-        ? `${active.fpPerTp.toFixed(1)} false alarms per real case`
-        : "No real cases expected";
-
-    els.outPstar.textContent = `${(ev.thresholdPStar * 100).toFixed(1)}%`;
-    els.outHarmLabel.textContent = `Miss costs ${formatHarmMultiple(state.harmRatio)} a false alarm`;
-    els.outOptimal.textContent = formatRegimeLabel(ev.optimalRegime);
-    els.outNetBenefit.textContent =
-      ev.optimalRegime === "never_test"
-        ? "Testing adds net harm"
-        : `Saves ${formatLossWithUnit(ev.optimalSavingsVsNeverPer1000, unit)} per 1,000 vs. skipping`;
-
-    els.lossUnit.textContent = unit;
-    els.lossNever.textContent = formatLossValue(ev.lossesPer1000.never_test, unit);
-    els.lossSingle.textContent = formatLossValue(ev.lossesPer1000.single_test, unit);
-    els.lossTwoStage.textContent = formatLossValue(ev.lossesPer1000.two_stage_confirm, unit);
-    els.lossAlways.textContent = formatLossValue(ev.lossesPer1000.always_intervene, unit);
-
-    els.cardNever.classList.toggle("lab-option-winner", ev.optimalRegime === "never_test");
-    els.cardSingle.classList.toggle("lab-option-winner", ev.optimalRegime === "single_test");
-    els.cardTwoStage.classList.toggle("lab-option-winner", ev.optimalRegime === "two_stage_confirm");
-    els.cardAlways.classList.toggle("lab-option-winner", ev.optimalRegime === "always_intervene");
-
-    const stageLabel = state.twoStageEnabled ? "Two-stage check" : "Single test";
-    els.iconStage.textContent = `· ${stageLabel}`;
-    const flaggedPer1000 = active.tpPer1000 + active.fpPer1000;
-    els.iconFlagged.textContent = formatFlaggedCount(flaggedPer1000);
-
-    const counts = renderIconArrayChart(els.iconSvg, active, stageLabel);
-    els.countTp.textContent = String(counts.tp);
-    els.countFp.textContent = String(counts.fp);
-    els.countFn.textContent = String(counts.fn);
-    els.countTn.textContent = String(counts.tn);
-
-    curveGeom = renderRegimeCurveChart(els.curveSvg, state, ev, scrubPrev);
-    updateCurveReadout(ev);
-  }
-
-  const updateCustom = (apply: () => void) => {
+  bindScreeningInputs(els, state, render, (apply) => {
     apply();
     customTouched = true;
     setActivePresetChip(null);
     render();
-  };
-
-  els.twoStage.addEventListener("change", () => {
-    state.twoStageEnabled = els.twoStage.checked;
-    render();
   });
-  els.prevalence.addEventListener("input", () =>
-    updateCustom(() => {
-      state.prevalence = 10 ** Number(els.prevalence.value);
-    })
-  );
-  els.se1.addEventListener("input", () =>
-    updateCustom(() => {
-      state.sensitivity = Number(els.se1.value) / 100;
-    })
-  );
-  els.sp1.addEventListener("input", () =>
-    updateCustom(() => {
-      state.specificity = Number(els.sp1.value) / 100;
-    })
-  );
-  els.harm.addEventListener("input", () =>
-    updateCustom(() => {
-      state.harmRatio = 10 ** Number(els.harm.value);
-    })
-  );
-  els.rho.addEventListener("input", () =>
-    updateCustom(() => {
-      state.correlation = Number(els.rho.value);
-    })
-  );
-  els.se2.addEventListener("input", () =>
-    updateCustom(() => {
-      state.confirmSensitivity = Number(els.se2.value) / 100;
-    })
-  );
-  els.sp2.addEventListener("input", () =>
-    updateCustom(() => {
-      state.confirmSpecificity = Number(els.sp2.value) / 100;
-    })
-  );
-  els.c1.addEventListener("input", () =>
-    updateCustom(() => {
-      state.testCost = Number(els.c1.value);
-    })
-  );
-  els.c2.addEventListener("input", () =>
-    updateCustom(() => {
-      state.confirmTestCost = Number(els.c2.value);
-    })
-  );
 
-  function loadPreset(
+  const loadPreset = (
     presetId: string,
     opts?: { prevalence?: number; twoStage?: boolean; scrollToLab?: boolean }
-  ): void {
+  ): void => {
     const target = presets.find((p) => p.id === presetId);
     if (!target) return;
     activePreset = target;
@@ -290,27 +316,24 @@ function initScreeningLab(): void {
     customTouched = hasCustomPrev;
     scrubPrev = null;
     setActivePresetChip(hasCustomPrev ? null : target.id);
-    syncControls();
+    syncScreeningControls(els, state);
     render();
     if (opts?.scrollToLab) {
       const reduced =
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const sim = document.getElementById("screening-simulator") ?? root;
-      sim?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      sim.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
     }
-  }
+  };
 
   presetBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (btn.dataset.screeningPreset) {
-        loadPreset(btn.dataset.screeningPreset);
-      }
+      if (btn.dataset.screeningPreset) loadPreset(btn.dataset.screeningPreset);
     });
   });
 
-  const jumpBtns = document.querySelectorAll<HTMLButtonElement>("[data-screening-jump]");
-  jumpBtns.forEach((btn) => {
+  document.querySelectorAll<HTMLButtonElement>("[data-screening-jump]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const presetId = btn.dataset.screeningJump;
       if (!presetId) return;
@@ -331,7 +354,7 @@ function initScreeningLab(): void {
       scrubPrev = prev;
       const ev = evaluateScreening(state);
       curveGeom = renderRegimeCurveChart(els.curveSvg, state, ev, scrubPrev);
-      updateCurveReadout(ev);
+      updateCurveReadoutText(els, state, ev, scrubPrev);
     }
   );
 
@@ -347,7 +370,7 @@ function initScreeningLab(): void {
     ro.observe(els.curveSvg);
   }
 
-  syncControls();
+  syncScreeningControls(els, state);
   render();
 }
 

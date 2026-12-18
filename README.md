@@ -9,13 +9,9 @@ Built with **Astro 5 (100% static output) + Tailwind CSS v4** and powered by the
 ```bash
 npm install
 npm run dev          # Astro dev server on http://localhost:4321
-npm run lint         # Biome lint check
-npm run check        # Strict Astro + TypeScript check
-npm run check:sizes  # 500-line source file size ceiling check
-npm run build        # Static build into ./dist (includes OG PNG cards & /rss.xml)
-npm run test         # Security, CSP, privacy, RSS, OG & Sports Lab tests
+npm run verify:fast  # Biome check + strict Astro check + padgett-check + knip
+npm run verify       # Full local = CI gate (verify:fast + build + tests + Wrangler dry-run)
 npm run preview      # Local Cloudflare Workers Static Assets preview
-npm run cf:dry-run   # Build + Wrangler dry-run check
 ```
 
 ## Updating Content
@@ -31,12 +27,12 @@ npm run cf:dry-run   # Build + Wrangler dry-run check
 - **Zero backend attack surface:** Pure static files served from Cloudflare's global edge (`output: "static"`). No database, no runtime secrets, no cookies, no third-party analytics or external font CDNs.
 - **Strict CSP without `'unsafe-inline'`:** All CSS and theme scripts are served as same-origin external assets (`inlineStylesheets: "never"`, `/theme-init.js`, `/theme-toggle.js`).
 - **Hardened HTTP headers (`public/_headers`):** Enforces strict CSP, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `COOP`, and `CORP`.
-- **Automated privacy & CSP guardrails (`tests/security.test.ts`):** Verifies the compiled `dist/` bundle has zero inline scripts/styles and zero accidental private IP, homelab, or internal hostname leaks.
+- **Automated privacy, CSP & contract guardrails (`tests/security.test.ts`, `tests/invariants/decision-lab-contract.test.ts`):** Verifies the compiled `dist/` bundle has zero inline scripts/styles, zero accidental private IP/homelab/PII leaks, and schema-valid Decision Lab study bundles.
 
 ## Deploying to Cloudflare
 
 ### Automated (GitHub Actions)
-Pushes to `main` automatically run `.github/workflows/deploy.yml` (`check`, `build`, `test`, `wrangler deploy`, and a post-deploy smoke check against `https://apadgett.com/`). Configure these GitHub repository/environment settings:
+Pushes to `main` and pull requests run `.github/workflows/ci-cd.yml` via `padgett-andrew/workflows@v2` (`npm run verify`, PR previews, `wrangler deploy`, and post-deploy smoke verification against `https://apadgett.com/` with auto-rollback). Configure these GitHub repository/environment settings:
 - Secret: `CLOUDFLARE_API_TOKEN`
 - Variable (or secret): `CLOUDFLARE_ACCOUNT_ID`
 
