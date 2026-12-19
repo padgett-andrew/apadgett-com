@@ -2,6 +2,10 @@
 title: "Rebuilding Kantorei's Website Over a Weekend"
 summary: "Joining a 40-year-old Twin Cities chamber choir led me to rebuild its public site and singer portal, a quick lesson in proactive product ownership in the AI era."
 publishedAt: 2026-12-11
+tags:
+  - "Product Strategy"
+  - "AI"
+  - "Software Engineering"
 draft: false
 ---
 

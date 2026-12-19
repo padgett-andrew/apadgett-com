@@ -24,7 +24,7 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
     </div>
 
     <div class="space-y-14 sm:space-y-16">
-      {featuredProjects.map((project) => <ProjectShowcase project={project} />)}
+      {featuredProjects.map((project) => <ProjectShowcase project={project} headingLevel="h2" />)}
     </div>
 
     {
@@ -35,7 +35,7 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
         >
           <div class="grid gap-6 md:grid-cols-2">
             {additionalProjects.map((project) => (
-              <ProjectCompactCard project={project} />
+              <ProjectCompactCard project={project} headingLevel="h2" />
             ))}
           </div>
         </div>

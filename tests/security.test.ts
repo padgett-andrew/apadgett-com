@@ -22,24 +22,62 @@ function collectFiles(dir: string, ext: string): string[] {
   return results;
 }
 
-function parseHeaderBlocks(raw: string): Map<string, Map<string, string>> {
-  const blocks = new Map<string, Map<string, string>>();
-  let currentPath: string | null = null;
+interface HeaderRule {
+  pathPattern: string;
+  ops: Array<{ kind: "set"; key: string; value: string } | { kind: "detach"; key: string }>;
+}
+
+function parseHeaderRules(raw: string): HeaderRule[] {
+  const rules: HeaderRule[] = [];
+  let current: HeaderRule | null = null;
   for (const line of raw.split(/\r?\n/)) {
-    if (!line.trim() || line.trim().startsWith("#")) continue;
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
     if (!/^\s/.test(line)) {
-      currentPath = line.trim();
-      blocks.set(currentPath, new Map());
-    } else if (currentPath) {
-      const colon = line.indexOf(":");
-      if (colon > 0) {
-        const key = line.slice(0, colon).trim().toLowerCase();
-        const val = line.slice(colon + 1).trim();
-        blocks.get(currentPath)?.set(key, val);
+      current = { pathPattern: trimmed, ops: [] };
+      rules.push(current);
+    } else if (current) {
+      if (trimmed.startsWith("!")) {
+        const key = trimmed.slice(1).trim().toLowerCase();
+        if (key) current.ops.push({ kind: "detach", key });
+      } else {
+        const colon = line.indexOf(":");
+        if (colon > 0) {
+          const key = line.slice(0, colon).trim().toLowerCase();
+          const value = line.slice(colon + 1).trim();
+          current.ops.push({ kind: "set", key, value });
+        }
       }
     }
   }
-  return blocks;
+  return rules;
+}
+
+function matchesHeaderPattern(pattern: string, reqPath: string): boolean {
+  if (pattern.endsWith("*")) {
+    return reqPath.startsWith(pattern.slice(0, -1));
+  }
+  return reqPath === pattern;
+}
+
+/**
+ * Simulates Cloudflare Workers Static Assets `_headers` merging:
+ * matching rules apply in order; duplicate headers comma-join unless explicitly detached with `! Header`.
+ */
+function resolveCloudflareHeaders(raw: string, reqPath: string): Map<string, string> {
+  const merged = new Map<string, string>();
+  for (const rule of parseHeaderRules(raw)) {
+    if (!matchesHeaderPattern(rule.pathPattern, reqPath)) continue;
+    for (const op of rule.ops) {
+      if (op.kind === "detach") {
+        merged.delete(op.key);
+      } else {
+        const prev = merged.get(op.key);
+        merged.set(op.key, prev ? `${prev}, ${op.value}` : op.value);
+      }
+    }
+  }
+  return merged;
 }
 
 function extractFrontmatter(raw: string): string {
@@ -48,14 +86,13 @@ function extractFrontmatter(raw: string): string {
 }
 
 describe("Cloudflare security headers", () => {
-  it("enforces strict CSP and hardening headers without unsafe-inline, plus /og/* cross-origin CORP", () => {
+  it("enforces strict CSP and hardening headers without unsafe-inline, plus clean /og/* CORP detach", () => {
     const headers = fs.readFileSync(headersPath, "utf8");
-    const blocks = parseHeaderBlocks(headers);
-    const rootHeaders = blocks.get("/*");
-    const ogHeaders = blocks.get("/og/*");
+    const rootHeaders = resolveCloudflareHeaders(headers, "/");
+    const astroHeaders = resolveCloudflareHeaders(headers, "/_astro/app.abc123.js");
+    const ogHeaders = resolveCloudflareHeaders(headers, "/og/home.png");
 
-    expect(rootHeaders).toBeDefined();
-    const csp = rootHeaders?.get("content-security-policy") ?? "";
+    const csp = rootHeaders.get("content-security-policy") ?? "";
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("script-src 'self'");
     expect(csp).toContain("style-src 'self'");
@@ -63,16 +100,28 @@ describe("Cloudflare security headers", () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(headers).not.toContain("unsafe-inline");
     expect(headers).not.toContain("unsafe-eval");
-    expect(rootHeaders?.get("strict-transport-security")).toContain("max-age=31536000");
-    expect(rootHeaders?.get("x-content-type-options")).toBe("nosniff");
-    expect(rootHeaders?.get("x-frame-options")).toBe("DENY");
-    expect(rootHeaders?.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
-    expect(rootHeaders?.get("permissions-policy")).toBeTruthy();
-    expect(rootHeaders?.get("cross-origin-resource-policy")).toBe("same-origin");
+    expect(rootHeaders.get("strict-transport-security")).toContain("max-age=31536000");
+    expect(rootHeaders.get("x-content-type-options")).toBe("nosniff");
+    expect(rootHeaders.get("x-frame-options")).toBe("DENY");
+    expect(rootHeaders.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+    expect(rootHeaders.get("permissions-policy")).toBeTruthy();
+    expect(rootHeaders.get("permissions-policy")).not.toContain("interest-cohort");
+    expect(rootHeaders.get("cross-origin-resource-policy")).toBe("same-origin");
 
-    expect(ogHeaders).toBeDefined();
-    expect(ogHeaders?.get("cross-origin-resource-policy")).toBe("cross-origin");
-    expect(ogHeaders?.get("cache-control")).toContain("public");
+    expect(astroHeaders.get("cache-control")).toContain("immutable");
+    expect(astroHeaders.get("cross-origin-resource-policy")).toBe("same-origin");
+
+    // /og/* must detach root same-origin CORP before setting cross-origin so CF doesn't comma-join them
+    expect(ogHeaders.get("cross-origin-resource-policy")).toBe("cross-origin");
+    expect(ogHeaders.get("cache-control")).toContain("public");
+    expect(ogHeaders.get("x-content-type-options")).toBe("nosniff");
+
+    // Verify merge simulator catches missing detach rules
+    const broken =
+      "/*\n  Cross-Origin-Resource-Policy: same-origin\n/og/*\n  Cross-Origin-Resource-Policy: cross-origin\n";
+    expect(
+      resolveCloudflareHeaders(broken, "/og/home.png").get("cross-origin-resource-policy")
+    ).toBe("same-origin, cross-origin");
   });
 });
 

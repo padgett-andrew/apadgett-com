@@ -12,6 +12,10 @@ interface Props {
   ogImage?: string;
   ogImageAlt?: string;
   ogType?: "website" | "article";
+  noindex?: boolean;
+  datePublished?: Date;
+  dateModified?: Date;
+  tags?: string[];
 }
 
 const {
@@ -21,6 +25,10 @@ const {
   ogImage = "/og/home.png",
   ogImageAlt,
   ogType = "website",
+  noindex = false,
+  datePublished,
+  dateModified,
+  tags,
 } = Astro.props;
 
 const siteBase = Astro.site ?? "https://apadgett.com";
@@ -30,26 +38,51 @@ const canonicalUrl = new URL(canonicalPath ?? currentPath, siteBase).toString();
 const ogImageUrl = new URL(ogImage, siteBase).toString();
 const resolvedOgAlt = ogImageAlt ?? `${pageTitle} — social preview card`;
 
+const graphNodes: Record<string, unknown>[] = [
+  {
+    "@type": "WebSite",
+    "@id": "https://apadgett.com/#website",
+    url: "https://apadgett.com",
+    name: profile.name,
+    description: `${profile.name} — ${profile.headline}. Projects, writing, and CV.`,
+    inLanguage: "en-US",
+  },
+  {
+    "@type": "Person",
+    "@id": "https://apadgett.com/#person",
+    name: profile.name,
+    url: "https://apadgett.com",
+    jobTitle: profile.headline,
+    sameAs: [profile.links.linkedin, profile.links.github],
+  },
+];
+
+if (ogType === "article" && title && datePublished) {
+  const effectiveModified =
+    dateModified && dateModified.getTime() > datePublished.getTime() ? dateModified : datePublished;
+  const articleNode: Record<string, unknown> = {
+    "@type": "BlogPosting",
+    "@id": `${canonicalUrl}#article`,
+    headline: title,
+    description,
+    url: canonicalUrl,
+    mainEntityOfPage: canonicalUrl,
+    image: ogImageUrl,
+    datePublished: datePublished.toISOString(),
+    dateModified: effectiveModified.toISOString(),
+    author: { "@id": "https://apadgett.com/#person" },
+    publisher: { "@id": "https://apadgett.com/#person" },
+    inLanguage: "en-US",
+  };
+  if (tags && tags.length > 0) {
+    articleNode.keywords = tags;
+  }
+  graphNodes.push(articleNode);
+}
+
 const structuredData = {
   "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "@id": "https://apadgett.com/#website",
-      url: "https://apadgett.com",
-      name: profile.name,
-      description: `${profile.name} — ${profile.headline}. Projects, writing, and CV.`,
-      inLanguage: "en-US",
-    },
-    {
-      "@type": "Person",
-      "@id": "https://apadgett.com/#person",
-      name: profile.name,
-      url: "https://apadgett.com",
-      jobTitle: profile.headline,
-      sameAs: [profile.links.linkedin, profile.links.github],
-    },
-  ],
+  "@graph": graphNodes,
 };
 ---
 
@@ -60,8 +93,9 @@ const structuredData = {
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content={THEME_META_COLORS.dark} />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <link rel="canonical" href={canonicalUrl} />
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link
       rel="alternate"

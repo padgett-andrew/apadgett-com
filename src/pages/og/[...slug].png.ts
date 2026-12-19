@@ -1,6 +1,8 @@
 import { getCollection } from "astro:content";
 import type { APIRoute, GetStaticPaths } from "astro";
+import { DECISION_LAB_STUDIES } from "../../data/decision-lab-studies";
 import { profile } from "../../data/profile";
+import { formatUtcDate } from "../../lib/dates";
 import { type OgAccent, type OgCardInput, renderOgPng } from "../../lib/og-image";
 import { estimateReadingMinutes } from "../../lib/reading-time";
 
@@ -72,40 +74,23 @@ export const getStaticPaths: GetStaticPaths = async () => {
     });
   }
 
-  paths.push(
-    {
-      params: { slug: "projects/decision-lab/nfl-fourth-down" },
+  for (const study of DECISION_LAB_STUDIES) {
+    paths.push({
+      params: { slug: study.ogSlug },
       props: {
         card: {
-          title: "NFL 4th Downs",
-          description:
-            "Weather-adjusted hierarchical kicking model across 11 NFL seasons, timeout option value, and walk-forward validation.",
-          meta: "Decision Lab",
-          accent: "plum",
+          title: study.title,
+          description: study.ogDescription,
+          meta: study.meta,
+          accent: study.accent,
         },
       },
-    },
-    {
-      params: { slug: "projects/decision-lab/screening-thresholds" },
-      props: {
-        card: {
-          title: "Why More Tests Is Bad, Actually",
-          description:
-            "How low base rates, asymmetric error costs, and correlated tests determine when screening helps and when it causes net harm.",
-          meta: "Decision Lab",
-          accent: "plum",
-        },
-      },
-    }
-  );
+    });
+  }
 
   for (const post of posts) {
     const minutes = estimateReadingMinutes(post.body);
-    const dateStr = post.data.publishedAt.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+    const dateStr = formatUtcDate(post.data.publishedAt, "short");
     paths.push({
       params: { slug: `writing/${post.id}` },
       props: {

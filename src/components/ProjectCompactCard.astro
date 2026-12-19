@@ -5,10 +5,12 @@ import AdaptiveScreenImage from "./AdaptiveScreenImage.astro";
 
 interface Props {
   project: CollectionEntry<"projects">;
+  headingLevel?: "h2" | "h3";
 }
 
-const { project } = Astro.props;
+const { project, headingLevel = "h3" } = Astro.props;
 const { data, id } = project;
+const Heading = headingLevel;
 const gallery = projectGalleries[id];
 ---
 
@@ -56,11 +58,11 @@ const gallery = projectGalleries[id];
   }
 
   <div class="flex flex-1 flex-col p-5 sm:p-6">
-    <h3 class="font-display text-xl font-medium tracking-tight text-text">
+    <Heading class="font-display text-xl font-medium tracking-tight text-text">
       <a href={`/projects/${id}`} class="transition-colors hover:text-accent-bright">
         {data.title}
       </a>
-    </h3>
+    </Heading>
 
     <p class="mt-2 text-sm leading-relaxed text-text-secondary">
       {data.summary}

@@ -1,11 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import { SANCTUARY_TOKENS } from "@apadgett/design/tokens";
 import { describe, expect, it } from "vitest";
-import { renderOgPng, renderOgSvg } from "../src/lib/og-image";
+import { type OgAccent, renderOgPng, renderOgSvg } from "../src/lib/og-image";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const LEGACY_DOTS = ["#d88464", "#6aa0cc", "#b87aa8", "#58a484"] as const;
 
 function collectHtmlFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -35,39 +37,64 @@ function assertValidOgPng(buf: Buffer, label: string): void {
 }
 
 describe("Build-time OpenGraph PNG generator", () => {
-  it("renders a valid 1200x630 PNG buffer via Satori + Sharp", async () => {
-    const png = await renderOgPng({
-      title: "Applying Why Nations Fail to the AI Economy",
-      description:
-        "Reading Why Nations Fail alongside modern economics and finance clarifies what inclusive institutions demand as AI alters competition, capital, and work.",
-      eyebrow: "Economics",
-      meta: "Dec 16, 2026 · 7 min read",
-      accent: "blue",
-    });
-
-    assertValidOgPng(png, "renderOgPng() unit output");
-  });
-
-  it("renders cleanly when eyebrow is omitted or blank and omits legacy signature dots", async () => {
-    const baseInput = {
-      title: "Household Finance",
-      description: "Two-partner budgeting and look-through portfolio analytics.",
-      meta: "2025 – Present",
-      accent: "sage" as const,
-    };
-    const [png, svgOmitted, svgBlank] = await Promise.all([
-      renderOgPng(baseInput),
-      renderOgSvg(baseInput),
-      renderOgSvg({ ...baseInput, eyebrow: "   " }),
+  it("renders a valid 1200x630 PNG buffer via Satori + Sharp without legacy signature dots or eyebrow pills", async () => {
+    const [png, sageSvg] = await Promise.all([
+      renderOgPng({
+        title: "Applying Why Nations Fail to the AI Economy",
+        description:
+          "Reading Why Nations Fail alongside modern economics and finance clarifies what inclusive institutions demand as AI alters competition, capital, and work.",
+        meta: "Dec 16, 2026 · 7 min",
+        accent: "blue",
+      }),
+      renderOgSvg({
+        title: "Household Finance",
+        description: "Two-partner budgeting and look-through portfolio analytics.",
+        accent: "sage",
+      }),
     ]);
 
-    assertValidOgPng(png, "renderOgPng() without eyebrow");
-    expect(svgBlank).toBe(svgOmitted);
-    expect(svgOmitted).not.toContain("#d88464");
-    expect(svgOmitted).not.toContain("#b87aa8");
+    assertValidOgPng(png, "renderOgPng() unit output");
+    expect(sageSvg).not.toContain(SANCTUARY_TOKENS.dark.minerals.sage.bright);
+    expect(sageSvg).not.toContain(`fill="${SANCTUARY_TOKENS.dark.minerals.sage.soft}"`);
+    for (const hex of LEGACY_DOTS.filter((h) => h !== SANCTUARY_TOKENS.dark.minerals.sage.base)) {
+      expect(sageSvg, `legacy dot ${hex}`).not.toContain(hex);
+    }
   });
 
-  it("falls back to Minneapolis, MN for whitespace-only meta and trims/clamps padded custom meta", async () => {
+  it("handles clamping and all 8 OgAccents cleanly", async () => {
+    const rep = (word: string, n: number) => Array.from({ length: n }, () => word).join(" ");
+    const clampedTitle = `${rep("alpha", 15)}…`;
+    const clampedDesc = `${rep("beta", 46)}…`;
+    const [svgLong, svgClamped, svgNoEllipsis] = await Promise.all([
+      renderOgSvg({ title: rep("alpha", 22), description: rep("beta", 56), accent: "blue" }),
+      renderOgSvg({ title: clampedTitle, description: clampedDesc, accent: "blue" }),
+      renderOgSvg({ title: clampedTitle.slice(0, -1), description: clampedDesc, accent: "blue" }),
+    ]);
+    expect(svgLong).toBe(svgClamped);
+    expect(svgLong).not.toBe(svgNoEllipsis);
+
+    const accents: ReadonlyArray<OgAccent> = [
+      "accent",
+      "blue",
+      "sage",
+      "plum",
+      "terracotta",
+      "cerulean",
+      "amber",
+      "teal",
+    ];
+    const svgs = await Promise.all(
+      accents.map((accent) =>
+        renderOgSvg({ title: "Decision Lab", description: "Models.", accent })
+      )
+    );
+    accents.forEach((accent, i) => {
+      const svg = svgs[i] ?? "";
+      expect(svg.startsWith("<svg") && svg.endsWith("</svg>"), accent).toBe(true);
+    });
+  });
+
+  it("falls back to profile.location for whitespace-only meta and trims/clamps padded custom meta", async () => {
     const baseInput = {
       title: "Household Finance",
       description: "Two-partner budgeting and look-through portfolio analytics.",
@@ -107,13 +134,11 @@ describe("Build-time OpenGraph PNG generator", () => {
     expect(svgSpaces).toBe(svgDefault);
     expect(svgTabNewline).toBe(svgDefault);
 
-    // Ensure footer renders actual fallback glyphs beside the accent dot and never an empty <text> element
     expect(svgSpaces).not.toMatch(/<text\b[^>]*>\s*<\/text>/i);
     expect(svgTabNewline).not.toMatch(/<text\b[^>]*>\s*<\/text>/i);
     expect(svgNoDescSpaces).toBe(svgNoDescDefault);
     expect(svgNoDescSpaces).toMatch(/<path\b[^>]*fill="#b6bfce"/i);
 
-    // Non-empty padded meta trims cleanly without falling back to default, and clamps cleanly past 68 chars
     expect(svgCustomPadded).toBe(svgCustom);
     expect(svgCustomPadded).not.toBe(svgDefault);
     expect(svgLongPadded).toBe(svgLongExpected);
@@ -122,7 +147,7 @@ describe("Build-time OpenGraph PNG generator", () => {
 
   it("wires valid 1200x630 OG PNG cards and summary_large_image onto every built HTML page", () => {
     const htmlFiles = collectHtmlFiles(distDir);
-    expect(htmlFiles.length).toBeGreaterThanOrEqual(10);
+    expect(htmlFiles.length).toBeGreaterThanOrEqual(15);
 
     const verifiedImages = new Set<string>();
 
@@ -155,6 +180,6 @@ describe("Build-time OpenGraph PNG generator", () => {
       }
     }
 
-    expect(verifiedImages.size).toBeGreaterThanOrEqual(12);
+    expect(verifiedImages.size).toBe(15);
   });
 });

@@ -2,7 +2,6 @@
 title: "Decision Lab"
 subtitle: "Interactive studies in statistical modeling and decisions under uncertainty"
 summary: "Interactive models for high-stakes decisions under uncertainty, from NFL fourth-down kicks to when medical screening causes more harm than good."
-timeframe: "2026"
 accent: "plum"
 featured: true
 order: 3

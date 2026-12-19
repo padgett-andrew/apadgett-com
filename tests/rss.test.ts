@@ -13,7 +13,7 @@ describe("RSS builder unit tests", () => {
     );
   });
 
-  it("excludes drafts, sorts newest-first, and emits valid RSS 2.0 with Atom self-link", () => {
+  it("excludes drafts, sorts newest-first, respects writingPath, and uses updatedAt for lastBuildDate", () => {
     const xml = buildRssXml(
       [
         {
@@ -21,6 +21,7 @@ describe("RSS builder unit tests", () => {
           title: "Older & Wiser",
           summary: "First <summary>",
           publishedAt: new Date("2026-12-01T00:00:00Z"),
+          updatedAt: new Date("2026-12-19T00:00:00Z"),
           tags: ["CSS", "Architecture"],
           draft: false,
         },
@@ -44,6 +45,7 @@ describe("RSS builder unit tests", () => {
         title: "Andrew Padgett — Writing",
         description: "Essays & notes",
         siteUrl: "https://apadgett.com",
+        writingPath: "/essays",
       }
     );
 
@@ -51,6 +53,10 @@ describe("RSS builder unit tests", () => {
     expect(xml).toContain(
       '<atom:link href="https://apadgett.com/rss.xml" rel="self" type="application/rss+xml" />'
     );
+    expect(xml).toContain("<link>https://apadgett.com/essays</link>");
+    expect(xml).toContain("<link>https://apadgett.com/essays/newer-post</link>");
+    expect(xml).toContain("<link>https://apadgett.com/essays/older-post</link>");
+    expect(xml).toContain("<lastBuildDate>Sat, 19 Dec 2026 00:00:00 GMT</lastBuildDate>");
     expect(xml).toContain("<title>Older &amp; Wiser</title>");
     expect(xml).toContain("<description>First &lt;summary&gt;</description>");
     expect(xml).toContain("<category>Design Systems</category>");
@@ -61,7 +67,7 @@ describe("RSS builder unit tests", () => {
 });
 
 describe("Built dist/rss.xml feed & HTML discovery", () => {
-  it("emits valid dist/rss.xml containing all published writing entries", () => {
+  it("emits valid dist/rss.xml containing all published writing entries and categories", () => {
     const rssPath = path.join(distDir, "rss.xml");
     expect(fs.existsSync(rssPath)).toBe(true);
     const xml = fs.readFileSync(rssPath, "utf8");
@@ -78,6 +84,14 @@ describe("Built dist/rss.xml feed & HTML discovery", () => {
     expect(xml).not.toContain("nfl-fourth-down-gray-zone");
     expect(xml).not.toContain("welcome-draft");
     expect(xml).not.toMatch(/padgett-server/i);
+
+    const items = Array.from(xml.matchAll(/<item>([\s\S]*?)<\/item>/g), (m) => m[1] ?? "");
+    expect(items).toHaveLength(4);
+    for (const item of items) {
+      expect(item, "every published essay item should carry <category> tags").toContain(
+        "<category>"
+      );
+    }
   });
 
   it("exposes RSS auto-discovery link in home and writing HTML heads", () => {
