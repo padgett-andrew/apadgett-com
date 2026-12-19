@@ -77,4 +77,19 @@ describe("Decision Lab cross-repo JSON Schema v1 contracts", () => {
     wrongVersionScreening.meta.schema_version = "2.0.0";
     expect(validateScreening(wrongVersionScreening)).toBe(false);
   });
+
+  it("strips unused Decision Lab bundle sections from client JS chunks in dist/_astro", () => {
+    const astroDir = path.join(rootDir, "dist", "_astro");
+    if (!fs.existsSync(astroDir)) return;
+    const jsFiles = fs.readdirSync(astroDir).filter((f) => f.endsWith(".js"));
+    const combinedJs = jsFiles
+      .map((f) => fs.readFileSync(path.join(astroDir, f), "utf8"))
+      .join("\n");
+
+    expect(combinedJs).not.toContain('"prevalence_curves"');
+    expect(combinedJs).not.toContain('"binormal_calibration"');
+    expect(combinedJs).not.toContain('"rho_attenuation"');
+    expect(combinedJs).not.toContain('"coaching_precedent"');
+    expect(combinedJs).not.toContain('"smack_50plus_2026"');
+  });
 });

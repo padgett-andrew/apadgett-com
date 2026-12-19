@@ -7,7 +7,6 @@ featured: true
 order: 1
 liveUrl: "https://finance-demo.apadgett.com"
 liveLabel: "Live demo"
-demoCode: "DEMO"
 ---
 
 ## Why I Built It
@@ -39,6 +38,6 @@ For decumulation, the planner supports fixed real spending or toggleable Guyton-
 
 ## Architecture & Security
 
-Built with SolidJS, Drizzle ORM, and PostgreSQL, the app runs on Cloudflare Workers in production with a self-hosted Docker option for private hosting. Sign-in pairs Passkeys with email authentication, alongside a hosted live demo (access code DEMO) preloaded with multi-account household history.
+Built with SolidJS, Drizzle ORM, and PostgreSQL, the app runs on Cloudflare Workers in production with a self-hosted Docker option for private hosting. Sign-in pairs Passkeys with email authentication, alongside a one-click hosted live demo preloaded with multi-account household history.
 
 PostgreSQL row-level security enforces household isolation at the database layer, while automated checks verify that every protected endpoint requires authentication before each release.

@@ -1,10 +1,17 @@
 import { DOME_REFERENCE_ELEVATION_FT, type KickerProfile, type LabState } from "./model";
 
 export interface ExplorerPlay {
+  posteam?: string;
+  yardline_100?: number;
   kick_distance: number;
   is_outdoor: boolean;
   temp_f: number;
   wind_mph: number;
+  wind_angle_deg?: number | null;
+  elevation_ft?: number;
+  has_precip?: boolean;
+  timeouts_before?: number;
+  defteam_timeouts?: number;
   home_team: string;
   score_diff: number;
   qtr: number;
@@ -41,16 +48,19 @@ export function parsePlayClockToGsr(qtr: number, time?: string): number {
 export function createDefaultState(smackId: string): LabState {
   return {
     kickDistance: 59,
+    yardline100: 41,
     isOutdoor: true,
     tempF: 30,
-    windMph: 9,
+    windMph: 9.2,
     windAngleDeg: 50,
     elevationFt: OUTDOOR_DEFAULT_ELEVATION_FT,
+    hasPrecip: false,
     scoreDiff: 10,
     gsr: 1100,
     spread: -2.5,
     totalLine: 51.5,
     timeoutsBefore: DEFAULT_TIMEOUTS,
+    defteamTimeouts: DEFAULT_TIMEOUTS,
     burnedTimeout: true,
     kickerId: smackId,
     ydstogo: 11,
@@ -61,85 +71,111 @@ export function createPresets(smackId: string): Record<string, Partial<LabState>
   return {
     packers_actual: {
       kickDistance: 59,
+      yardline100: 41,
       isOutdoor: true,
       tempF: 30,
-      windMph: 9,
+      windMph: 9.2,
       windAngleDeg: 50,
       elevationFt: OUTDOOR_DEFAULT_ELEVATION_FT,
+      hasPrecip: false,
       scoreDiff: 10,
       gsr: 1100,
       spread: -2.5,
       totalLine: 51.5,
       ydstogo: 11,
       timeoutsBefore: DEFAULT_TIMEOUTS,
+      defteamTimeouts: DEFAULT_TIMEOUTS,
       burnedTimeout: true,
       kickerId: smackId,
     },
     packers_no_to: {
       kickDistance: 59,
+      yardline100: 41,
       isOutdoor: true,
       tempF: 30,
-      windMph: 9,
+      windMph: 9.2,
       windAngleDeg: 50,
       elevationFt: OUTDOOR_DEFAULT_ELEVATION_FT,
+      hasPrecip: false,
       scoreDiff: 10,
       gsr: 1100,
       spread: -2.5,
       totalLine: 51.5,
       ydstogo: 11,
       timeoutsBefore: DEFAULT_TIMEOUTS,
+      defteamTimeouts: DEFAULT_TIMEOUTS,
       burnedTimeout: false,
       kickerId: smackId,
     },
     packers_dome: {
       kickDistance: 59,
+      yardline100: 41,
       isOutdoor: false,
       tempF: 70,
       windMph: 0,
       windAngleDeg: 0,
       elevationFt: DOME_REFERENCE_ELEVATION_FT,
+      hasPrecip: false,
       scoreDiff: 10,
       gsr: 1100,
       spread: -2.5,
       totalLine: 51.5,
       ydstogo: 11,
       timeoutsBefore: DEFAULT_TIMEOUTS,
+      defteamTimeouts: DEFAULT_TIMEOUTS,
       burnedTimeout: false,
       kickerId: smackId,
     },
     mile_high: {
       kickDistance: 59,
+      yardline100: undefined,
       isOutdoor: true,
       tempF: 55,
       windMph: 5,
       windAngleDeg: -1,
       elevationFt: DENVER_ELEVATION_FT,
+      hasPrecip: false,
       scoreDiff: 3,
       gsr: 600,
       spread: 0,
       totalLine: 45.0,
       ydstogo: 8,
       timeoutsBefore: DEFAULT_TIMEOUTS,
+      defteamTimeouts: DEFAULT_TIMEOUTS,
       burnedTimeout: false,
       kickerId: "league_avg",
     },
     q4_nailbiter: {
       kickDistance: 56,
+      yardline100: undefined,
       isOutdoor: true,
       tempF: 28,
       windMph: 14,
       windAngleDeg: 90,
       elevationFt: OUTDOOR_DEFAULT_ELEVATION_FT,
+      hasPrecip: false,
       scoreDiff: 3,
       gsr: 240,
       spread: -1.5,
       totalLine: 44.0,
       ydstogo: 8,
       timeoutsBefore: 2,
+      defteamTimeouts: DEFAULT_TIMEOUTS,
       burnedTimeout: true,
       kickerId: "league_avg",
     },
   };
+}
+
+export function findExplorerKicker(
+  play: Pick<ExplorerPlay, "kicker" | "posteam">,
+  kickers: readonly KickerProfile[]
+): KickerProfile | undefined {
+  if (play.posteam) {
+    const exactTeam = kickers.find((k) => k.name === play.kicker && k.team === play.posteam);
+    if (exactTeam) return exactTeam;
+  }
+  return kickers.find((k) => k.name === play.kicker);
 }
 
 export function explorerPlayToState(
@@ -147,25 +183,39 @@ export function explorerPlayToState(
   kickers: readonly KickerProfile[],
   baseState: LabState
 ): LabState {
-  const foundKicker = kickers.find((k) => k.name === play.kicker);
-  const elevationFt = !play.is_outdoor
+  const foundKicker = findExplorerKicker(play, kickers);
+  const fallbackElevation = !play.is_outdoor
     ? DOME_REFERENCE_ELEVATION_FT
     : play.home_team === "DEN"
       ? DENVER_ELEVATION_FT
       : OUTDOOR_DEFAULT_ELEVATION_FT;
+  const elevationFt =
+    typeof play.elevation_ft === "number" && Number.isFinite(play.elevation_ft)
+      ? play.elevation_ft
+      : fallbackElevation;
+  const windAngleDeg = !play.is_outdoor
+    ? 0
+    : typeof play.wind_angle_deg === "number" && Number.isFinite(play.wind_angle_deg)
+      ? play.wind_angle_deg
+      : -1;
   return {
     ...baseState,
     kickDistance: play.kick_distance,
+    yardline100: typeof play.yardline_100 === "number" ? play.yardline_100 : undefined,
     isOutdoor: play.is_outdoor,
-    tempF: Math.round(play.temp_f),
-    windMph: Math.round(play.wind_mph),
-    windAngleDeg: play.is_outdoor ? -1 : 0,
+    tempF: play.is_outdoor ? play.temp_f : 70,
+    windMph: play.is_outdoor ? play.wind_mph : 0,
+    windAngleDeg,
     elevationFt,
+    hasPrecip: Boolean(play.is_outdoor && play.has_precip),
     scoreDiff: play.score_diff,
     gsr: parsePlayClockToGsr(play.qtr, play.time),
     spread: typeof play.posteam_spread === "number" ? play.posteam_spread : 0,
     totalLine: typeof play.total_line === "number" ? play.total_line : 45.0,
-    timeoutsBefore: DEFAULT_TIMEOUTS,
+    timeoutsBefore:
+      typeof play.timeouts_before === "number" ? play.timeouts_before : DEFAULT_TIMEOUTS,
+    defteamTimeouts:
+      typeof play.defteam_timeouts === "number" ? play.defteam_timeouts : DEFAULT_TIMEOUTS,
     ydstogo: play.ydstogo,
     burnedTimeout: play.burned_to,
     kickerId: foundKicker ? foundKicker.id : "league_avg",

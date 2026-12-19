@@ -25,7 +25,7 @@ Written norms still erode unless continuous integration prices every shortcut. A
 
 A two-act natural experiment inside my own workspace settled any doubt about whether those gates work. When I first built an internal home portal without a size ceiling, the exact same coding agents stretched its client script to **980 lines** and its stylesheet to **880 lines**. Once I brought that portal under [`@apadgett/standards`](https://github.com/padgett-andrew/workflows) and [`@apadgett/design`](https://github.com/padgett-andrew/padgett-design), the failing gate forced a clean split into focused JavaScript and CSS modules, dropping its largest file to **299 lines**.
 
-Across all nine size-gated codebases today, **0 of 985** governed source files exceed 500 lines, and seven codebases sit below even the 400-line target. When legacy code needs temporary breathing room, CI requires a time-boxed expiring exception rather than a silent permanent opt-out.
+Across all nine size-gated codebases today, **0 of 1,003** governed source files exceed 500 lines, and seven codebases sit below even the 400-line target. When legacy code needs temporary breathing room, CI requires a time-boxed expiring exception rather than a silent permanent opt-out.
 
 <figure class="editorial-chart bleed-mobile" data-essay-chart="agent-governance-ceiling">
   <div class="editorial-chart-head">
@@ -37,7 +37,8 @@ Across all nine size-gated codebases today, **0 of 985** governed source files e
     <button type="button" class="editorial-tab" data-chart-mode="scale" aria-pressed="false">Codebase Size</button>
   </div>
   <div class="editorial-chart-stage">
-    <svg class="editorial-chart-svg" role="img" aria-label="Horizontal bar chart comparing largest source file line counts across nine size-gated codebases against the home portal before adding the 500-line cap"></svg>
+    <svg class="editorial-chart-svg" viewBox="0 0 640 444" role="img" aria-label="Horizontal bar chart comparing largest source file line counts across nine size-gated codebases against the home portal before adding the 500-line cap"></svg>
+    <noscript><p class="editorial-chart-noscript">All nine size-gated codebases sit below the 500-line CI cap (zero files over 500 lines), compared with the Home Portal before adding the gate (980-line JS and 880-line CSS).</p></noscript>
   </div>
   <figcaption class="editorial-chart-caption">Nine codebases governed by automated file-size limits (excludes shell/YAML ops configs).</figcaption>
 </figure>

@@ -117,7 +117,10 @@ const structuredData = {
     <meta name="twitter:image" content={ogImageUrl} />
     <meta name="twitter:image:alt" content={resolvedOgAlt} />
     <title>{pageTitle}</title>
-    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify(structuredData).replace(/</g, "\\u003c")}
+    />
     <script is:inline src="/theme-init.js" data-storage-key="apadgett-theme"></script>
     <script is:inline src="/theme-toggle.js" defer></script>
   </head>

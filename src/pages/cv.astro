@@ -50,6 +50,9 @@ const allProjects = (await getCollection("projects")).sort(
               </a>
             )
           }
+          <button type="button" id="cv-print-btn" class="btn-secondary">
+            Print / Save PDF
+          </button>
         </div>
       </div>
 
@@ -180,3 +183,7 @@ const allProjects = (await getCollection("projects")).sort(
     </section>
   </div>
 </BaseLayout>
+
+<script>
+  import "../scripts/cv-print";
+</script>

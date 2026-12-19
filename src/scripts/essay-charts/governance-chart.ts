@@ -55,15 +55,15 @@ const REPO_CEILING_ROWS: readonly RepoCeilingRow[] = [
   {
     label: "apadgett.com",
     shortLabel: "apadgett.com",
-    maxLines: 375,
-    files: 60,
+    maxLines: 395,
+    files: 76,
     governed: true,
   },
   {
     label: "Decision Lab",
     shortLabel: "Decision Lab",
-    maxLines: 360,
-    files: 38,
+    maxLines: 396,
+    files: 40,
     governed: true,
   },
   {

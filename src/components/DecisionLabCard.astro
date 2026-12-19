@@ -1,5 +1,6 @@
 ---
 import decisionLabData from "../data/decision-lab-nfl.json";
+import screeningData from "../data/decision-lab-screening.json";
 
 interface Props {
   id: string;
@@ -18,6 +19,14 @@ const winImpactPct = Math.abs(actual.ewpa.kick_vs_punt_pct);
 const tempF = Math.round(flagship.metar_obs.temp_f);
 const windMph = Math.round(flagship.metar_obs.wind_mph);
 
+const mriPreset =
+  screeningData.presets.find((p) => p.id === "whole_body_mri") ?? screeningData.presets[0];
+if (!mriPreset) {
+  throw new Error("Missing screening presets in decision-lab-screening.json");
+}
+const mriSingle = mriPreset.cohort_1000.single_test;
+const mriPpvPct = mriSingle.ppv * 100;
+
 const barW = 480;
 const barH = 30;
 const barPadL = 6;
@@ -26,72 +35,103 @@ const barTrackW = barW - barPadL - barPadR;
 const barX = (pct: number) => barPadL + (Math.max(0, Math.min(100, pct)) / 100) * barTrackW;
 ---
 
-<a
-  href={`/projects/${id}`}
-  class="tonal-panel tonal-panel-interactive block p-5 sm:p-7"
-  aria-label={`Open ${title} interactive lab`}
->
-  <p class="font-display text-xl font-medium leading-snug text-text sm:text-2xl">
-    Should Green Bay have attempted a 59-yard field goal or punted?
-  </p>
+<div class="space-y-3.5">
+  <a
+    href={`/projects/${id}`}
+    class="tonal-panel tonal-panel-interactive block p-5 sm:p-7"
+    aria-label={`Open ${title} interactive lab`}
+  >
+    <p class="font-display text-xl font-medium leading-snug text-text sm:text-2xl">
+      Should Green Bay have attempted a 59-yard field goal or punted?
+    </p>
 
-  <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-    In {tempF}&deg;F air and {windMph} mph wind, kicking fell well short of the odds needed to beat
-    punting.
-  </p>
+    <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+      In {tempF}&deg;F air and {windMph} mph wind, kicking fell well short of the odds needed to
+      beat punting.
+    </p>
 
-  <div class="mt-5">
-    <svg
-      viewBox={`0 0 ${barW} ${barH}`}
-      class="block h-auto w-full"
-      role="img"
-      aria-label={`Estimated make odds ${pMakePct.toFixed(1)}% (range ${pLoPct.toFixed(0)}% to ${pHiPct.toFixed(0)}%) versus ${beBurnPct.toFixed(1)}% needed to beat punting`}
-    >
-      <rect x={barPadL} y="9" width={barTrackW} height="12" rx="6" class="lab-bar-track" />
-      <rect
-        x={barX(pLoPct).toFixed(1)}
-        y="7"
-        width={(barX(pHiPct) - barX(pLoPct)).toFixed(1)}
-        height="16"
-        rx="8"
-        class="lab-gap-range"
-      />
-      <circle cx={barX(pMakePct).toFixed(1)} cy="15" r="5.5" class="lab-cal-dot" />
-      <line
-        x1={barX(beBurnPct).toFixed(1)}
-        y1="2"
-        x2={barX(beBurnPct).toFixed(1)}
-        y2="28"
-        class="lab-gap-breakeven-line"
-      />
-    </svg>
-  </div>
+    <div class="mt-5">
+      <svg
+        viewBox={`0 0 ${barW} ${barH}`}
+        class="block h-auto w-full"
+        role="img"
+        aria-label={`Estimated make odds ${pMakePct.toFixed(1)}% (range ${pLoPct.toFixed(0)}% to ${pHiPct.toFixed(0)}%) versus ${beBurnPct.toFixed(1)}% needed to beat punting`}
+      >
+        <rect x={barPadL} y="9" width={barTrackW} height="12" rx="6" class="lab-bar-track" />
+        <rect
+          x={barX(pLoPct).toFixed(1)}
+          y="7"
+          width={(barX(pHiPct) - barX(pLoPct)).toFixed(1)}
+          height="16"
+          rx="8"
+          class="lab-gap-range"
+        />
+        <circle cx={barX(pMakePct).toFixed(1)} cy="15" r="5.5" class="lab-cal-dot" />
+        <line
+          x1={barX(beBurnPct).toFixed(1)}
+          y1="2"
+          x2={barX(beBurnPct).toFixed(1)}
+          y2="28"
+          class="lab-gap-breakeven-line"
+        />
+      </svg>
+    </div>
 
-  <div class="mt-5 grid grid-cols-3 gap-3 border-t border-border/50 pt-4 text-left sm:gap-4">
-    <div>
-      <span class="flex items-center gap-1.5 text-xs font-medium text-muted">
-        <span class="inline-block h-2 w-2 shrink-0 rounded-full bg-accent-bright" aria-hidden="true" />
-        Make odds
-      </span>
-      <span class="num mt-1 block text-lg font-semibold text-text sm:text-xl">
-        {pMakePct.toFixed(1)}%
-      </span>
+    <div class="mt-5 grid grid-cols-3 gap-3 border-t border-border/50 pt-4 text-left sm:gap-4">
+      <div>
+        <span class="flex items-center gap-1.5 text-xs font-medium text-muted">
+          <span class="inline-block h-2 w-2 shrink-0 rounded-full bg-accent-bright" aria-hidden="true" />
+          Make odds
+        </span>
+        <span class="num mt-1 block text-lg font-semibold text-text sm:text-xl">
+          {pMakePct.toFixed(1)}%
+        </span>
+      </div>
+      <div>
+        <span class="flex items-center gap-1.5 text-xs font-medium text-muted">
+          <span class="inline-block h-2.5 w-0.5 shrink-0 bg-amber" aria-hidden="true" />
+          Needed to beat punt
+        </span>
+        <span class="num mt-1 block text-lg font-semibold text-text sm:text-xl">
+          {beBurnPct.toFixed(1)}%
+        </span>
+      </div>
+      <div>
+        <span class="block text-xs font-medium text-muted">Win impact</span>
+        <span class="num mt-1 block text-lg font-semibold text-amber sm:text-xl">
+          &minus;{winImpactPct.toFixed(1)}%
+        </span>
+        <span class="mt-0.5 block text-[11px] text-muted">vs. punting</span>
+      </div>
     </div>
-    <div>
-      <span class="flex items-center gap-1.5 text-xs font-medium text-muted">
-        <span class="inline-block h-2.5 w-0.5 shrink-0 bg-amber" aria-hidden="true" />
-        Needed to beat punt
-      </span>
-      <span class="num mt-1 block text-lg font-semibold text-text sm:text-xl">
-        {beBurnPct.toFixed(1)}%
-      </span>
+  </a>
+
+  <a
+    href="/projects/decision-lab/screening-thresholds"
+    class="tonal-panel tonal-panel-interactive block p-4 sm:px-6 sm:py-5"
+    aria-label="Open Why More Tests Is Bad, Actually interactive study"
+  >
+    <p class="font-display text-lg font-medium leading-snug text-text sm:text-xl">
+      Why do elective full-body MRIs hurt more healthy adults than they help?
+    </p>
+
+    <div class="mt-3.5 flex flex-wrap items-end justify-between gap-4 border-t border-border/50 pt-3.5">
+      <div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+        <div>
+          <span class="block text-xs font-medium text-muted">Chance a flag is real</span>
+          <span class="num mt-0.5 block text-base font-semibold text-amber sm:text-lg">
+            {mriPpvPct.toFixed(1)}%
+          </span>
+        </div>
+        <div>
+          <span class="block text-xs font-medium text-muted">False alarms</span>
+          <span class="num mt-0.5 block text-base font-semibold text-text sm:text-lg">
+            {Math.round(mriSingle.fp)}
+            <span class="text-xs font-normal text-muted"> per 1,000 scans</span>
+          </span>
+        </div>
+      </div>
+      <span class="text-xs font-medium text-accent-bright">Explore study &rarr;</span>
     </div>
-    <div>
-      <span class="block text-xs font-medium text-muted">Win impact</span>
-      <span class="num mt-1 block text-lg font-semibold text-amber sm:text-xl">
-        &minus;{winImpactPct.toFixed(1)}%
-      </span>
-      <span class="mt-0.5 block text-[11px] text-muted">vs. punting</span>
-    </div>
-  </div>
-</a>
+  </a>
+</div>

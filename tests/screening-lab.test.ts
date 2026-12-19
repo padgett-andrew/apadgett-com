@@ -6,7 +6,13 @@ import {
   evaluateScreening,
   gaussianCopulaJointProb,
 } from "../src/scripts/screening-lab/math";
+import { SCREENING_RUNTIME_PRESETS } from "../src/scripts/screening-lab/runtime-data";
 import type { ScreeningParams } from "../src/scripts/screening-lab/types";
+import {
+  parseScreeningUrlState,
+  screeningPresetToParams,
+  serializeScreeningUrlState,
+} from "../src/scripts/screening-lab/url-state";
 
 function presetToParams(
   preset: (typeof screeningData.presets)[number],
@@ -149,5 +155,38 @@ describe("Decision Lab Study 02 (Screening Thresholds) client-Python parity", ()
         expect(cur.ppvTwoStage).toBeGreaterThanOrEqual(prev.ppvTwoStage - 1e-9);
       }
     }
+  });
+
+  it("round-trips and clamps shareable Screening Lab URL query parameters and uses clean upstream copy", () => {
+    const presets = SCREENING_RUNTIME_PRESETS;
+    const defPreset = presets.find((p) => p.id === "whole_body_mri")!;
+    const defParams = screeningPresetToParams(defPreset);
+
+    expect(serializeScreeningUrlState(defParams, defPreset, defPreset.id)).toBe("");
+
+    const fraud = presets.find((p) => p.id === "payment_fraud")!;
+    const custom = { ...screeningPresetToParams(fraud), prevalence: 0.025, twoStageEnabled: true };
+    const qs = serializeScreeningUrlState(custom, fraud, defPreset.id);
+    const parsed = parseScreeningUrlState(qs, presets, defPreset);
+    expect(parsed.preset.id).toBe("payment_fraud");
+    expect(parsed.activePresetId).toBeNull();
+    expect(parsed.params.prevalence).toBeCloseTo(0.025, 5);
+    expect(parsed.params.twoStageEnabled).toBe(true);
+
+    const hostile = parseScreeningUrlState(
+      "?preset=nonexistent&prev=5&se1=2&sp1=0.1&harm=999&rho=0.95",
+      presets,
+      defPreset
+    );
+    expect(hostile.preset.id).toBe("whole_body_mri");
+    expect(hostile.params.prevalence).toBeCloseTo(0.5, 6);
+    expect(hostile.params.sensitivity).toBeCloseTo(0.995, 6);
+    expect(hostile.params.specificity).toBeCloseTo(0.5, 6);
+    expect(hostile.params.harmRatio).toBe(100);
+    expect(hostile.params.correlation).toBe(0.5);
+
+    // Upstream decision-lab presets carry plain-English labels directly
+    expect(fraud.short_name).toBe("Payment Fraud");
+    expect(fraud.test2_label).toBe("Step-up verification or analyst review");
   });
 });

@@ -1,8 +1,12 @@
-import labData from "../../data/decision-lab-nfl.json";
 import { GAUSS_HERMITE_11_NODES, GAUSS_HERMITE_11_WEIGHTS } from "../lib/quadrature";
+import { NFL_RUNTIME_DATA } from "./runtime-data";
 import type { KickerProfile, KickPosterior } from "./types";
 
-const STANDARD_DOME_AIR_DENSITY = labData.meta.standard_dome_air_density;
+const STANDARD_DOME_AIR_DENSITY = NFL_RUNTIME_DATA.meta.standard_dome_air_density;
+const SEASON_END_MATCH = NFL_RUNTIME_DATA.meta.seasons.match(/(\d{4})\s*$/);
+const TARGET_SEASON = SEASON_END_MATCH ? Number(SEASON_END_MATCH[1]) : 2026;
+const SEASON_CENTER = TARGET_SEASON - 2021;
+
 export const DOME_REFERENCE_ELEVATION_FT = 10;
 export const ISOTROPIC_WIND_FACTOR = 2 / Math.PI;
 
@@ -32,7 +36,7 @@ export function computeAirDensity(tempF: number, elevationFt: number, isOutdoor:
   const elevM = Math.max(0, elevationFt) * 0.3048;
   const pStation = slpPa * (1 - 2.25577e-5 * elevM) ** 5.25588;
   const eSat = 610.94 * Math.exp((17.625 * tempC) / (tempC + 243.04));
-  const pVapor = (isOutdoor ? 0.55 : 0.45) * eSat;
+  const pVapor = (isOutdoor ? 0.5 : 0.45) * eSat;
   const pDry = Math.max(1000, pStation - pVapor);
   return pDry / (R_DRY * tempK) + pVapor / (R_VAPOR * tempK);
 }
@@ -43,7 +47,8 @@ export function buildKickFeatures(
   tempF: number,
   windMph: number,
   windAngleDeg: number,
-  elevationFt: number
+  elevationFt: number,
+  hasPrecip = false
 ): { x: number[]; rho: number; crosswind: number; axial: number } {
   const effTemp = isOutdoor ? tempF : 70;
   const effWind = isOutdoor ? Math.max(0, windMph) : 0;
@@ -65,23 +70,23 @@ export function buildKickFeatures(
 
   const distC = dist - LONG_FG_YARDS;
   const distLongHinge = Math.max(0, dist - HINGE_DISTANCE_YARDS);
-  const seasonC = 2026 - 2021;
   const outdoorNum = isOutdoor ? 1 : 0;
   const airDensityDelta = (rho - STANDARD_DOME_AIR_DENSITY) * 10;
   const coldBallStiffness = (outdoorNum * Math.max(0, 45 - effTemp)) / 10;
+  const precipNum = isOutdoor && hasPrecip ? 1 : 0;
 
   return {
     x: [
       1,
       distC,
       distLongHinge,
-      seasonC,
+      SEASON_CENTER,
       outdoorNum,
       airDensityDelta,
       coldBallStiffness,
       crosswind,
       axial,
-      0,
+      precipNum,
     ],
     rho,
     crosswind,
@@ -108,7 +113,8 @@ export function predictKickPosterior(
   windMph: number,
   windAngleDeg: number,
   elevationFt: number,
-  kicker: KickerProfile
+  kicker: KickerProfile,
+  hasPrecip = false
 ): KickPosterior {
   const { x, rho, crosswind, axial } = buildKickFeatures(
     dist,
@@ -116,10 +122,11 @@ export function predictKickPosterior(
     tempF,
     windMph,
     windAngleDeg,
-    elevationFt
+    elevationFt,
+    hasPrecip
   );
-  const beta = labData.interactive.kick_beta;
-  const cov = labData.interactive.kick_cov_fixed;
+  const beta = NFL_RUNTIME_DATA.interactive.kick_beta;
+  const cov = NFL_RUNTIME_DATA.interactive.kick_cov_fixed;
 
   let etaFixed = 0;
   for (let i = 0; i < beta.length; i++) {
@@ -167,7 +174,7 @@ const DOME_REF_X50 = buildKickFeatures(
   0,
   DOME_REFERENCE_ELEVATION_FT
 ).x;
-const KICK_BETA = labData.interactive.kick_beta;
+const KICK_BETA = NFL_RUNTIME_DATA.interactive.kick_beta;
 const DOME_ETA_50 = DOME_REF_X50.reduce((acc, xi, i) => acc + xi * (KICK_BETA[i] ?? 0), 0);
 const DOME_SLOPE_LO = KICK_BETA[1] ?? -0.1;
 const DOME_SLOPE_HI = DOME_SLOPE_LO + (KICK_BETA[2] ?? 0);

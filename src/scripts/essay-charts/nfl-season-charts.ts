@@ -31,8 +31,8 @@ interface MistakeRow {
 const MISTAKE_ROWS: MistakeRow[] = [
   { label: "Punted when math says go", shortLabel: "Punted → Go", share: 47, highlight: true },
   { label: "Kicked FG when math says go", shortLabel: "FG → Go", share: 33, highlight: true },
-  { label: "Punted when math says kick", shortLabel: "Punted → FG", share: 12, highlight: false },
-  { label: "Went for it when math says kick", shortLabel: "Go → FG", share: 4, highlight: false },
+  { label: "Punted when math says kick", shortLabel: "Punted → FG", share: 13, highlight: false },
+  { label: "Went for it when math says kick", shortLabel: "Go → FG", share: 5, highlight: false },
   {
     label: "Kicked or went when math says punt",
     shortLabel: "Go/FG → Punt",

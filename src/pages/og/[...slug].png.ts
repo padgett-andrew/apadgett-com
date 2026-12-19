@@ -21,7 +21,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
       params: { slug: "home" },
       props: {
         card: {
-          title: `${profile.name} — ${profile.headline}`,
+          title: profile.headline,
           description: profile.homeBio,
           meta: profile.location,
           accent: "blue",
@@ -52,7 +52,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
       params: { slug: "cv" },
       props: {
         card: {
-          title: `${profile.name} — CV`,
+          title: "Experience & CV",
           description: profile.cvSummary,
           meta: `${profile.headline} · ${profile.location}`,
           accent: "blue",

@@ -42,5 +42,24 @@ import BaseLayout from "../../../layouts/BaseLayout.astro";
     <div class="mt-10">
       <ScreeningLab />
     </div>
+
+    <footer class="mt-12 border-t border-border/60 pt-6 text-sm no-print">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <a
+          href="/projects/decision-lab"
+          class="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-text-secondary transition-colors hover:text-text sm:min-h-0"
+        >
+          <span aria-hidden="true">&larr;</span>
+          Decision Lab
+        </a>
+        <a
+          href="/projects/decision-lab/nfl-fourth-down"
+          class="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+        >
+          Next study: NFL 4th Downs
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </footer>
   </article>
 </BaseLayout>

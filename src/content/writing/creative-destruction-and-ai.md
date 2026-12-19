@@ -44,7 +44,8 @@ Tax policy deserves the same scrutiny. The US tax code [taxes human labor heavil
     <button type="button" class="editorial-tab" data-chart-mode="era" aria-pressed="false">Software Over Time</button>
   </div>
   <div class="editorial-chart-stage">
-    <svg class="editorial-chart-svg" role="img" aria-label="Comparison of US effective marginal tax rates on human labor versus software and equipment capital"></svg>
+    <svg class="editorial-chart-svg" viewBox="0 0 640 180" role="img" aria-label="Comparison of US effective marginal tax rates on human labor versus software and equipment capital"></svg>
+    <noscript><p class="editorial-chart-noscript">Effective US marginal tax rates vs. optimal benchmark (Acemoglu, Manera, and Restrepo 2020): human labor 25.5% current vs. 18.2% optimal; software and equipment 5.0% current vs. 26.7% optimal.</p></noscript>
   </div>
   <figcaption class="editorial-chart-caption">Source: Daron Acemoglu, Andrea Manera, and Pascual Restrepo, <a href="https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/">"Does the U.S. Tax Code Favor Automation?"</a> Brookings Papers on Economic Activity (2020).</figcaption>
 </figure>

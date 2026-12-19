@@ -24,7 +24,11 @@ const additionalProjects = allProjects.filter((p) => !p.data.featured);
     </div>
 
     <div class="space-y-14 sm:space-y-16">
-      {featuredProjects.map((project) => <ProjectShowcase project={project} headingLevel="h2" />)}
+      {
+        featuredProjects.map((project, idx) => (
+          <ProjectShowcase project={project} headingLevel="h2" eager={idx === 0} />
+        ))
+      }
     </div>
 
     {

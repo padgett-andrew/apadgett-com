@@ -24,7 +24,7 @@ export const LAMBEAU_SCENARIOS: readonly LambeauRow[] = [
   },
   {
     label: "30°F Lambeau · no timeout",
-    shortLabel: "30°F · no TO",
+    shortLabel: "30°F, no timeout",
     makeMean: 47.6,
     makeLow: 38.2,
     makeHigh: 57.0,
@@ -34,7 +34,7 @@ export const LAMBEAU_SCENARIOS: readonly LambeauRow[] = [
   },
   {
     label: "30°F · burned timeout",
-    shortLabel: "30°F · burned TO",
+    shortLabel: "30°F + timeout",
     makeMean: 47.6,
     makeLow: 38.2,
     makeHigh: 57.0,
@@ -48,7 +48,7 @@ export function mountNflLambeauChart(figure: HTMLElement, svg: SVGSVGElement): v
   observeChart(figure, svg, (W) => {
     clearSvg(svg);
     const compact = W < 544;
-    const padL = compact ? 110 : 178;
+    const padL = compact ? 118 : 178;
     const padR = compact ? 54 : 64;
     const padT = compact ? 48 : 42;
     const padB = 30;
