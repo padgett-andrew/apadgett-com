@@ -1,4 +1,12 @@
-import { addText, bindModeTabs, clearSvg, measureWidth, observeChart, svgEl } from "./svg";
+import {
+  addSvgText,
+  bindModeTabs,
+  clearSvg,
+  measureSvgWidth,
+  observeChart,
+  renderVerticalAxisGrid,
+  svgEl,
+} from "../lib/svg";
 
 interface RepoCeilingRow {
   label: string;
@@ -95,40 +103,12 @@ const GOVERNED_COUNT = GOVERNED_ROWS.length;
 const TOTAL_GOVERNED_FILES = GOVERNED_ROWS.reduce((sum, r) => sum + r.files, 0);
 const GOVERNED_BY_SCALE = [...GOVERNED_ROWS].sort((a, b) => b.files - a.files);
 
-function renderNumericGrid(
-  svg: SVGSVGElement,
-  ticks: readonly number[],
-  xOf: (val: number) => number,
-  padT: number,
-  plotBottom: number,
-  labelY: number
-): void {
-  for (const t of ticks) {
-    const x = xOf(t);
-    svg.appendChild(
-      svgEl("line", {
-        x1: x.toFixed(1),
-        y1: padT,
-        x2: x.toFixed(1),
-        y2: plotBottom,
-        class: "ec-grid",
-      })
-    );
-    addText(svg, `${t}`, {
-      x: x.toFixed(1),
-      y: labelY,
-      "text-anchor": "middle",
-      class: "ec-num-muted",
-    });
-  }
-}
-
 function renderCeilingLegend(svg: SVGSVGElement, padL: number, compact: boolean): void {
   const lx = compact ? 4 : padL;
   svg.appendChild(
     svgEl("rect", { x: lx, y: 6, width: 11, height: 10, rx: 2, class: "ec-bar-sage" })
   );
-  addText(svg, "With 500-line gate", {
+  addSvgText(svg, "With 500-line gate", {
     x: lx + 16,
     y: 15,
     class: "ec-label",
@@ -158,7 +138,7 @@ function renderCeilingMode(svg: SVGSVGElement, W: number, compact: boolean): voi
   renderCeilingLegend(svg, padL, compact);
 
   const ticks = compact ? [0, 500, 1000] : [0, 250, 500, 750, 1000];
-  renderNumericGrid(svg, ticks, xOf, padT, H - padB, H - 8);
+  renderVerticalAxisGrid(svg, ticks, xOf, { padT, plotBottom: H - padB, labelY: H - 8 });
 
   const xCap = xOf(500);
   svg.appendChild(
@@ -170,7 +150,7 @@ function renderCeilingMode(svg: SVGSVGElement, W: number, compact: boolean): voi
       class: "ec-threshold-line",
     })
   );
-  addText(svg, "500-line CI cap", {
+  addSvgText(svg, "500-line CI cap", {
     x: xCap.toFixed(1),
     y: padT - 11,
     "text-anchor": "middle",
@@ -199,7 +179,7 @@ function renderCeilingMode(svg: SVGSVGElement, W: number, compact: boolean): voi
         class: "ec-bar-warn",
       })
     );
-    addText(svg, compact ? "Before 500-line gate" : "Before adding the 500-line gate", {
+    addSvgText(svg, compact ? "Before 500-line gate" : "Before adding the 500-line gate", {
       x: padL + 16,
       y: (divBaseY + 23).toFixed(1),
       class: "ec-label ec-halo",
@@ -210,7 +190,7 @@ function renderCeilingMode(svg: SVGSVGElement, W: number, compact: boolean): voi
     const offset = idx >= GOVERNED_COUNT ? gapAfterGoverned : 0;
     const cy = padT + idx * rowH + offset + rowH * 0.5;
 
-    addText(svg, compact ? row.shortLabel : row.label, {
+    addSvgText(svg, compact ? row.shortLabel : row.label, {
       x: padL - 10,
       y: cy + 4,
       "text-anchor": "end",
@@ -229,7 +209,7 @@ function renderCeilingMode(svg: SVGSVGElement, W: number, compact: boolean): voi
       })
     );
 
-    addText(svg, `${row.maxLines}`, {
+    addSvgText(svg, `${row.maxLines}`, {
       x: (padL + bw + 6).toFixed(1),
       y: cy + 4,
       class: row.governed ? "ec-num-muted ec-halo" : "ec-num-warn ec-halo",
@@ -257,7 +237,7 @@ function renderScaleMode(svg: SVGSVGElement, W: number, compact: boolean): void 
     `Horizontal bar chart showing governed source file counts across ${GOVERNED_COUNT} size-gated codebases totaling ${TOTAL_GOVERNED_FILES} files${leaderNote}.`
   );
 
-  addText(
+  addSvgText(
     svg,
     compact
       ? `${TOTAL_GOVERNED_FILES} governed files · ${GOVERNED_COUNT} codebases`
@@ -273,13 +253,13 @@ function renderScaleMode(svg: SVGSVGElement, W: number, compact: boolean): void 
   const xOf = (n: number) => padL + (n / maxFiles) * plotW;
 
   const ticks = compact ? [0, 250, 500] : [0, 100, 200, 300, 400, 500];
-  renderNumericGrid(svg, ticks, xOf, padT, H - padB, H - 8);
+  renderVerticalAxisGrid(svg, ticks, xOf, { padT, plotBottom: H - padB, labelY: H - 8 });
 
   GOVERNED_BY_SCALE.forEach((row, idx) => {
     const cy = padT + idx * rowH + rowH * 0.5;
     const isLargest = idx === 0;
 
-    addText(svg, compact ? row.shortLabel : row.label, {
+    addSvgText(svg, compact ? row.shortLabel : row.label, {
       x: padL - 10,
       y: cy + 4,
       "text-anchor": "end",
@@ -298,7 +278,7 @@ function renderScaleMode(svg: SVGSVGElement, W: number, compact: boolean): void 
       })
     );
 
-    addText(svg, `${row.files}`, {
+    addSvgText(svg, `${row.files}`, {
       x: (padL + bw + 6).toFixed(1),
       y: cy + 4,
       class: isLargest ? "ec-num-accent ec-halo" : "ec-num-pos ec-halo",
@@ -324,7 +304,7 @@ export function mountGovernanceCeilingChart(figure: HTMLElement, svg: SVGSVGElem
   let renderFn = (_w: number) => {};
   const getMode = bindModeTabs(figure, "ceiling", (mode) => {
     syncSubtitle(mode);
-    renderFn(measureWidth(svg));
+    renderFn(measureSvgWidth(svg));
   });
 
   syncSubtitle(getMode());

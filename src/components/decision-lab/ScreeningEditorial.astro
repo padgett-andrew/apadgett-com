@@ -2,11 +2,19 @@
 import screeningData from "../../data/decision-lab-screening.json";
 
 const byId = new Map(screeningData.presets.map((p) => [p.id, p]));
-const mri = byId.get("whole_body_mri")!;
-const rare = byId.get("rare_disease")!;
-const mammo40 = byId.get("mammography_40s")!;
-const mammo60 = byId.get("mammography_60s")!;
-const ai = byId.get("ai_escalation")!;
+function requirePreset(id: string) {
+  const preset = byId.get(id);
+  if (!preset) {
+    throw new Error(`Missing required screening preset "${id}" in decision-lab-screening.json`);
+  }
+  return preset;
+}
+
+const mri = requirePreset("whole_body_mri");
+const rare = requirePreset("rare_disease");
+const mammo40 = requirePreset("mammography_40s");
+const mammo60 = requirePreset("mammography_60s");
+const ai = requirePreset("ai_escalation");
 
 const mriFlipPct =
   (mri.regimes.intervals_default_rho.find((i) => i.regime === "never_test")?.p_max ?? 0.0274) * 100;
@@ -17,7 +25,7 @@ const aiRho = ai.cohort_1000.two_stage_default_rho;
 
 <div class="border-t border-border/50 pt-10 sm:pt-12">
   <div class="prose-editorial">
-    <h2 class="!mt-0">Why Rare Conditions Overwhelm Accurate Tests</h2>
+    <h2 class="mt-0">Why Rare Conditions Overwhelm Accurate Tests</h2>
     <p>
       A 99%-accurate test sounds almost foolproof, which is why{" "}
       <a

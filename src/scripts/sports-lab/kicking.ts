@@ -1,9 +1,19 @@
 import labData from "../../data/decision-lab-nfl.json";
+import { GAUSS_HERMITE_11_NODES, GAUSS_HERMITE_11_WEIGHTS } from "../lib/quadrature";
 import type { KickerProfile, KickPosterior } from "./types";
 
 const STANDARD_DOME_AIR_DENSITY = labData.meta.standard_dome_air_density;
+export const DOME_REFERENCE_ELEVATION_FT = 10;
+export const ISOTROPIC_WIND_FACTOR = 2 / Math.PI;
+
 const R_DRY = 287.058;
 const R_VAPOR = 461.495;
+const LONG_FG_YARDS = 50;
+const HINGE_DISTANCE_YARDS = 52;
+const DOME_EQUIV_MIN_YARDS = 25;
+const DOME_EQUIV_MAX_YARDS = 80;
+
+export { GAUSS_HERMITE_11_NODES, GAUSS_HERMITE_11_WEIGHTS };
 
 export function expit(x: number): number {
   if (x >= 0) {
@@ -36,14 +46,25 @@ export function buildKickFeatures(
   elevationFt: number
 ): { x: number[]; rho: number; crosswind: number; axial: number } {
   const effTemp = isOutdoor ? tempF : 70;
-  const effWind = isOutdoor ? windMph : 0;
+  const effWind = isOutdoor ? Math.max(0, windMph) : 0;
   const rho = computeAirDensity(effTemp, elevationFt, isOutdoor);
-  const rad = (windAngleDeg * Math.PI) / 180;
-  const crosswind = isOutdoor ? Math.abs(effWind * Math.sin(rad)) : 0;
-  const axial = isOutdoor ? Math.abs(effWind * Math.cos(rad)) : 0;
 
-  const distC = dist - 50;
-  const distLongHinge = Math.max(0, dist - 52);
+  let crosswind = 0;
+  let axial = 0;
+  if (isOutdoor && effWind > 0) {
+    if (!Number.isFinite(windAngleDeg) || windAngleDeg < 0) {
+      // Unknown wind direction: exact isotropic expectation E[|sin(theta)|] = E[|cos(theta)|] = 2/pi
+      crosswind = effWind * ISOTROPIC_WIND_FACTOR;
+      axial = effWind * ISOTROPIC_WIND_FACTOR;
+    } else {
+      const rad = (windAngleDeg * Math.PI) / 180;
+      crosswind = Math.abs(effWind * Math.sin(rad));
+      axial = Math.abs(effWind * Math.cos(rad));
+    }
+  }
+
+  const distC = dist - LONG_FG_YARDS;
+  const distLongHinge = Math.max(0, dist - HINGE_DISTANCE_YARDS);
   const seasonC = 2026 - 2021;
   const outdoorNum = isOutdoor ? 1 : 0;
   const airDensityDelta = (rho - STANDARD_DOME_AIR_DENSITY) * 10;
@@ -67,20 +88,6 @@ export function buildKickFeatures(
     axial,
   };
 }
-
-// Exact 11-point Gauss-Hermite nodes z_k = sqrt(2)*x_k and normalized weights w_k / sqrt(pi)
-// for standard normal expectations E[g(Z)], exact for polynomials up to degree 21.
-export const GAUSS_HERMITE_11_NODES: readonly number[] = [
-  -5.188001224374871, -3.936166607129977, -2.865123160643646, -1.876035020154846,
-  -0.9288689973810641, 0, 0.9288689973810641, 1.876035020154846, 2.865123160643646,
-  3.936166607129977, 5.188001224374871,
-];
-
-export const GAUSS_HERMITE_11_WEIGHTS: readonly number[] = [
-  8.121849790214924e-7, 0.0001956719302712231, 0.006720285235537279, 0.06613874607105788,
-  0.24224029987397, 0.3694083694083694, 0.24224029987397, 0.06613874607105788, 0.006720285235537279,
-  0.0001956719302712231, 8.121849790214924e-7,
-];
 
 export function expectedExpitNormal(mean: number, sd: number): number {
   if (sd <= 0) return expit(mean);
@@ -151,21 +158,32 @@ export function predictKickPosterior(
   };
 }
 
+// Precompute reference 70°F sea-level dome linear predictor for exact O(1) piecewise-linear inversion
+const DOME_REF_X50 = buildKickFeatures(
+  LONG_FG_YARDS,
+  false,
+  70,
+  0,
+  0,
+  DOME_REFERENCE_ELEVATION_FT
+).x;
+const KICK_BETA = labData.interactive.kick_beta;
+const DOME_ETA_50 = DOME_REF_X50.reduce((acc, xi, i) => acc + xi * (KICK_BETA[i] ?? 0), 0);
+const DOME_SLOPE_LO = KICK_BETA[1] ?? -0.1;
+const DOME_SLOPE_HI = DOME_SLOPE_LO + (KICK_BETA[2] ?? 0);
+const DOME_ETA_52 = DOME_ETA_50 + (HINGE_DISTANCE_YARDS - LONG_FG_YARDS) * DOME_SLOPE_LO;
+
+/**
+ * Exact O(1) analytical inverse: 70°F sea-level dome distance matching fixed-effects log-odds.
+ * Mirrors `HierarchicalKickModel.dome_equivalent_distance` in `decision-lab`.
+ */
 export function domeEquivalentDistance(targetEtaFixed: number): number {
-  const beta = labData.interactive.kick_beta;
-  let bestD = 59;
-  let bestErr = Number.POSITIVE_INFINITY;
-  for (let d = 30; d <= 75; d += 0.1) {
-    const { x } = buildKickFeatures(d, false, 70, 0, 0, 10);
-    let eta = 0;
-    for (let i = 0; i < beta.length; i++) {
-      eta += (x[i] ?? 0) * (beta[i] ?? 0);
-    }
-    const err = Math.abs(eta - targetEtaFixed);
-    if (err < bestErr) {
-      bestErr = err;
-      bestD = d;
-    }
+  if (DOME_SLOPE_LO >= 0 || DOME_SLOPE_HI >= 0) {
+    return LONG_FG_YARDS;
   }
-  return bestD;
+  const rawDist =
+    targetEtaFixed >= DOME_ETA_52
+      ? LONG_FG_YARDS + (targetEtaFixed - DOME_ETA_50) / DOME_SLOPE_LO
+      : HINGE_DISTANCE_YARDS + (targetEtaFixed - DOME_ETA_52) / DOME_SLOPE_HI;
+  return Math.max(DOME_EQUIV_MIN_YARDS, Math.min(DOME_EQUIV_MAX_YARDS, rawDist));
 }

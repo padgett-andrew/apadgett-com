@@ -2,31 +2,14 @@
 import labData from "../../data/decision-lab-nfl.json";
 
 const { validation } = labData;
-
-const calW = 320;
-const calH = 220;
-const calPadL = 40;
-const calPadR = 12;
-const calPadT = 14;
-const calPadB = 30;
-const calPlotW = calW - calPadL - calPadR;
-const calPlotH = calH - calPadT - calPadB;
-const calX = (v: number) => calPadL + ((v - 0.5) / 0.5) * calPlotW;
-const calY = (v: number) => calPadT + ((1.0 - v) / 0.5) * calPlotH;
-const calBins = validation.kick_calibration_bins;
-const calLinePath = calBins
-  .map(
-    (b, i) => `${i === 0 ? "M" : "L"}${calX(b.pred_mean).toFixed(1)},${calY(b.obs_rate).toFixed(1)}`
-  )
-  .join(" ");
 ---
 
 <div class="grid items-start gap-10 border-t border-border/50 pt-10 sm:pt-12 lg:grid-cols-12">
   <!-- Trust & Accuracy -->
   <div class="lg:col-span-5">
-    <h3 class="font-display text-xl font-medium text-text">
+    <h2 class="font-display text-xl font-medium text-text">
       How Accurate Is the Model on New Seasons?
-    </h3>
+    </h2>
     <p class="mt-2 text-sm leading-relaxed text-text-secondary">
       Trained only on 2016&ndash;2023 kicks and tested on{" "}
       <strong class="num font-semibold text-text">
@@ -38,45 +21,11 @@ const calLinePath = calBins
     </p>
 
     <svg
-      viewBox={`0 0 ${calW} ${calH}`}
+      id="lab-calibration-svg"
       class="mt-4 block h-auto w-full"
       role="img"
       aria-label="Predicted versus actual make rate on 2024 to 2026 kicks, highlighting where long kicks beat predictions by 5 to 6 percentage points"
-    >
-      <line x1={calX(0.5)} y1={calY(0.5)} x2={calX(1.0)} y2={calY(1.0)} class="lab-dome-curve" />
-      {
-        [0.5, 0.65, 0.8, 0.95].map((t) => (
-          <>
-            <line x1={calPadL} y1={calY(t)} x2={calW - calPadR} y2={calY(t)} class="lab-grid-line" />
-            <text x={calPadL - 6} y={calY(t) + 4} text-anchor="end" class="lab-axis-label">
-              {Math.round(t * 100)}%
-            </text>
-            <text x={calX(t)} y={calH - 10} text-anchor="middle" class="lab-axis-label">
-              {Math.round(t * 100)}%
-            </text>
-          </>
-        ))
-      }
-      <path d={calLinePath} class="lab-active-curve" />
-      {
-        calBins.map((b, i) => {
-          const isDriftBin = i < 2;
-          return (
-            <circle
-              cx={calX(b.pred_mean).toFixed(1)}
-              cy={calY(b.obs_rate).toFixed(1)}
-              r={isDriftBin ? "5.2" : "4.5"}
-              class={isDriftBin ? "lab-marker-neg" : "lab-cal-dot"}
-            >
-              <title>
-                Predicted {(b.pred_mean * 100).toFixed(1)}% vs Actual {(b.obs_rate * 100).toFixed(1)}%
-                ({b.n} kicks)
-              </title>
-            </circle>
-          );
-        })
-      }
-    </svg>
+    />
     <p class="mt-1 text-center text-xs text-muted">
       Predicted (horizontal) vs. actual make rate; amber dots mark long kicks.
     </p>
@@ -84,9 +33,9 @@ const calLinePath = calBins
 
   <!-- Selection Bias -->
   <div class="lg:col-span-7">
-    <h3 class="font-display text-xl font-medium text-text">
+    <h2 class="font-display text-xl font-medium text-text">
       Why Cold-Weather Kick Stats Look Better Than They Are
-    </h3>
+    </h2>
     <p class="mt-2 text-sm leading-relaxed text-text-secondary">
       From the opponent&rsquo;s 40&ndash;44 yard line outside the end of a half, coaches attempt
       field goals <strong class="text-text">6&times; less often</strong> in freezing weather than
@@ -97,7 +46,12 @@ const calLinePath = calBins
       of freezing 58+ yard attempts come at the end of a half, when a miss carries no downside.
     </p>
 
-    <div class="mt-4 overflow-x-auto">
+    <div
+      class="mt-4 overflow-x-auto"
+      tabindex="0"
+      role="region"
+      aria-label="Fourth-down field goal attempt and make rates by weather condition"
+    >
       <table class="w-full text-left text-xs sm:text-[13px]">
         <thead>
           <tr class="border-b border-border/60 text-xs text-muted">

@@ -1,8 +1,36 @@
-import { evaluateState, type KickerProfile, type LabState } from "./model";
+import {
+  buildChartBandPath,
+  buildChartLinePath,
+  computeChartLeftPad,
+} from "@apadgett/design/charts";
+import { addSvgText, clearSvg, measureSvgWidth, svgEl } from "../lib/svg";
+import {
+  DOME_REFERENCE_ELEVATION_FT,
+  evaluateEwpaPoint,
+  type KickerProfile,
+  type LabState,
+} from "./model";
+
+const MIN_DIST = 42;
+const MAX_DIST = 66;
 
 export function formatClock(gsr: number): string {
-  const qtr = gsr > 900 ? "Q3" : "Q4";
-  const rem = gsr > 900 ? gsr - 900 : gsr;
+  const clamped = Math.max(0, Math.min(3600, Math.round(gsr)));
+  let qtr: string;
+  let rem: number;
+  if (clamped > 2700) {
+    qtr = "Q1";
+    rem = clamped - 2700;
+  } else if (clamped > 1800) {
+    qtr = "Q2";
+    rem = clamped - 1800;
+  } else if (clamped > 900) {
+    qtr = "Q3";
+    rem = clamped - 900;
+  } else {
+    qtr = "Q4";
+    rem = clamped;
+  }
   const m = Math.floor(rem / 60);
   const s = Math.floor(rem % 60);
   return `${qtr} ${m}:${s.toString().padStart(2, "0")}`;
@@ -11,14 +39,6 @@ export function formatClock(gsr: number): string {
 export function fmtSigned(val: number, digits = 2, suffix = "%"): string {
   const sign = val >= 0 ? "+" : "−";
   return `${sign}${Math.abs(val).toFixed(digits)}${suffix}`;
-}
-
-function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement {
-  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    el.setAttribute(k, String(v));
-  }
-  return el;
 }
 
 interface EwpaChartGeom {
@@ -35,10 +55,13 @@ interface EwpaChartGeom {
   yScale: (y: number) => number;
 }
 
-function renderEwpaAxes(svg: SVGSVGElement, state: LabState, geom: EwpaChartGeom): void {
-  const yTicks = 4;
-  for (let i = 0; i <= yTicks; i++) {
-    const val = geom.minY + ((geom.maxY - geom.minY) * i) / yTicks;
+function renderEwpaAxes(
+  svg: SVGSVGElement,
+  state: LabState,
+  yTickVals: readonly number[],
+  geom: EwpaChartGeom
+): void {
+  for (const val of yTickVals) {
     const y = geom.yScale(val);
     svg.appendChild(
       svgEl("line", {
@@ -49,27 +72,23 @@ function renderEwpaAxes(svg: SVGSVGElement, state: LabState, geom: EwpaChartGeom
         class: "lab-grid-line",
       })
     );
-    const lbl = svgEl("text", {
+    addSvgText(svg, `${val >= 0 ? "+" : "−"}${Math.abs(val).toFixed(0)}%`, {
       x: geom.padL - 7,
       y: (y + 4).toFixed(1),
       "text-anchor": "end",
       class: "lab-axis-label",
     });
-    lbl.textContent = `${val >= 0 ? "+" : "−"}${Math.abs(val).toFixed(0)}%`;
-    svg.appendChild(lbl);
   }
 
-  const xTickDists = geom.isCompact ? [45, 52, 59, 65] : [45, 50, 55, 59, 65];
+  const xTickDists = geom.isCompact ? [42, 50, 58, 66] : [42, 48, 54, 60, 66];
   for (const d of xTickDists) {
     const x = geom.xScale(d);
-    const lbl = svgEl("text", {
+    addSvgText(svg, `${d} yd`, {
       x: x.toFixed(1),
       y: geom.H - 8,
       "text-anchor": "middle",
       class: d === state.kickDistance ? "lab-axis-label lab-axis-highlight" : "lab-axis-label",
     });
-    lbl.textContent = `${d} yd`;
-    svg.appendChild(lbl);
   }
 
   const y0 = geom.yScale(0);
@@ -83,35 +102,29 @@ function renderEwpaAxes(svg: SVGSVGElement, state: LabState, geom: EwpaChartGeom
     })
   );
 
-  const posLbl = svgEl("text", {
+  addSvgText(svg, "↑ Kicking better", {
     x: geom.W - geom.padR - 2,
     y: (geom.padT + 12).toFixed(1),
     "text-anchor": "end",
     class: "lab-zone-pos",
   });
-  posLbl.textContent = "↑ Kicking better";
-  svg.appendChild(posLbl);
-
-  const negLbl = svgEl("text", {
+  addSvgText(svg, "↓ Punting better", {
     x: (geom.padL + 6).toFixed(1),
     y: (geom.H - geom.padB - 8).toFixed(1),
     "text-anchor": "start",
     class: "lab-zone-neg",
   });
-  negLbl.textContent = "↓ Punting better";
-  svg.appendChild(negLbl);
 }
 
 function renderEwpaMarker(
   svg: SVGSVGElement,
-  state: LabState,
-  kicker: KickerProfile,
+  kickDistance: number,
+  ewpaMean: number,
   geom: EwpaChartGeom
 ): void {
-  const clampedD = Math.max(44, Math.min(66, state.kickDistance));
-  const curEval = evaluateState(state, kicker);
+  const clampedD = Math.max(MIN_DIST, Math.min(MAX_DIST, kickDistance));
   const mx = geom.xScale(clampedD);
-  const my = geom.yScale(curEval.ewpaMean);
+  const my = geom.yScale(ewpaMean);
 
   svg.appendChild(
     svgEl("line", {
@@ -127,53 +140,47 @@ function renderEwpaMarker(
       cx: mx.toFixed(1),
       cy: my.toFixed(1),
       r: 6.5,
-      class: curEval.ewpaMean >= 0 ? "lab-marker-pos" : "lab-marker-neg",
+      class: ewpaMean >= 0 ? "lab-marker-pos" : "lab-marker-neg",
     })
   );
 
   const placeLeft = clampedD >= 54;
-  const callout = svgEl("text", {
+  addSvgText(svg, `${kickDistance} yd · ${fmtSigned(ewpaMean, 1, "%")}`, {
     x: (placeLeft ? mx - 10 : mx + 10).toFixed(1),
     y: Math.max(geom.padT + 26, Math.min(geom.H - geom.padB - 24, my - 11)).toFixed(1),
     "text-anchor": placeLeft ? "end" : "start",
     class: "lab-axis-label lab-axis-highlight",
   });
-  callout.textContent = `${state.kickDistance} yd · ${fmtSigned(curEval.ewpaMean, 1, "%")}`;
-  svg.appendChild(callout);
 }
 
-export function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: KickerProfile): void {
-  // Match viewBox width 1:1 to rendered container width so text stays true 12px CSS pixels on mobile
-  const measuredW = Math.round(svg.getBoundingClientRect().width);
-  const W = measuredW >= 240 ? Math.min(680, measuredW) : 340;
+export function renderEwpaChart(
+  svg: SVGSVGElement,
+  state: LabState,
+  kicker: KickerProfile,
+  activeEwpaMean?: number
+): void {
+  const W = measureSvgWidth(svg, 240, 680, 340);
   const isCompact = W < 440;
   const H = isCompact ? 245 : 275;
-  const padL = isCompact ? 46 : 52;
-  const padR = isCompact ? 14 : 22;
-  const padT = 24;
-  const padB = 34;
-  const plotW = W - padL - padR;
-  const plotH = H - padT - padB;
-
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
   const dists: number[] = [];
-  for (let d = 44; d <= 66; d++) dists.push(d);
+  for (let d = MIN_DIST; d <= MAX_DIST; d++) dists.push(d);
 
   const curPts = dists.map((d) => ({
     d,
-    res: evaluateState({ ...state, kickDistance: d }, kicker),
+    res: evaluateEwpaPoint({ ...state, kickDistance: d }, kicker),
   }));
   const domePts = dists.map((d) => ({
     d,
-    res: evaluateState(
+    res: evaluateEwpaPoint(
       {
         ...state,
         kickDistance: d,
         isOutdoor: false,
         tempF: 70,
         windMph: 0,
-        elevationFt: 10,
+        windAngleDeg: 0,
+        elevationFt: DOME_REFERENCE_ELEVATION_FT,
         burnedTimeout: false,
       },
       kicker
@@ -188,7 +195,24 @@ export function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: Kic
   ];
   const minY = Math.floor(Math.min(...allY) - 0.5);
   const maxY = Math.ceil(Math.max(...allY) + 0.5);
-  const xScale = (d: number) => padL + ((d - 44) / (66 - 44)) * plotW;
+  const yTicks = 4;
+  const yTickVals = Array.from(
+    { length: yTicks + 1 },
+    (_, i) => minY + ((maxY - minY) * i) / yTicks
+  );
+  const padL = computeChartLeftPad(
+    yTickVals.map((v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)}%`),
+    isCompact ? 42 : 48
+  );
+  const padR = isCompact ? 14 : 22;
+  const padT = 24;
+  const padB = 34;
+  const plotW = Math.max(120, W - padL - padR);
+  const plotH = H - padT - padB;
+
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  const xScale = (d: number) => padL + ((d - MIN_DIST) / (MAX_DIST - MIN_DIST)) * plotW;
   const yScale = (y: number) => padT + ((maxY - y) / Math.max(0.5, maxY - minY)) * plotH;
   const geom: EwpaChartGeom = {
     W,
@@ -204,33 +228,152 @@ export function renderEwpaChart(svg: SVGSVGElement, state: LabState, kicker: Kic
     yScale,
   };
 
-  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  clearSvg(svg);
+  renderEwpaAxes(svg, state, yTickVals, geom);
 
-  renderEwpaAxes(svg, state, geom);
+  const xAt = (i: number) => xScale(dists[i] ?? MIN_DIST);
+  const bandPath = buildChartBandPath(
+    curPts.length,
+    curPts.map((p) => p.res.ewpaP05),
+    curPts.map((p) => p.res.ewpaP95),
+    xAt,
+    yScale
+  );
+  if (bandPath) {
+    svg.appendChild(svgEl("path", { d: bandPath, class: "lab-ci-band" }));
+  }
 
-  const upper = curPts.map((p) => `${xScale(p.d).toFixed(1)},${yScale(p.res.ewpaP95).toFixed(1)}`);
-  const lower = curPts
-    .map((p) => `${xScale(p.d).toFixed(1)},${yScale(p.res.ewpaP05).toFixed(1)}`)
-    .reverse();
+  const domePath = buildChartLinePath(
+    domePts.map((p) => p.res.ewpaMean),
+    xAt,
+    yScale
+  );
+  if (domePath) {
+    svg.appendChild(svgEl("path", { d: domePath, class: "lab-dome-curve" }));
+  }
+
+  const curPath = buildChartLinePath(
+    curPts.map((p) => p.res.ewpaMean),
+    xAt,
+    yScale
+  );
+  if (curPath) {
+    svg.appendChild(svgEl("path", { d: curPath, class: "lab-active-curve" }));
+  }
+
+  const markerEwpa =
+    activeEwpaMean ??
+    curPts[state.kickDistance - MIN_DIST]?.res.ewpaMean ??
+    evaluateEwpaPoint(state, kicker).ewpaMean;
+  renderEwpaMarker(svg, state.kickDistance, markerEwpa, geom);
+}
+
+export interface CalibrationBin {
+  readonly pred_mean: number;
+  readonly obs_rate: number;
+  readonly n: number;
+}
+
+export function renderCalibrationChart(svg: SVGSVGElement, bins: readonly CalibrationBin[]): void {
+  const W = measureSvgWidth(svg, 240, 520, 320);
+  const H = Math.max(210, Math.min(275, Math.round(W * 0.66)));
+  const ticks = [0.5, 0.65, 0.8, 0.95] as const;
+  const padL = computeChartLeftPad(
+    ticks.map((t) => `${Math.round(t * 100)}%`),
+    40
+  );
+  const padR = 14;
+  const padT = 16;
+  const padB = 30;
+  const plotW = Math.max(120, W - padL - padR);
+  const plotH = H - padT - padB;
+
+  const calX = (v: number) => padL + ((v - 0.5) / 0.5) * plotW;
+  const calY = (v: number) => padT + ((1.0 - v) / 0.5) * plotH;
+
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  clearSvg(svg);
+
   svg.appendChild(
-    svgEl("polygon", { points: [...upper, ...lower].join(" "), class: "lab-ci-band" })
+    svgEl("line", {
+      x1: calX(0.5).toFixed(1),
+      y1: calY(0.5).toFixed(1),
+      x2: calX(1.0).toFixed(1),
+      y2: calY(1.0).toFixed(1),
+      class: "lab-dome-curve",
+    })
   );
 
-  const domePath = domePts
-    .map(
-      (p, i) =>
-        `${i === 0 ? "M" : "L"}${xScale(p.d).toFixed(1)},${yScale(p.res.ewpaMean).toFixed(1)}`
-    )
-    .join(" ");
-  svg.appendChild(svgEl("path", { d: domePath, class: "lab-dome-curve" }));
+  for (const t of ticks) {
+    const y = calY(t);
+    const label = `${Math.round(t * 100)}%`;
+    svg.appendChild(
+      svgEl("line", {
+        x1: padL,
+        y1: y.toFixed(1),
+        x2: W - padR,
+        y2: y.toFixed(1),
+        class: "lab-grid-line",
+      })
+    );
+    addSvgText(svg, label, {
+      x: padL - 6,
+      y: (y + 4).toFixed(1),
+      "text-anchor": "end",
+      class: "lab-axis-label",
+    });
+    addSvgText(svg, label, {
+      x: calX(t).toFixed(1),
+      y: H - 10,
+      "text-anchor": "middle",
+      class: "lab-axis-label",
+    });
+  }
 
-  const curPath = curPts
-    .map(
-      (p, i) =>
-        `${i === 0 ? "M" : "L"}${xScale(p.d).toFixed(1)},${yScale(p.res.ewpaMean).toFixed(1)}`
-    )
-    .join(" ");
-  svg.appendChild(svgEl("path", { d: curPath, class: "lab-active-curve" }));
+  const linePath = buildChartLinePath(
+    bins.map((b) => b.obs_rate),
+    (i) => calX(bins[i]?.pred_mean ?? 0.5),
+    calY
+  );
+  if (linePath) {
+    svg.appendChild(svgEl("path", { d: linePath, class: "lab-active-curve" }));
+  }
 
-  renderEwpaMarker(svg, state, kicker, geom);
+  bins.forEach((b, i) => {
+    const isDriftBin = i < 2;
+    const dot = svgEl("circle", {
+      cx: calX(b.pred_mean).toFixed(1),
+      cy: calY(b.obs_rate).toFixed(1),
+      r: isDriftBin ? 5.2 : 4.5,
+      class: isDriftBin ? "lab-marker-neg" : "lab-cal-dot",
+    });
+    const title = svgEl("title", {});
+    title.textContent = `Predicted ${(b.pred_mean * 100).toFixed(1)}% vs Actual ${(b.obs_rate * 100).toFixed(1)}% (${b.n} kicks)`;
+    dot.appendChild(title);
+    svg.appendChild(dot);
+  });
+}
+
+export function syncFlagshipGapBar(svg: SVGSVGElement | null): void {
+  if (!svg) return;
+  const width = Math.round(svg.getBoundingClientRect().width);
+  if (width < 120) return;
+  const pad = 8;
+  const trackW = Math.max(100, width - pad * 2);
+  const pctX = (pct: number) => pad + (Math.max(0, Math.min(100, pct)) / 100) * trackW;
+  const pMake = Number(svg.dataset.pMake ?? "0");
+  const pLo = Number(svg.dataset.pLo ?? "0");
+  const pHi = Number(svg.dataset.pHi ?? "0");
+  const beBurn = Number(svg.dataset.beBurn ?? "0");
+
+  svg.setAttribute("viewBox", `0 0 ${width} 34`);
+  svg.querySelector("[data-gap-track]")?.setAttribute("width", trackW.toFixed(1));
+  const rangeEl = svg.querySelector("[data-gap-range]");
+  rangeEl?.setAttribute("x", pctX(pLo).toFixed(1));
+  rangeEl?.setAttribute("width", (pctX(pHi) - pctX(pLo)).toFixed(1));
+  svg.querySelector("[data-gap-dot]")?.setAttribute("cx", pctX(pMake).toFixed(1));
+  const burnX = pctX(beBurn).toFixed(1);
+  const burnEl = svg.querySelector("[data-gap-burn]");
+  burnEl?.setAttribute("x1", burnX);
+  burnEl?.setAttribute("x2", burnX);
 }
