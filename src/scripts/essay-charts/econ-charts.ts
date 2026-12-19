@@ -1,4 +1,12 @@
-import { addText, bindModeTabs, clearSvg, measureWidth, observeChart, svgEl } from "./svg";
+import {
+  addSvgText,
+  bindModeTabs,
+  clearSvg,
+  measureSvgWidth,
+  observeChart,
+  renderVerticalAxisGrid,
+  svgEl,
+} from "../lib/svg";
 
 interface TaxCompareRow {
   label: string;
@@ -41,33 +49,7 @@ const SOFTWARE_ERA_ROWS: EraRow[] = [
   { era: "Post-2017", rate: 5.0, note: "100% first-year write-off" },
 ];
 
-function renderPercentGrid(
-  svg: SVGSVGElement,
-  ticks: readonly number[],
-  xOf: (pct: number) => number,
-  padT: number,
-  plotBottom: number,
-  labelY: number
-): void {
-  for (const t of ticks) {
-    const x = xOf(t);
-    svg.appendChild(
-      svgEl("line", {
-        x1: x.toFixed(1),
-        y1: padT,
-        x2: x.toFixed(1),
-        y2: plotBottom,
-        class: "ec-grid",
-      })
-    );
-    addText(svg, `${t}%`, {
-      x: x.toFixed(1),
-      y: labelY,
-      "text-anchor": "middle",
-      class: "ec-num-muted",
-    });
-  }
-}
+const formatPct = (val: number) => `${val}%`;
 
 function renderCompareMode(svg: SVGSVGElement, W: number, compact: boolean): void {
   const padL = compact ? 114 : 158;
@@ -90,7 +72,7 @@ function renderCompareMode(svg: SVGSVGElement, W: number, compact: boolean): voi
   svg.appendChild(
     svgEl("rect", { x: lx, y: 7, width: 12, height: 10, rx: 2, class: "ec-bar-accent" })
   );
-  addText(svg, compact ? "Current US code" : "Current US tax code", {
+  addSvgText(svg, compact ? "Current US code" : "Current US tax code", {
     x: lx + 17,
     y: 16,
     class: "ec-label",
@@ -99,17 +81,22 @@ function renderCompareMode(svg: SVGSVGElement, W: number, compact: boolean): voi
   svg.appendChild(
     svgEl("rect", { x: l2, y: 7, width: 12, height: 10, rx: 2, class: "ec-bar-muted" })
   );
-  addText(svg, compact ? "Optimal" : "Optimal tax rate", {
+  addSvgText(svg, compact ? "Optimal" : "Optimal tax rate", {
     x: l2 + 17,
     y: 16,
     class: "ec-label",
   });
 
-  renderPercentGrid(svg, [0, 10, 20, 30], xOf, padT, H - padB, H - 8);
+  renderVerticalAxisGrid(svg, [0, 10, 20, 30], xOf, {
+    padT,
+    plotBottom: H - padB,
+    labelY: H - 8,
+    formatTick: formatPct,
+  });
 
   TAX_COMPARE_ROWS.forEach((row, idx) => {
     const top = padT + idx * rowH + 10;
-    addText(svg, compact ? row.shortLabel : row.label, {
+    addSvgText(svg, compact ? row.shortLabel : row.label, {
       x: padL - 10,
       y: top + 21,
       "text-anchor": "end",
@@ -127,7 +114,7 @@ function renderCompareMode(svg: SVGSVGElement, W: number, compact: boolean): voi
         class: "ec-bar-accent",
       })
     );
-    addText(svg, `${row.current.toFixed(1)}%`, {
+    addSvgText(svg, `${row.current.toFixed(1)}%`, {
       x: (padL + wCur + 6).toFixed(1),
       y: top + 12,
       class: "ec-num-accent",
@@ -144,7 +131,7 @@ function renderCompareMode(svg: SVGSVGElement, W: number, compact: boolean): voi
         class: "ec-bar-muted",
       })
     );
-    addText(svg, `${row.optimal.toFixed(1)}%`, {
+    addSvgText(svg, `${row.optimal.toFixed(1)}%`, {
       x: (padL + wOpt + 6).toFixed(1),
       y: top + 32,
       class: "ec-num-muted",
@@ -169,7 +156,12 @@ function renderEraMode(svg: SVGSVGElement, W: number, compact: boolean): void {
   const maxX = 30;
   const xOf = (pct: number) => padL + (pct / maxX) * plotW;
 
-  renderPercentGrid(svg, [0, 10, 20, 30], xOf, padT, H - padB, H - 8);
+  renderVerticalAxisGrid(svg, [0, 10, 20, 30], xOf, {
+    padT,
+    plotBottom: H - padB,
+    labelY: H - 8,
+    formatTick: formatPct,
+  });
 
   const xLabor = xOf(25.5);
   svg.appendChild(
@@ -181,7 +173,7 @@ function renderEraMode(svg: SVGSVGElement, W: number, compact: boolean): void {
       class: "ec-threshold-line",
     })
   );
-  addText(svg, "Human labor (25.5%)", {
+  addSvgText(svg, "Human labor (25.5%)", {
     x: Math.min(xLabor, W - 64).toFixed(1),
     y: 22,
     "text-anchor": "middle",
@@ -192,7 +184,7 @@ function renderEraMode(svg: SVGSVGElement, W: number, compact: boolean): void {
     const cy = padT + idx * rowH + rowH * 0.5;
     const isLatest = idx === SOFTWARE_ERA_ROWS.length - 1;
 
-    addText(svg, row.era, {
+    addSvgText(svg, row.era, {
       x: padL - 10,
       y: cy + 4,
       "text-anchor": "end",
@@ -210,14 +202,14 @@ function renderEraMode(svg: SVGSVGElement, W: number, compact: boolean): void {
         class: isLatest ? "ec-bar-accent" : "ec-bar-muted",
       })
     );
-    addText(svg, `~${row.rate.toFixed(0)}%`, {
+    addSvgText(svg, `~${row.rate.toFixed(0)}%`, {
       x: (padL + bw + 7).toFixed(1),
       y: cy + 4,
       class: isLatest ? "ec-num-accent" : "ec-num-muted",
     });
 
     if (!compact) {
-      addText(svg, row.note, {
+      addSvgText(svg, row.note, {
         x: W - 4,
         y: cy + 4,
         "text-anchor": "end",
@@ -237,7 +229,7 @@ export function mountEconTaxChart(figure: HTMLElement, svg: SVGSVGElement): void
   let renderFn = (_w: number) => {};
   const getMode = bindModeTabs(figure, "compare", (mode) => {
     syncSubtitle(mode);
-    renderFn(measureWidth(svg));
+    renderFn(measureSvgWidth(svg));
   });
 
   syncSubtitle(getMode());

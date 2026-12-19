@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { type AccentName, SANCTUARY_TOKENS } from "@apadgett/design/tokens";
 import satori, { type Font } from "satori";
 import sharp from "sharp";
+import { profile } from "../data/profile";
 
 export type OgAccent =
   "accent" | "blue" | "sage" | "plum" | "terracotta" | "cerulean" | "amber" | "teal";
@@ -10,7 +11,6 @@ export type OgAccent =
 export interface OgCardInput {
   title: string;
   description: string;
-  eyebrow?: string;
   meta?: string;
   accent?: OgAccent;
 }
@@ -109,7 +109,7 @@ function titleFontSize(title: string): number {
   return 40;
 }
 
-function buildOgHeader(palette: ResolvedOgPalette, rawEyebrow: string | undefined): SatoriNode {
+function buildOgHeader(palette: ResolvedOgPalette): SatoriNode {
   const monogram = box(
     {
       width: "48px",
@@ -125,7 +125,7 @@ function buildOgHeader(palette: ResolvedOgPalette, rawEyebrow: string | undefine
       fontSize: "21px",
       letterSpacing: "-0.02em",
     },
-    "AP"
+    profile.monogram
   );
 
   const brand = box({ display: "flex", flexDirection: "row", alignItems: "center", gap: "16px" }, [
@@ -133,32 +133,11 @@ function buildOgHeader(palette: ResolvedOgPalette, rawEyebrow: string | undefine
     box({ display: "flex", flexDirection: "column" }, [
       box(
         { fontSize: "20px", fontWeight: 600, color: DARK.text.text, letterSpacing: "-0.01em" },
-        "Andrew Padgett"
+        profile.name
       ),
       box({ fontSize: "14px", fontWeight: 400, color: DARK.text.muted }, "apadgett.com"),
     ]),
   ]);
-
-  const eyebrow = rawEyebrow?.trim();
-  const headerChildren: SatoriNode[] = [brand];
-  if (eyebrow) {
-    headerChildren.push(
-      box(
-        {
-          display: "flex",
-          alignItems: "center",
-          padding: "8px 18px",
-          borderRadius: "9999px",
-          backgroundColor: palette.soft,
-          color: palette.bright,
-          fontSize: "16px",
-          fontWeight: 600,
-          letterSpacing: "0.02em",
-        },
-        clampText(eyebrow, 40)
-      )
-    );
-  }
 
   return box(
     {
@@ -167,7 +146,7 @@ function buildOgHeader(palette: ResolvedOgPalette, rawEyebrow: string | undefine
       alignItems: "center",
       justifyContent: "space-between",
     },
-    headerChildren
+    [brand]
   );
 }
 
@@ -244,7 +223,7 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
   const title = clampText(input.title, 96);
   const description = clampText(input.description, 235);
   const trimmedMeta = input.meta?.trim();
-  const meta = trimmedMeta ? clampText(trimmedMeta, 68) : "Minneapolis, MN";
+  const meta = trimmedMeta ? clampText(trimmedMeta, 68) : profile.location;
 
   const cardInner = box(
     {
@@ -254,11 +233,7 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
       justifyContent: "space-between",
       margin: "42px 48px",
     },
-    [
-      buildOgHeader(palette, input.eyebrow),
-      buildOgBody(title, description),
-      buildOgFooter(palette, meta),
-    ]
+    [buildOgHeader(palette), buildOgBody(title, description), buildOgFooter(palette, meta)]
   );
 
   const card = box(

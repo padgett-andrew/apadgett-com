@@ -1,24 +1,17 @@
 import { buildChartLinePath, computeChartLeftPad } from "@apadgett/design/charts";
+import { addSvgText, clearSvg, measureSvgWidth, svgEl } from "../lib/svg";
 import {
   buildPrevalenceCurve,
+  evaluateScreening,
   formatPrevalencePct,
   formatRegimeLabel,
   formatRegimeShortLabel,
+  LOG_MAX_PREVALENCE,
+  LOG_MIN_PREVALENCE,
+  MAX_PREVALENCE,
+  MIN_PREVALENCE,
 } from "./math";
 import type { CurvePoint, RegimeId, ScreeningEvaluation, ScreeningParams } from "./types";
-
-function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement {
-  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    el.setAttribute(k, String(v));
-  }
-  return el;
-}
-
-const MIN_PREV = 0.0005;
-const MAX_PREV = 0.5;
-const LOG_MIN = Math.log10(MIN_PREV);
-const LOG_MAX = Math.log10(MAX_PREV);
 
 function regimeBandClass(regime: RegimeId): string {
   switch (regime) {
@@ -33,18 +26,6 @@ function regimeBandClass(regime: RegimeId): string {
   }
 }
 
-export interface RegimeCurveRenderState {
-  curve: CurvePoint[];
-  padL: number;
-  plotW: number;
-  W: number;
-  H: number;
-  padT: number;
-  padB: number;
-  xOfPrev: (p: number) => number;
-  yOfPpv: (ppv: number) => number;
-}
-
 interface CurveLayout {
   W: number;
   H: number;
@@ -54,6 +35,20 @@ interface CurveLayout {
   padB: number;
   plotW: number;
   plotH: number;
+  xOfPrev: (p: number) => number;
+  yOfPpv: (ppv: number) => number;
+}
+
+export interface RegimeCurveRenderState {
+  curve: CurvePoint[];
+  layout: CurveLayout;
+  focusLayer: SVGGElement;
+  padL: number;
+  plotW: number;
+  W: number;
+  H: number;
+  padT: number;
+  padB: number;
   xOfPrev: (p: number) => number;
   yOfPpv: (ppv: number) => number;
 }
@@ -76,7 +71,7 @@ function buildRegimeRuns(
 }
 
 function renderRegimeBands(
-  svg: SVGSVGElement,
+  layer: Element,
   curve: readonly CurvePoint[],
   layout: CurveLayout
 ): void {
@@ -97,7 +92,7 @@ function renderRegimeBands(
     const bandW = Math.max(0, x1 - x0);
     if (bandW < 1) continue;
 
-    svg.appendChild(
+    layer.appendChild(
       svgEl("rect", {
         x: x0.toFixed(1),
         y: layout.padT,
@@ -108,27 +103,24 @@ function renderRegimeBands(
     );
 
     if (bandW >= shortMinW) {
-      const label = svgEl("text", {
-        x: (x0 + bandW / 2).toFixed(1),
-        y: (layout.padT - 8).toFixed(1),
-        "text-anchor": "middle",
-        class: "scr-regime-label",
-      });
-      label.textContent =
-        bandW >= fullMinW ? formatRegimeLabel(run.regime) : formatRegimeShortLabel(run.regime);
-      svg.appendChild(label);
+      addSvgText(
+        layer,
+        bandW >= fullMinW ? formatRegimeLabel(run.regime) : formatRegimeShortLabel(run.regime),
+        {
+          x: (x0 + bandW / 2).toFixed(1),
+          y: (layout.padT - 8).toFixed(1),
+          "text-anchor": "middle",
+          class: "scr-regime-label",
+        }
+      );
     }
   }
 }
 
-function renderGridAxes(
-  svg: SVGSVGElement,
-  yTickVals: readonly number[],
-  layout: CurveLayout
-): void {
+function renderGridAxes(layer: Element, yTickVals: readonly number[], layout: CurveLayout): void {
   for (const val of yTickVals) {
     const y = layout.yOfPpv(val);
-    svg.appendChild(
+    layer.appendChild(
       svgEl("line", {
         x1: layout.padL,
         y1: y.toFixed(1),
@@ -137,20 +129,18 @@ function renderGridAxes(
         class: "lab-grid-line",
       })
     );
-    const lbl = svgEl("text", {
+    addSvgText(layer, `${Math.round(val * 100)}%`, {
       x: layout.padL - 7,
       y: (y + 4).toFixed(1),
       "text-anchor": "end",
       class: "lab-axis-label",
     });
-    lbl.textContent = `${Math.round(val * 100)}%`;
-    svg.appendChild(lbl);
   }
 
   const xTicks = layout.isCompact ? [0.001, 0.01, 0.1, 0.5] : [0.0005, 0.002, 0.01, 0.05, 0.2, 0.5];
   for (const p of xTicks) {
     const x = layout.xOfPrev(p);
-    svg.appendChild(
+    layer.appendChild(
       svgEl("line", {
         x1: x.toFixed(1),
         y1: layout.padT,
@@ -159,32 +149,13 @@ function renderGridAxes(
         class: "lab-grid-line",
       })
     );
-    const lbl = svgEl("text", {
+    addSvgText(layer, formatPrevalencePct(p), {
       x: x.toFixed(1),
       y: layout.H - 8,
       "text-anchor": "middle",
       class: "lab-axis-label",
     });
-    lbl.textContent = formatPrevalencePct(p);
-    svg.appendChild(lbl);
   }
-}
-
-function findNearestCurvePoint(
-  curve: readonly CurvePoint[],
-  targetPrev: number
-): CurvePoint | undefined {
-  let focusPoint = curve[0];
-  let bestDiff = Number.POSITIVE_INFINITY;
-  const targetLog = Math.log10(targetPrev);
-  for (const pt of curve) {
-    const diff = Math.abs(Math.log10(pt.prevalence) - targetLog);
-    if (diff < bestDiff) {
-      bestDiff = diff;
-      focusPoint = pt;
-    }
-  }
-  return focusPoint;
 }
 
 function placeFocusLabels(
@@ -225,50 +196,43 @@ function placeFocusLabels(
 }
 
 function renderFocusOverlay(
-  svg: SVGSVGElement,
-  curve: readonly CurvePoint[],
+  layer: SVGGElement,
   params: ScreeningParams,
   evalResult: ScreeningEvaluation,
   scrubPrev: number | null,
-  layout: CurveLayout
+  layout: CurveLayout,
+  scrubbedEval?: ScreeningEvaluation
 ): void {
+  clearSvg(layer);
   const focusPrev = scrubPrev ?? params.prevalence;
-  const clampedFocus = Math.max(MIN_PREV, Math.min(MAX_PREV, focusPrev));
+  const clampedFocus = Math.max(MIN_PREVALENCE, Math.min(MAX_PREVALENCE, focusPrev));
   const mx = layout.xOfPrev(clampedFocus);
-  const focusPoint = findNearestCurvePoint(curve, clampedFocus);
-  const usePoint = scrubPrev !== null && focusPoint !== undefined;
-  const singlePpv = usePoint ? focusPoint.ppvSingle : evalResult.single.ppv;
-  const twoStagePpv = usePoint ? focusPoint.ppvTwoStage : evalResult.twoStage.ppv;
+
+  // Evaluate exact PPV at clampedFocus during scrub so chart callout & text readout match identically
+  const focusEval =
+    scrubPrev !== null
+      ? (scrubbedEval ?? evaluateScreening({ ...params, prevalence: clampedFocus }))
+      : evalResult;
+  const singlePpv = focusEval.single.ppv;
+  const twoStagePpv = focusEval.twoStage.ppv;
   const singleY = layout.yOfPpv(singlePpv);
   const twoStageY = layout.yOfPpv(twoStagePpv);
   const activePpv = params.twoStageEnabled ? twoStagePpv : singlePpv;
   const activeY = params.twoStageEnabled ? twoStageY : singleY;
   const yStar = layout.yOfPpv(evalResult.thresholdPStar);
 
-  svg.appendChild(
-    svgEl("line", {
-      x1: layout.padL,
-      y1: yStar.toFixed(1),
-      x2: layout.padL + layout.plotW,
-      y2: yStar.toFixed(1),
-      class: "scr-threshold-line",
-    })
-  );
-
   const calloutText = `${formatPrevalencePct(clampedFocus)} · ${(activePpv * 100).toFixed(1)}% real`;
   const starText = `Needed to act ${(evalResult.thresholdPStar * 100).toFixed(1)}%`;
   const pos = placeFocusLabels(mx, activeY, yStar, calloutText, starText, layout);
 
-  const starLbl = svgEl("text", {
+  addSvgText(layer, starText, {
     x: pos.starX.toFixed(1),
     y: pos.starY.toFixed(1),
     "text-anchor": pos.starOnLeft ? "start" : "end",
     class: "scr-halo-label",
   });
-  starLbl.textContent = starText;
-  svg.appendChild(starLbl);
 
-  svg.appendChild(
+  layer.appendChild(
     svgEl("line", {
       x1: mx.toFixed(1),
       y1: layout.padT,
@@ -277,7 +241,7 @@ function renderFocusOverlay(
       class: scrubPrev === null ? "lab-marker-line" : "scr-scrub-line",
     })
   );
-  svg.appendChild(
+  layer.appendChild(
     svgEl("circle", {
       cx: mx.toFixed(1),
       cy: singleY.toFixed(1),
@@ -285,7 +249,7 @@ function renderFocusOverlay(
       class: "scr-marker-dot",
     })
   );
-  svg.appendChild(
+  layer.appendChild(
     svgEl("circle", {
       cx: mx.toFixed(1),
       cy: twoStageY.toFixed(1),
@@ -294,14 +258,22 @@ function renderFocusOverlay(
     })
   );
 
-  const callout = svgEl("text", {
+  addSvgText(layer, calloutText, {
     x: pos.calloutX.toFixed(1),
     y: pos.calloutY.toFixed(1),
     "text-anchor": pos.placeLeft ? "end" : "start",
     class: "scr-halo-label",
   });
-  callout.textContent = calloutText;
-  svg.appendChild(callout);
+}
+
+export function updateRegimeCurveFocus(
+  geom: RegimeCurveRenderState,
+  params: ScreeningParams,
+  evalResult: ScreeningEvaluation,
+  scrubPrev: number | null,
+  scrubbedEval?: ScreeningEvaluation
+): void {
+  renderFocusOverlay(geom.focusLayer, params, evalResult, scrubPrev, geom.layout, scrubbedEval);
 }
 
 export function renderRegimeCurveChart(
@@ -310,8 +282,7 @@ export function renderRegimeCurveChart(
   evalResult: ScreeningEvaluation,
   scrubPrev: number | null = null
 ): RegimeCurveRenderState {
-  const measuredW = Math.round(svg.getBoundingClientRect().width);
-  const W = measuredW >= 240 ? Math.min(680, measuredW) : 340;
+  const W = measureSvgWidth(svg, 240, 680, 340);
   const isCompact = W < 440;
   const H = isCompact ? 255 : 285;
 
@@ -327,12 +298,16 @@ export function renderRegimeCurveChart(
   const plotH = H - padT - padB;
 
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  clearSvg(svg);
 
-  const curve = buildPrevalenceCurve(params, 96, MIN_PREV, MAX_PREV);
+  const curve = buildPrevalenceCurve(params, 96, MIN_PREVALENCE, MAX_PREVALENCE);
   const xOfPrev = (p: number) => {
-    const clamped = Math.max(MIN_PREV, Math.min(MAX_PREV, p));
-    return padL + ((Math.log10(clamped) - LOG_MIN) / (LOG_MAX - LOG_MIN)) * plotW;
+    const clamped = Math.max(MIN_PREVALENCE, Math.min(MAX_PREVALENCE, p));
+    return (
+      padL +
+      ((Math.log10(clamped) - LOG_MIN_PREVALENCE) / (LOG_MAX_PREVALENCE - LOG_MIN_PREVALENCE)) *
+        plotW
+    );
   };
   const yOfPpv = (ppv: number) => padT + (1 - Math.max(0, Math.min(1, ppv))) * plotH;
   const layout: CurveLayout = {
@@ -348,10 +323,22 @@ export function renderRegimeCurveChart(
     yOfPpv,
   };
 
-  renderRegimeBands(svg, curve, layout);
-  renderGridAxes(svg, yTickVals, layout);
+  const baseLayer = svgEl("g", { "data-layer": "base" });
+  renderRegimeBands(baseLayer, curve, layout);
+  renderGridAxes(baseLayer, yTickVals, layout);
 
-  const xAt = (i: number) => xOfPrev(curve[i]?.prevalence ?? MIN_PREV);
+  const yStar = yOfPpv(evalResult.thresholdPStar);
+  baseLayer.appendChild(
+    svgEl("line", {
+      x1: padL,
+      y1: yStar.toFixed(1),
+      x2: padL + plotW,
+      y2: yStar.toFixed(1),
+      class: "scr-threshold-line",
+    })
+  );
+
+  const xAt = (i: number) => xOfPrev(curve[i]?.prevalence ?? MIN_PREVALENCE);
   const twoStagePath = buildChartLinePath(
     curve.map((pt) => pt.ppvTwoStage),
     xAt,
@@ -363,12 +350,16 @@ export function renderRegimeCurveChart(
     yOfPpv
   );
   if (twoStagePath) {
-    svg.appendChild(svgEl("path", { d: twoStagePath, class: "scr-curve-twostage" }));
+    baseLayer.appendChild(svgEl("path", { d: twoStagePath, class: "scr-curve-twostage" }));
   }
   if (singlePath) {
-    svg.appendChild(svgEl("path", { d: singlePath, class: "scr-curve-single" }));
+    baseLayer.appendChild(svgEl("path", { d: singlePath, class: "scr-curve-single" }));
   }
+  svg.appendChild(baseLayer);
 
-  renderFocusOverlay(svg, curve, params, evalResult, scrubPrev, layout);
-  return { curve, padL, plotW, W, H, padT, padB, xOfPrev, yOfPpv };
+  const focusLayer = svgEl("g", { "data-layer": "focus" }) as SVGGElement;
+  svg.appendChild(focusLayer);
+  renderFocusOverlay(focusLayer, params, evalResult, scrubPrev, layout);
+
+  return { curve, layout, focusLayer, padL, plotW, W, H, padT, padB, xOfPrev, yOfPpv };
 }

@@ -1,4 +1,12 @@
-import { addText, bindModeTabs, clearSvg, measureWidth, observeChart, svgEl } from "./svg";
+import {
+  addSvgText,
+  bindModeTabs,
+  clearSvg,
+  measureSvgWidth,
+  observeChart,
+  renderVerticalAxisGrid,
+  svgEl,
+} from "../lib/svg";
 
 interface DistanceRow {
   bucket: string;
@@ -33,40 +41,14 @@ const MISTAKE_ROWS: MistakeRow[] = [
   },
 ];
 
-function renderPctAxisGrid(
-  svg: SVGSVGElement,
-  ticks: readonly number[],
-  xOf: (pct: number) => number,
-  padT: number,
-  plotBottom: number,
-  labelY: number
-): void {
-  for (const t of ticks) {
-    const x = xOf(t);
-    svg.appendChild(
-      svgEl("line", {
-        x1: x.toFixed(1),
-        y1: padT,
-        x2: x.toFixed(1),
-        y2: plotBottom,
-        class: "ec-grid",
-      })
-    );
-    addText(svg, `${t}%`, {
-      x: x.toFixed(1),
-      y: labelY,
-      "text-anchor": "middle",
-      class: "ec-num-muted",
-    });
-  }
-}
-
 const DISTANCE_SUBTITLES = {
   distance:
     "Actual NFL go-for-it rates versus model recommendations across 2,260 gray-zone plays (2021–2026).",
   mistakes:
     "Share of total expected win probability lost by mistake type across 2,260 gray-zone plays (2021–2026).",
 } as const;
+
+const formatPct = (val: number) => `${val}%`;
 
 function renderDistanceMode(svg: SVGSVGElement, W: number, compact: boolean): void {
   const padL = compact ? 84 : 96;
@@ -88,7 +70,7 @@ function renderDistanceMode(svg: SVGSVGElement, W: number, compact: boolean): vo
   svg.appendChild(
     svgEl("rect", { x: lx, y: 7, width: 12, height: 10, rx: 2, class: "ec-bar-accent" })
   );
-  addText(svg, compact ? "Model says go" : "Model recommends go", {
+  addSvgText(svg, compact ? "Model says go" : "Model recommends go", {
     x: lx + 17,
     y: 16,
     class: "ec-label",
@@ -97,19 +79,24 @@ function renderDistanceMode(svg: SVGSVGElement, W: number, compact: boolean): vo
   svg.appendChild(
     svgEl("rect", { x: l2, y: 7, width: 12, height: 10, rx: 2, class: "ec-bar-muted" })
   );
-  addText(svg, compact ? "NFL coaches go" : "NFL coaches actually go", {
+  addSvgText(svg, compact ? "NFL coaches go" : "NFL coaches actually go", {
     x: l2 + 17,
     y: 16,
     class: "ec-label",
   });
 
-  renderPctAxisGrid(svg, [0, 25, 50, 75, 100], xOf, padT, H - padB, H - 8);
+  renderVerticalAxisGrid(svg, [0, 25, 50, 75, 100], xOf, {
+    padT,
+    plotBottom: H - padB,
+    labelY: H - 8,
+    formatTick: formatPct,
+  });
 
   DISTANCE_ROWS.forEach((row, idx) => {
     const top = padT + idx * rowH + 8;
     const isGap = idx === 1 || idx === 2;
 
-    addText(svg, row.bucket, {
+    addSvgText(svg, row.bucket, {
       x: padL - 10,
       y: top + 20,
       "text-anchor": "end",
@@ -127,7 +114,7 @@ function renderDistanceMode(svg: SVGSVGElement, W: number, compact: boolean): vo
         class: "ec-bar-accent",
       })
     );
-    addText(svg, `${row.modelGo}%`, {
+    addSvgText(svg, `${row.modelGo}%`, {
       x: (padL + wModel + 6).toFixed(1),
       y: top + 11,
       class: "ec-num-accent",
@@ -144,7 +131,7 @@ function renderDistanceMode(svg: SVGSVGElement, W: number, compact: boolean): vo
         class: "ec-bar-muted",
       })
     );
-    addText(svg, `${row.coachesGo}%`, {
+    addSvgText(svg, `${row.coachesGo}%`, {
       x: (padL + wCoach + 6).toFixed(1),
       y: top + 29,
       class: "ec-num-muted",
@@ -167,11 +154,16 @@ function renderMistakeMode(svg: SVGSVGElement, W: number, compact: boolean): voi
   );
 
   const xOf = (pct: number) => padL + (pct / 55) * plotW;
-  renderPctAxisGrid(svg, [0, 15, 30, 45], xOf, padT, H - padB, H - 8);
+  renderVerticalAxisGrid(svg, [0, 15, 30, 45], xOf, {
+    padT,
+    plotBottom: H - padB,
+    labelY: H - 8,
+    formatTick: formatPct,
+  });
 
   MISTAKE_ROWS.forEach((row, idx) => {
     const cy = padT + idx * rowH + rowH * 0.5;
-    addText(svg, compact ? row.shortLabel : row.label, {
+    addSvgText(svg, compact ? row.shortLabel : row.label, {
       x: padL - 10,
       y: cy + 4,
       "text-anchor": "end",
@@ -189,7 +181,7 @@ function renderMistakeMode(svg: SVGSVGElement, W: number, compact: boolean): voi
         class: row.highlight ? "ec-bar-accent" : "ec-bar-muted",
       })
     );
-    addText(svg, `${row.share}%`, {
+    addSvgText(svg, `${row.share}%`, {
       x: (padL + bw + 6).toFixed(1),
       y: cy + 4,
       class: row.highlight ? "ec-num-accent" : "ec-num-muted",
@@ -208,7 +200,7 @@ export function mountNflDistanceChart(figure: HTMLElement, svg: SVGSVGElement): 
   let renderFn = (_w: number) => {};
   const getMode = bindModeTabs(figure, "distance", (mode) => {
     syncSubtitle(mode);
-    renderFn(measureWidth(svg));
+    renderFn(measureSvgWidth(svg));
   });
 
   syncSubtitle(getMode());
@@ -274,7 +266,7 @@ function renderCoachRow(
 ): void {
   const isFocus = row.name === "Matt LaFleur";
 
-  addText(svg, row.name, {
+  addSvgText(svg, row.name, {
     x: padL - 10,
     y: cy + 4,
     "text-anchor": "end",
@@ -301,7 +293,7 @@ function renderCoachRow(
   );
 
   const labelSign = row.wp >= 0 ? "+" : "−";
-  addText(svg, `${labelSign}${Math.abs(row.wp).toFixed(2)}%`, {
+  addSvgText(svg, `${labelSign}${Math.abs(row.wp).toFixed(2)}%`, {
     x: W - 4,
     y: cy + 4,
     "text-anchor": "end",
@@ -312,12 +304,13 @@ function renderCoachRow(
 export function mountNflCoachChart(figure: HTMLElement, svg: SVGSVGElement): void {
   let renderFn = (_w: number) => {};
   const getMode = bindModeTabs(figure, "six", () => {
-    renderFn(measureWidth(svg));
+    renderFn(measureSvgWidth(svg));
   });
 
   renderFn = (W: number) => {
     clearSvg(svg);
-    const rows = getMode() === "six" ? COACHES_6YR : COACHES_3YR;
+    const isSixYear = getMode() === "six";
+    const rows = isSixYear ? COACHES_6YR : COACHES_3YR;
     const compact = W < 470;
     const padL = compact ? 102 : 124;
     const padR = compact ? 58 : 66;
@@ -328,6 +321,12 @@ export function mountNflCoachChart(figure: HTMLElement, svg: SVGSVGElement): voi
     const plotW = W - padL - padR;
 
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute(
+      "aria-label",
+      isSixYear
+        ? "Lollipop chart ranking NFL head coaches by average gray-zone fourth-down win probability added per play from 2021 to 2026"
+        : "Lollipop chart ranking NFL head coaches by average gray-zone fourth-down win probability added per play from 2024 to 2026"
+    );
 
     const minV = -0.38;
     const maxV = 0.5;
@@ -346,7 +345,7 @@ export function mountNflCoachChart(figure: HTMLElement, svg: SVGSVGElement): voi
         })
       );
       const sign = t > 0 ? "+" : t < 0 ? "−" : "";
-      addText(svg, `${sign}${Math.abs(t).toFixed(1)}%`, {
+      addSvgText(svg, `${sign}${Math.abs(t).toFixed(1)}%`, {
         x: x.toFixed(1),
         y: H - 8,
         "text-anchor": "middle",
@@ -354,7 +353,7 @@ export function mountNflCoachChart(figure: HTMLElement, svg: SVGSVGElement): voi
       });
     }
 
-    addText(svg, "Typical coach (0.0%)", {
+    addSvgText(svg, "Typical coach (0.0%)", {
       x: x0.toFixed(1),
       y: 13,
       "text-anchor": "middle",

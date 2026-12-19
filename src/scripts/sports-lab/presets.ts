@@ -1,4 +1,4 @@
-import type { KickerProfile, LabState } from "./model";
+import { DOME_REFERENCE_ELEVATION_FT, type KickerProfile, type LabState } from "./model";
 
 export interface ExplorerPlay {
   kick_distance: number;
@@ -8,11 +8,34 @@ export interface ExplorerPlay {
   home_team: string;
   score_diff: number;
   qtr: number;
+  time?: string;
   posteam_spread?: number;
   total_line?: number;
   ydstogo: number;
   burned_to: boolean;
   kicker: string;
+}
+
+const DEFAULT_TIMEOUTS = 3;
+const OUTDOOR_DEFAULT_ELEVATION_FT = 640;
+const DENVER_ELEVATION_FT = 5280;
+
+/**
+ * Convert NFL quarter (1..4, or 5+ for OT) and "MM:SS" quarter clock into game seconds remaining (0..3600).
+ * Overtime plays map to their remaining OT clock seconds (clamped within late-game Q4 range).
+ */
+export function parsePlayClockToGsr(qtr: number, time?: string): number {
+  const match = time?.trim().match(/^(\d{1,2}):(\d{2})$/);
+  const quarterSeconds = match
+    ? Math.max(0, Math.min(900, Number(match[1]) * 60 + Number(match[2])))
+    : 450;
+
+  if (qtr === 1) return 2700 + quarterSeconds;
+  if (qtr === 2) return 1800 + quarterSeconds;
+  if (qtr === 3) return 900 + quarterSeconds;
+  if (qtr === 4) return quarterSeconds;
+  // Overtime (Q5+): treat remaining OT clock directly as endgame seconds remaining
+  return Math.min(600, quarterSeconds);
 }
 
 export function createDefaultState(smackId: string): LabState {
@@ -22,12 +45,12 @@ export function createDefaultState(smackId: string): LabState {
     tempF: 30,
     windMph: 9,
     windAngleDeg: 50,
-    elevationFt: 640,
+    elevationFt: OUTDOOR_DEFAULT_ELEVATION_FT,
     scoreDiff: 10,
     gsr: 1100,
     spread: -2.5,
     totalLine: 51.5,
-    timeoutsBefore: 3,
+    timeoutsBefore: DEFAULT_TIMEOUTS,
     burnedTimeout: true,
     kickerId: smackId,
     ydstogo: 11,
@@ -42,13 +65,13 @@ export function createPresets(smackId: string): Record<string, Partial<LabState>
       tempF: 30,
       windMph: 9,
       windAngleDeg: 50,
-      elevationFt: 640,
+      elevationFt: OUTDOOR_DEFAULT_ELEVATION_FT,
       scoreDiff: 10,
       gsr: 1100,
       spread: -2.5,
       totalLine: 51.5,
       ydstogo: 11,
-      timeoutsBefore: 3,
+      timeoutsBefore: DEFAULT_TIMEOUTS,
       burnedTimeout: true,
       kickerId: smackId,
     },
@@ -58,13 +81,13 @@ export function createPresets(smackId: string): Record<string, Partial<LabState>
       tempF: 30,
       windMph: 9,
       windAngleDeg: 50,
-      elevationFt: 640,
+      elevationFt: OUTDOOR_DEFAULT_ELEVATION_FT,
       scoreDiff: 10,
       gsr: 1100,
       spread: -2.5,
       totalLine: 51.5,
       ydstogo: 11,
-      timeoutsBefore: 3,
+      timeoutsBefore: DEFAULT_TIMEOUTS,
       burnedTimeout: false,
       kickerId: smackId,
     },
@@ -74,13 +97,13 @@ export function createPresets(smackId: string): Record<string, Partial<LabState>
       tempF: 70,
       windMph: 0,
       windAngleDeg: 0,
-      elevationFt: 840,
+      elevationFt: DOME_REFERENCE_ELEVATION_FT,
       scoreDiff: 10,
       gsr: 1100,
       spread: -2.5,
       totalLine: 51.5,
       ydstogo: 11,
-      timeoutsBefore: 3,
+      timeoutsBefore: DEFAULT_TIMEOUTS,
       burnedTimeout: false,
       kickerId: smackId,
     },
@@ -89,14 +112,14 @@ export function createPresets(smackId: string): Record<string, Partial<LabState>
       isOutdoor: true,
       tempF: 55,
       windMph: 5,
-      windAngleDeg: 45,
-      elevationFt: 5280,
+      windAngleDeg: -1,
+      elevationFt: DENVER_ELEVATION_FT,
       scoreDiff: 3,
       gsr: 600,
       spread: 0,
       totalLine: 45.0,
       ydstogo: 8,
-      timeoutsBefore: 3,
+      timeoutsBefore: DEFAULT_TIMEOUTS,
       burnedTimeout: false,
       kickerId: "league_avg",
     },
@@ -106,7 +129,7 @@ export function createPresets(smackId: string): Record<string, Partial<LabState>
       tempF: 28,
       windMph: 14,
       windAngleDeg: 90,
-      elevationFt: 640,
+      elevationFt: OUTDOOR_DEFAULT_ELEVATION_FT,
       scoreDiff: 3,
       gsr: 240,
       spread: -1.5,
@@ -125,18 +148,24 @@ export function explorerPlayToState(
   baseState: LabState
 ): LabState {
   const foundKicker = kickers.find((k) => k.name === play.kicker);
+  const elevationFt = !play.is_outdoor
+    ? DOME_REFERENCE_ELEVATION_FT
+    : play.home_team === "DEN"
+      ? DENVER_ELEVATION_FT
+      : OUTDOOR_DEFAULT_ELEVATION_FT;
   return {
     ...baseState,
     kickDistance: play.kick_distance,
     isOutdoor: play.is_outdoor,
     tempF: Math.round(play.temp_f),
     windMph: Math.round(play.wind_mph),
-    windAngleDeg: 45,
-    elevationFt: play.home_team === "DEN" ? 5280 : 640,
+    windAngleDeg: play.is_outdoor ? -1 : 0,
+    elevationFt,
     scoreDiff: play.score_diff,
-    gsr: play.qtr === 3 ? 1150 : 480,
+    gsr: parsePlayClockToGsr(play.qtr, play.time),
     spread: typeof play.posteam_spread === "number" ? play.posteam_spread : 0,
     totalLine: typeof play.total_line === "number" ? play.total_line : 45.0,
+    timeoutsBefore: DEFAULT_TIMEOUTS,
     ydstogo: play.ydstogo,
     burnedTimeout: play.burned_to,
     kickerId: foundKicker ? foundKicker.id : "league_avg",

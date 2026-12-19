@@ -3,6 +3,7 @@ export interface RssPost {
   title: string;
   summary: string;
   publishedAt: Date;
+  updatedAt?: Date;
   tags?: string[];
   draft?: boolean;
 }
@@ -27,8 +28,9 @@ export function escapeXml(value: string): string {
 
 export function buildRssXml(posts: readonly RssPost[], channel: RssChannel): string {
   const siteBase = channel.siteUrl.replace(/\/+$/, "");
+  const writingBase = (channel.writingPath ?? "/writing").replace(/\/+$/, "");
   const feedUrl = new URL(channel.feedPath ?? "/rss.xml", `${siteBase}/`).toString();
-  const writingUrl = new URL(channel.writingPath ?? "/writing", `${siteBase}/`).toString();
+  const writingUrl = new URL(writingBase || "/", `${siteBase}/`).toString();
   const language = channel.language ?? "en-us";
 
   const published = posts
@@ -36,12 +38,19 @@ export function buildRssXml(posts: readonly RssPost[], channel: RssChannel): str
     .slice()
     .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
 
-  const latest = published[0];
-  const lastBuildDate = latest ? latest.publishedAt.toUTCString() : new Date(0).toUTCString();
+  let latestMs = 0;
+  for (const post of published) {
+    const pubMs = post.publishedAt.getTime();
+    const updMs = post.updatedAt?.getTime() ?? pubMs;
+    const effectiveMs = Math.max(pubMs, updMs);
+    if (effectiveMs > latestMs) latestMs = effectiveMs;
+  }
+  const lastBuildDate = new Date(latestMs).toUTCString();
 
   const itemsXml = published
     .map((post) => {
-      const link = new URL(`/writing/${post.id}`, `${siteBase}/`).toString();
+      const itemPath = `${writingBase}/${post.id}`;
+      const link = new URL(itemPath, `${siteBase}/`).toString();
       const categoriesXml = (post.tags ?? [])
         .map((tag) => `      <category>${escapeXml(tag)}</category>`)
         .join("\n");

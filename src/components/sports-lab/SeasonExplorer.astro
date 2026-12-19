@@ -7,21 +7,39 @@ const { flagship, season_2026_explorer } = labData;
 <div class="border-t border-border/50 pt-10 sm:pt-12">
   <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <div>
-      <h3 class="font-display text-2xl font-medium text-text">2026 Long Kicks</h3>
+      <h2 class="font-display text-2xl font-medium text-text">2026 Long Kicks</h2>
       <p class="mt-1.5 text-sm text-text-secondary">
         Worst to best win impact vs. punting.
       </p>
     </div>
 
     <div class="scroll-strip" role="group" aria-label="Filter 2026 kicks">
-      <button type="button" data-explorer-filter="all" class="lab-chip lab-chip-active">All</button>
-      <button type="button" data-explorer-filter="gb" class="lab-chip">Packers</button>
-      <button type="button" data-explorer-filter="timeout" class="lab-chip">Timeout</button>
-      <button type="button" data-explorer-filter="cold" class="lab-chip">Cold (&le;42&deg;F)</button>
+      <button
+        type="button"
+        data-explorer-filter="all"
+        class="lab-chip lab-chip-active"
+        aria-pressed="true"
+      >
+        All
+      </button>
+      <button type="button" data-explorer-filter="gb" class="lab-chip" aria-pressed="false">
+        Packers
+      </button>
+      <button type="button" data-explorer-filter="timeout" class="lab-chip" aria-pressed="false">
+        Timeout
+      </button>
+      <button type="button" data-explorer-filter="cold" class="lab-chip" aria-pressed="false">
+        Cold (&le;42&deg;F)
+      </button>
     </div>
   </div>
 
-  <div class="mt-5 max-h-[420px] overflow-y-auto">
+  <div
+    class="mt-5 max-h-[420px] overflow-y-auto"
+    tabindex="0"
+    role="region"
+    aria-label="2026 NFL 50-plus yard field goal attempts"
+  >
     <table class="w-full text-left text-xs sm:text-[13px]">
       <thead class="sticky top-0 bg-bg text-xs text-muted">
         <tr class="border-b border-border/60">
@@ -111,7 +129,12 @@ const { flagship, season_2026_explorer } = labData;
                 </span>
               </td>
               <td class="py-2.5 pr-2.5 pl-2 text-right">
-                <button type="button" data-load-play={String(idx)} class="lab-load-btn">
+                <button
+                  type="button"
+                  data-load-play={String(idx)}
+                  class="lab-load-btn"
+                  aria-label={`Load Week ${play.week} ${play.posteam} vs ${play.defteam}, Q${play.qtr} ${play.time}, ${play.kick_distance}-yard kick by ${play.kicker}`}
+                >
                   Load
                 </button>
               </td>

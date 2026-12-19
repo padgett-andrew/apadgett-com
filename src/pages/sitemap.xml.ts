@@ -1,5 +1,7 @@
 import { getCollection } from "astro:content";
 import type { APIRoute } from "astro";
+import { DECISION_LAB_STUDIES } from "../data/decision-lab-studies";
+import { buildSitemapXml, type SitemapEntry } from "../lib/sitemap";
 
 const SITE = "https://apadgett.com";
 
@@ -7,24 +9,23 @@ export const GET: APIRoute = async () => {
   const projects = await getCollection("projects");
   const posts = await getCollection("writing", ({ data }) => !data.draft);
 
-  const staticRoutes = [
-    "/",
-    "/projects",
-    "/projects/decision-lab/nfl-fourth-down",
-    "/projects/decision-lab/screening-thresholds",
-    "/writing",
-    "/cv",
+  const staticEntries: SitemapEntry[] = [
+    { path: "/" },
+    { path: "/projects" },
+    ...DECISION_LAB_STUDIES.map((study) => ({ path: study.path })),
+    { path: "/writing" },
+    { path: "/cv" },
   ];
-  const projectRoutes = projects.map((p) => `/projects/${p.id}`);
-  const writingRoutes = posts.map((p) => `/writing/${p.id}`);
+  const projectEntries: SitemapEntry[] = projects.map((p) => ({ path: `/projects/${p.id}` }));
+  const writingEntries: SitemapEntry[] = posts.map((p) => ({
+    path: `/writing/${p.id}`,
+    lastmod:
+      p.data.updatedAt && p.data.updatedAt.getTime() > p.data.publishedAt.getTime()
+        ? p.data.updatedAt
+        : p.data.publishedAt,
+  }));
 
-  const allRoutes = [...staticRoutes, ...projectRoutes, ...writingRoutes];
-
-  const urls = allRoutes
-    .map((route) => `  <url>\n    <loc>${new URL(route, SITE).toString()}</loc>\n  </url>`)
-    .join("\n");
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  const xml = buildSitemapXml([...staticEntries, ...projectEntries, ...writingEntries], SITE);
 
   return new Response(xml, {
     headers: {

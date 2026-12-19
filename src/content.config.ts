@@ -7,7 +7,6 @@ const projects = defineCollection({
     title: z.string(),
     subtitle: z.string(),
     summary: z.string(),
-    timeframe: z.string(),
     accent: z
       .enum(["accent", "sage", "plum", "amber", "teal", "terracotta", "cerulean"])
       .default("accent"),

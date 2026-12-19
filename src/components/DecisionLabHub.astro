@@ -1,6 +1,7 @@
 ---
 import nflData from "../data/decision-lab-nfl.json";
 import screeningData from "../data/decision-lab-screening.json";
+import { DECISION_LAB_STUDIES } from "../data/decision-lab-studies";
 
 const actual = nflData.flagship.actual_burn_to;
 const pMakePct = actual.p_make.mean * 100;
@@ -14,24 +15,29 @@ if (!mriPreset) {
 }
 const mriSingle = mriPreset.cohort_1000.single_test;
 const mriPpvPct = mriSingle.ppv * 100;
+
+const studiesBySlug = new Map(DECISION_LAB_STUDIES.map((study) => [study.slug, study]));
+const nflStudy = studiesBySlug.get("nfl-fourth-down");
+const screeningStudy = studiesBySlug.get("screening-thresholds");
+if (!nflStudy || !screeningStudy) {
+  throw new Error("Missing expected Decision Lab study definitions");
+}
 ---
 
-<section id="decision-lab" aria-label="Decision Lab studies">
+<div id="decision-lab">
   <div class="grid gap-6 md:grid-cols-2">
     <!-- NFL 4th Downs -->
     <a
-      href="/projects/decision-lab/nfl-fourth-down"
+      href={nflStudy.path}
       class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-6 sm:p-7"
     >
       <div>
         <h2 class="font-display text-2xl font-medium leading-snug text-text">
-          NFL 4th Downs
+          {nflStudy.title}
         </h2>
 
         <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
-          Should Green Bay have attempted a 59-yard field goal or punted? A weather-adjusted
-          kicking model that accounts for freezing air, wind, and the cost of burning a late
-          timeout.
+          {nflStudy.hubDescription}
         </p>
       </div>
 
@@ -66,17 +72,16 @@ const mriPpvPct = mriSingle.ppv * 100;
 
     <!-- Why More Tests Is Bad, Actually -->
     <a
-      href="/projects/decision-lab/screening-thresholds"
+      href={screeningStudy.path}
       class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-6 sm:p-7"
     >
       <div>
         <h2 class="font-display text-2xl font-medium leading-snug text-text">
-          Why More Tests Is Bad, Actually
+          {screeningStudy.title}
         </h2>
 
         <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
-          Why do elective full-body MRIs hurt more healthy adults than they help? Base-rate math
-          and error costs across medical screening, payment fraud, and AI monitors.
+          {screeningStudy.hubDescription}
         </p>
       </div>
 
@@ -110,4 +115,4 @@ const mriPpvPct = mriSingle.ppv * 100;
       </div>
     </a>
   </div>
-</section>
+</div>

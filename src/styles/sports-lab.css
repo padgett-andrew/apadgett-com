@@ -177,11 +177,6 @@
     fill-opacity: 0.28;
   }
 
-  .lab-gap-to-shift {
-    fill: var(--color-amber);
-    fill-opacity: 0.38;
-  }
-
   .lab-gap-breakeven-line {
     stroke: var(--color-amber);
     stroke-width: 2.5;

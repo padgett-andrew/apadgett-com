@@ -167,7 +167,6 @@
     font-weight: 600;
   }
 
-  .ec-num,
   .ec-num-muted,
   .ec-num-pos,
   .ec-num-warn,
@@ -177,10 +176,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .ec-num {
-    fill: var(--color-text);
-    font-weight: 600;
-  }
   .ec-num-muted {
     fill: var(--color-chart-axis);
   }
@@ -235,18 +230,13 @@
     stroke-linecap: round;
   }
 
-  .ec-dot-muted,
   .ec-dot-accent,
   .ec-dot-sage,
-  .ec-dot-amber,
-  .ec-dot-fail {
+  .ec-dot-amber {
     stroke: var(--color-bg);
     stroke-width: 2;
   }
 
-  .ec-dot-muted {
-    fill: var(--color-muted);
-  }
   .ec-dot-accent {
     fill: var(--color-accent-bright);
   }
@@ -255,9 +245,6 @@
   }
   .ec-dot-amber {
     fill: var(--color-amber);
-  }
-  .ec-dot-fail {
-    fill: var(--color-rose);
   }
 }
 

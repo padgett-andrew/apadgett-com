@@ -16,10 +16,10 @@ export interface LabState {
   isOutdoor: boolean;
   tempF: number;
   windMph: number;
-  windAngleDeg: number; // 0 = pure axial, 50 = Lambeau SW diagonal, 90 = pure crosswind
+  windAngleDeg: number; // -1 = unknown/isotropic (2/pi), 0 = axial, 50 = Lambeau diagonal, 90 = crosswind
   elevationFt: number;
   scoreDiff: number;
-  gsr: number; // game seconds remaining (60..1800 in 2nd half)
+  gsr: number; // game seconds remaining (0..3600 across Q1..Q4)
   spread: number; // posteam spread (negative = underdog)
   totalLine: number; // Vegas game total (O/U)
   timeoutsBefore: number;
@@ -42,6 +42,12 @@ export interface PuntSummary {
   ewp: number;
   medianOppOwn: number;
   tbPct: number;
+}
+
+export interface EwpaCurvePoint {
+  ewpaMean: number;
+  ewpaP05: number;
+  ewpaP95: number;
 }
 
 export interface EvalResult {

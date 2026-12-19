@@ -4,8 +4,11 @@ import screeningData from "../../data/decision-lab-screening.json";
 const { citations } = screeningData.meta;
 const { scenario, threshold_policies } = screeningData.binormal_calibration;
 
-const optPolicy = threshold_policies.find((p) => p.policy === "cost_optimal")!;
-const accPolicy = threshold_policies.find((p) => p.policy === "accuracy_optimal")!;
+const optPolicy = threshold_policies.find((p) => p.policy === "cost_optimal");
+const accPolicy = threshold_policies.find((p) => p.policy === "accuracy_optimal");
+if (!optPolicy || !accPolicy) {
+  throw new Error("Missing calibration policies in decision-lab-screening.json");
+}
 const lostValuePct = Math.round(
   (1 -
     (accPolicy.ev_gain_vs_never_per_1000?.mean ?? 0) /

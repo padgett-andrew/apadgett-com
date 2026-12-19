@@ -2,167 +2,71 @@ import labData from "../../data/decision-lab-nfl.json";
 import {
   buildKickFeatures,
   computeAirDensity,
+  DOME_REFERENCE_ELEVATION_FT,
   domeEquivalentDistance,
   expectedExpitNormal,
   expit,
   GAUSS_HERMITE_11_NODES,
   GAUSS_HERMITE_11_WEIGHTS,
+  ISOTROPIC_WIND_FACTOR,
   predictKickPosterior,
 } from "./kicking";
-import type { EvalResult, KickerProfile, LabState, PuntSummary } from "./types";
+import type { EvalResult, EwpaCurvePoint, KickerProfile, LabState } from "./types";
+import {
+  advanceGameClock,
+  closeFinishProb,
+  expectedPuntWp,
+  predictWp,
+  timeoutOptionValue,
+} from "./win-prob";
 
-export type { EvalResult, KickerProfile, LabState };
+export type { EvalResult, EwpaCurvePoint, KickerProfile, LabState };
 export {
   buildKickFeatures,
   computeAirDensity,
+  DOME_REFERENCE_ELEVATION_FT,
+  domeEquivalentDistance,
   expectedExpitNormal,
   expit,
   GAUSS_HERMITE_11_NODES,
   GAUSS_HERMITE_11_WEIGHTS,
+  ISOTROPIC_WIND_FACTOR,
   predictKickPosterior,
+  timeoutOptionValue,
 };
 
-function dotProduct(x: readonly number[], b: readonly number[]): number {
-  let eta = 0;
-  for (let i = 0; i < b.length; i++) {
-    eta += (x[i] ?? 0) * (b[i] ?? 0);
-  }
-  return eta;
-}
+const MIN_HOLD_OFFSET_YARDS = 7;
+const ENDZONE_DEPTH_YARDS = 10;
+const MIN_MISSED_FG_OPP_OWN_YD = 20;
+const MAX_MISSED_FG_OPP_OWN_YD = 99;
+const DELAY_PENALTY_YARDS = 5;
 
-function predictWp(
-  scoreDiff: number,
-  gsr: number,
-  yardline100: number,
-  posteamSpread: number,
-  posteamTo: number,
-  defteamTo: number,
-  down = 1,
-  ydstogo = 10,
-  totalLine = 45
-): number {
-  const b = labData.interactive.wp_beta;
-  const tFrac = Math.max(0.002, Math.min(1, gsr / 3600));
-  const hsr = gsr > 1800 ? gsr - 1800 : gsr;
-  const scoreTimeScaled = scoreDiff / Math.sqrt(gsr + 45);
-  const spreadTimeScaled = posteamSpread * Math.sqrt(tFrac);
-  const fieldPosAdv = (50 - yardline100) / 50;
-  const downPenalty = (down - 1) * (1 - 0.3 * (yardline100 / 100));
-  const ydstogoPenalty = Math.log1p(Math.max(1, Math.min(30, ydstogo))) * (down >= 2 ? 1 : 0);
-
-  const secondHalf = gsr <= 1800 ? 1 : 0;
-  const closeness = Math.exp(-((Math.abs(scoreDiff) / 11.5) ** 1.5));
-  const halfWeight = secondHalf * (0.45 + 0.55 * Math.exp(-gsr / 600));
-  const toDiff =
-    (Math.sqrt(Math.max(0, Math.min(3, posteamTo))) -
-      Math.sqrt(Math.max(0, Math.min(3, defteamTo)))) *
-    closeness *
-    halfWeight;
-  const lateQ4 = gsr <= 300 ? 1 : 0;
-  const lateBonus =
-    Math.sqrt(Math.max(0, Math.min(3, posteamTo))) *
-    Math.exp(-((Math.abs(scoreDiff) / 7.5) ** 1.5)) *
-    lateQ4;
-
-  const scoringZoneFp = Math.max(0, fieldPosAdv);
-  const scoringZoneFpSq = scoringZoneFp * scoringZoneFp;
-  const fieldPosLateQ4 = fieldPosAdv * Math.exp(-gsr / 450);
-  const twoMinScoringFp = (hsr <= 120 ? 1 : 0) * scoringZoneFp;
-  const scoreTotalInteraction = scoreTimeScaled * ((totalLine - 45) / 10);
-
-  const x = [
-    1,
-    scoreTimeScaled,
-    scoreDiff / 10,
-    spreadTimeScaled,
-    fieldPosAdv,
-    downPenalty,
-    ydstogoPenalty,
-    toDiff,
-    lateBonus,
-    scoringZoneFpSq,
-    fieldPosLateQ4,
-    twoMinScoringFp,
-    scoreTotalInteraction,
-  ];
-  return expit(dotProduct(x, b));
-}
-
-function closeFinishProb(scoreDiff: number, gsr: number, posteamSpread: number): number {
-  if (gsr > 1800) return 0;
-  if (gsr <= 240) {
-    return Math.abs(scoreDiff) <= 8 ? 1 : Math.exp(-((Math.abs(scoreDiff) - 8) / 5));
-  }
-  const leadSign = scoreDiff > 0 ? 1 : scoreDiff < 0 ? -1 : 0;
-  const leaderSpread = leadSign * posteamSpread;
-  const b = labData.interactive.close_finish_beta;
-  const x = [
-    1,
-    Math.abs(scoreDiff),
-    gsr / 1800,
-    Math.abs(scoreDiff) / Math.sqrt(Math.max(60, gsr - 200)),
-    leaderSpread / 10,
-  ];
-  return expit(dotProduct(x, b));
-}
-
-export function timeoutOptionValue(
-  scoreDiff: number,
-  gsr: number,
-  posteamSpread: number,
-  timeoutsBefore: number
-): number {
-  if (timeoutsBefore <= 0 || gsr > 1800) return 0;
-  const pClose = closeFinishProb(scoreDiff, gsr, posteamSpread);
-  const mult = timeoutsBefore === 3 ? 0.78 : timeoutsBefore === 2 ? 1.0 : 1.28;
-  return pClose * labData.interactive.late_to_value_wp * mult;
-}
-
-function expectedPuntWp(
-  yardline100: number,
-  scoreDiff: number,
-  gsr: number,
-  spread: number,
-  offTo: number,
-  defTo: number,
-  totalLine = 45
-): PuntSummary {
-  const clamped = Math.max(30, Math.min(60, Math.round(yardline100)));
-  const lookup = labData.interactive.punt_lookup as Record<
-    string,
-    { opp_yl100_quantiles: number[]; median_opp_own: number; tb_pct: number }
-  >;
-  const entry = lookup[String(clamped)] ?? lookup["41"] ?? Object.values(lookup)[0];
-  if (!entry || entry.opp_yl100_quantiles.length === 0) {
-    return { ewp: 0.5, medianOppOwn: 20, tbPct: 0 };
-  }
-  let sumOpp = 0;
-  for (const oppYl of entry.opp_yl100_quantiles) {
-    sumOpp += predictWp(
-      -scoreDiff,
-      Math.max(5, gsr - 6),
-      oppYl,
-      -spread,
-      defTo,
-      offTo,
-      1,
-      10,
-      totalLine
-    );
-  }
-  return {
-    ewp: 1 - sumOpp / entry.opp_yl100_quantiles.length,
-    medianOppOwn: entry.median_opp_own,
-    tbPct: entry.tb_pct,
-  };
+/**
+ * Return opponent's yardline_100 (yards to kicking team's endzone) after a missed FG.
+ * Matches `missed_fg_opp_yardline_100` in `decision-lab`:
+ * opponent takes over at `yardline100 + holdOffset` from its own goal line (minimum own 20 -> oppYl100 = 80).
+ */
+export function missedFgOppYardline100(yardline100: number, kickDistance: number): number {
+  const holdOffset = Math.max(
+    MIN_HOLD_OFFSET_YARDS,
+    kickDistance - yardline100 - ENDZONE_DEPTH_YARDS
+  );
+  const oppOwnSpot = Math.min(
+    MAX_MISSED_FG_OPP_OWN_YD,
+    Math.max(MIN_MISSED_FG_OPP_OWN_YD, yardline100 + holdOffset)
+  );
+  return 100 - oppOwnSpot;
 }
 
 function evaluateKickBranchWp(state: LabState, yardline100: number, defTo: number) {
+  const gsrAfter = advanceGameClock(state.gsr, 5);
+  const firstHalf = state.gsr > 1800;
+
   const wpMakeKeep =
     1 -
     predictWp(
       -(state.scoreDiff + 3),
-      Math.max(5, state.gsr - 5),
+      gsrAfter,
       70,
       -state.spread,
       defTo,
@@ -171,21 +75,17 @@ function evaluateKickBranchWp(state: LabState, yardline100: number, defTo: numbe
       10,
       state.totalLine
     );
-  const toCostMake = timeoutOptionValue(
-    state.scoreDiff + 3,
-    Math.max(5, state.gsr - 5),
-    state.spread,
-    state.timeoutsBefore
-  );
+  const toCostMake = firstHalf
+    ? 0
+    : timeoutOptionValue(state.scoreDiff + 3, gsrAfter, state.spread, state.timeoutsBefore);
   const wpMakeBurn = Math.max(0, wpMakeKeep - toCostMake);
 
-  const spotFromOwn = Math.max(20, 100 - (yardline100 + 8));
-  const oppYlOnMiss = 100 - spotFromOwn;
+  const oppYlOnMiss = missedFgOppYardline100(yardline100, state.kickDistance);
   const wpMissKeep =
     1 -
     predictWp(
       -state.scoreDiff,
-      Math.max(5, state.gsr - 5),
+      gsrAfter,
       oppYlOnMiss,
       -state.spread,
       defTo,
@@ -194,31 +94,37 @@ function evaluateKickBranchWp(state: LabState, yardline100: number, defTo: numbe
       10,
       state.totalLine
     );
-  const toCostMiss = timeoutOptionValue(
-    state.scoreDiff,
-    state.gsr,
-    state.spread,
-    state.timeoutsBefore
-  );
+  const toCostMiss = firstHalf
+    ? 0
+    : timeoutOptionValue(state.scoreDiff, gsrAfter, state.spread, state.timeoutsBefore);
   const wpMissBurn = Math.max(0, wpMissKeep - toCostMiss);
 
   return { wpMakeKeep, wpMakeBurn, wpMissKeep, wpMissBurn };
 }
 
-function evaluateGoForItBranch(state: LabState, yardline100: number, defTo: number) {
+function evaluateGoForItFromState(
+  state: LabState,
+  yardline100: number,
+  ydstogo: number,
+  defTo: number,
+  burnTimeout: boolean
+) {
   const cb = labData.interactive.conv_beta;
   const impliedPosPts = 0.5 * (state.totalLine + state.spread);
   const pConv = expit(
     (cb[0] ?? 0) +
-      (cb[1] ?? 0) * state.ydstogo +
-      (cb[2] ?? 0) * Math.log1p(state.ydstogo) +
+      (cb[1] ?? 0) * ydstogo +
+      (cb[2] ?? 0) * Math.log1p(ydstogo) +
       (cb[3] ?? 0) * (yardline100 / 100) +
       (cb[4] ?? 0) * ((impliedPosPts - 22.5) / 5)
   );
-  const wpConv = predictWp(
+  const gsrAfter = advanceGameClock(state.gsr, 6);
+  const firstHalf = state.gsr > 1800;
+
+  let wpConv = predictWp(
     state.scoreDiff,
-    Math.max(5, state.gsr - 6),
-    Math.max(1, yardline100 - state.ydstogo - 3),
+    gsrAfter,
+    Math.max(1, yardline100 - ydstogo - 3),
     state.spread,
     state.timeoutsBefore,
     defTo,
@@ -226,11 +132,11 @@ function evaluateGoForItBranch(state: LabState, yardline100: number, defTo: numb
     10,
     state.totalLine
   );
-  const wpFail =
+  let wpFail =
     1 -
     predictWp(
       -state.scoreDiff,
-      Math.max(5, state.gsr - 6),
+      gsrAfter,
       100 - yardline100,
       -state.spread,
       defTo,
@@ -239,7 +145,34 @@ function evaluateGoForItBranch(state: LabState, yardline100: number, defTo: numb
       10,
       state.totalLine
     );
+
+  if (burnTimeout && !firstHalf) {
+    const toCost = timeoutOptionValue(
+      state.scoreDiff,
+      gsrAfter,
+      state.spread,
+      state.timeoutsBefore
+    );
+    wpConv = Math.max(0, wpConv - toCost);
+    wpFail = Math.max(0, wpFail - toCost);
+  }
   return { pConv, ewpGo: pConv * wpConv + (1 - pConv) * wpFail };
+}
+
+function evaluateGoForItBranch(state: LabState, yardline100: number, defTo: number) {
+  if (!state.burnedTimeout) {
+    return evaluateGoForItFromState(state, yardline100, state.ydstogo, defTo, false);
+  }
+  const delayed = evaluateGoForItFromState(
+    state,
+    Math.min(MAX_MISSED_FG_OPP_OWN_YD, yardline100 + DELAY_PENALTY_YARDS),
+    state.ydstogo + DELAY_PENALTY_YARDS,
+    defTo,
+    false
+  );
+  if (state.timeoutsBefore <= 0) return delayed;
+  const burned = evaluateGoForItFromState(state, yardline100, state.ydstogo, defTo, true);
+  return burned.ewpGo >= delayed.ewpGo ? burned : delayed;
 }
 
 function selectRecommendedAction(
@@ -258,6 +191,42 @@ function selectRecommendedAction(
     recommended = "Go For It";
   }
   return recommended;
+}
+
+export function evaluateEwpaPoint(state: LabState, kicker: KickerProfile): EwpaCurvePoint {
+  const yardline100 = Math.max(22, Math.min(55, state.kickDistance - 18));
+  const post = predictKickPosterior(
+    state.kickDistance,
+    state.isOutdoor,
+    state.tempF,
+    state.windMph,
+    state.windAngleDeg,
+    state.elevationFt,
+    kicker
+  );
+  const defTo = 3;
+  const { wpMakeKeep, wpMakeBurn, wpMissKeep, wpMissBurn } = evaluateKickBranchWp(
+    state,
+    yardline100,
+    defTo
+  );
+  const baselinePunt = expectedPuntWp(
+    state.burnedTimeout ? Math.min(60, yardline100 + DELAY_PENALTY_YARDS) : yardline100,
+    state.scoreDiff,
+    state.gsr,
+    state.spread,
+    state.timeoutsBefore,
+    defTo,
+    state.totalLine
+  ).ewp;
+  const wpMake = state.burnedTimeout ? wpMakeBurn : wpMakeKeep;
+  const wpMiss = state.burnedTimeout ? wpMissBurn : wpMissKeep;
+
+  return {
+    ewpaMean: (post.mean * wpMake + (1 - post.mean) * wpMiss - baselinePunt) * 100,
+    ewpaP05: (post.p05 * wpMake + (1 - post.p05) * wpMiss - baselinePunt) * 100,
+    ewpaP95: (post.p95 * wpMake + (1 - post.p95) * wpMiss - baselinePunt) * 100,
+  };
 }
 
 export function evaluateState(state: LabState, kicker: KickerProfile): EvalResult {
@@ -289,7 +258,7 @@ export function evaluateState(state: LabState, kicker: KickerProfile): EvalResul
     state.totalLine
   );
   const puntDelay = expectedPuntWp(
-    Math.min(60, yardline100 + 5),
+    Math.min(60, yardline100 + DELAY_PENALTY_YARDS),
     state.scoreDiff,
     state.gsr,
     state.spread,

@@ -1,16 +1,16 @@
-import { mountEconTaxChart } from "./essay-charts/econ-charts";
-import { mountGovernanceCeilingChart } from "./essay-charts/governance-chart";
-import { mountNflLambeauChart } from "./essay-charts/nfl-lambeau-chart";
-import { mountNflCoachChart, mountNflDistanceChart } from "./essay-charts/nfl-season-charts";
-
 type ChartMounter = (figure: HTMLElement, svg: SVGSVGElement) => void;
+type ChartLoader = () => Promise<ChartMounter>;
 
-const REGISTRY: Record<string, ChartMounter> = {
-  "nfl-lambeau-gap": mountNflLambeauChart,
-  "nfl-distance-gap": mountNflDistanceChart,
-  "nfl-coach-leaderboard": mountNflCoachChart,
-  "econ-tax-asymmetry": mountEconTaxChart,
-  "agent-governance-ceiling": mountGovernanceCeilingChart,
+const REGISTRY: Record<string, ChartLoader> = {
+  "nfl-lambeau-gap": () =>
+    import("./essay-charts/nfl-lambeau-chart").then((m) => m.mountNflLambeauChart),
+  "nfl-distance-gap": () =>
+    import("./essay-charts/nfl-season-charts").then((m) => m.mountNflDistanceChart),
+  "nfl-coach-leaderboard": () =>
+    import("./essay-charts/nfl-season-charts").then((m) => m.mountNflCoachChart),
+  "econ-tax-asymmetry": () => import("./essay-charts/econ-charts").then((m) => m.mountEconTaxChart),
+  "agent-governance-ceiling": () =>
+    import("./essay-charts/governance-chart").then((m) => m.mountGovernanceCeilingChart),
 };
 
 function initEssayCharts(): void {
@@ -19,10 +19,10 @@ function initEssayCharts(): void {
     const id = figure.dataset.essayChart;
     if (!id || figure.dataset.essayChartMounted === "true") continue;
     const svg = figure.querySelector<SVGSVGElement>("svg");
-    const mounter = REGISTRY[id];
-    if (!svg || !mounter) continue;
+    const load = REGISTRY[id];
+    if (!svg || !load) continue;
     figure.dataset.essayChartMounted = "true";
-    mounter(figure, svg);
+    void load().then((mount) => mount(figure, svg));
   }
 }
 

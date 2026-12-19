@@ -1,12 +1,5 @@
+import { clearSvg, measureSvgWidth, svgEl } from "../lib/svg";
 import type { ConfusionMetrics } from "./types";
-
-function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement {
-  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    el.setAttribute(k, String(v));
-  }
-  return el;
-}
 
 export interface IconArrayCounts {
   tp: number;
@@ -14,6 +7,15 @@ export interface IconArrayCounts {
   fn: number;
   tn: number;
 }
+
+interface IconArrayCache {
+  width: number;
+  cols: number;
+  group: SVGElement;
+  rects: SVGElement[];
+}
+
+const iconGridCache = new WeakMap<SVGSVGElement, IconArrayCache>();
 
 /**
  * Largest-remainder rounding of 1,000 cases into integer counts summing to 1,000,
@@ -60,16 +62,42 @@ export function allocateIconCounts(metrics: ConfusionMetrics): IconArrayCounts {
   return map;
 }
 
+function cellClassAt(index: number, tpEnd: number, fpEnd: number, fnEnd: number): string {
+  if (index < tpEnd) return "scr-cell-tp";
+  if (index < fpEnd) return "scr-cell-fp";
+  if (index < fnEnd) return "scr-cell-fn";
+  return "scr-cell-tn";
+}
+
 export function renderIconArrayChart(
   svg: SVGSVGElement,
   metrics: ConfusionMetrics,
   stageLabel: string
 ): IconArrayCounts {
-  const measuredW = Math.round(svg.getBoundingClientRect().width);
-  const W = measuredW >= 240 ? Math.min(680, measuredW) : 340;
+  const W = measureSvgWidth(svg, 240, 680, 340);
   const isCompact = W < 440;
-
   const cols = isCompact ? 25 : 40;
+
+  const counts = allocateIconCounts(metrics);
+  const tpEnd = counts.tp;
+  const fpEnd = tpEnd + counts.fp;
+  const fnEnd = fpEnd + counts.fn;
+  const ariaLabel = `${stageLabel}: ${counts.tp} real catches, ${counts.fp} false alarms, ${counts.fn} missed cases, ${counts.tn} cleared negatives per 1,000`;
+
+  const cached = iconGridCache.get(svg);
+  if (cached && cached.width === W && cached.cols === cols && cached.group.parentNode === svg) {
+    cached.group.setAttribute("aria-label", ariaLabel);
+    for (let i = 0; i < 1000; i++) {
+      const rect = cached.rects[i];
+      if (!rect) continue;
+      const nextCls = cellClassAt(i, tpEnd, fpEnd, fnEnd);
+      if (rect.getAttribute("class") !== nextCls) {
+        rect.setAttribute("class", nextCls);
+      }
+    }
+    return counts;
+  }
+
   const rows = 1000 / cols; // 40 rows on mobile, 25 rows on desktop
   const gap = isCompact ? 2.5 : 3;
   const padX = 2;
@@ -84,16 +112,10 @@ export function renderIconArrayChart(
   const radius = Math.min(2.4, cellSize * 0.28);
 
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  clearSvg(svg);
 
-  const counts = allocateIconCounts(metrics);
-  const tpEnd = counts.tp;
-  const fpEnd = tpEnd + counts.fp;
-  const fnEnd = fpEnd + counts.fn;
-
-  const group = svgEl("g", {
-    "aria-label": `${stageLabel}: ${counts.tp} real catches, ${counts.fp} false alarms, ${counts.fn} missed cases, ${counts.tn} cleared negatives per 1,000`,
-  });
+  const group = svgEl("g", { "aria-label": ariaLabel });
+  const rects: SVGElement[] = [];
 
   for (let i = 0; i < 1000; i++) {
     const col = i % cols;
@@ -101,23 +123,19 @@ export function renderIconArrayChart(
     const x = offsetX + col * (cellSize + gap);
     const y = padT + row * (cellSize + gap);
 
-    let cls = "scr-cell-tn";
-    if (i < tpEnd) cls = "scr-cell-tp";
-    else if (i < fpEnd) cls = "scr-cell-fp";
-    else if (i < fnEnd) cls = "scr-cell-fn";
-
-    group.appendChild(
-      svgEl("rect", {
-        x: x.toFixed(1),
-        y: y.toFixed(1),
-        width: cellSize,
-        height: cellSize,
-        rx: radius.toFixed(1),
-        class: cls,
-      })
-    );
+    const rect = svgEl("rect", {
+      x: x.toFixed(1),
+      y: y.toFixed(1),
+      width: cellSize,
+      height: cellSize,
+      rx: radius.toFixed(1),
+      class: cellClassAt(i, tpEnd, fpEnd, fnEnd),
+    });
+    rects.push(rect);
+    group.appendChild(rect);
   }
 
   svg.appendChild(group);
+  iconGridCache.set(svg, { width: W, cols, group, rects });
   return counts;
 }

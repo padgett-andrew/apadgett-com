@@ -13,6 +13,7 @@ export const GET: APIRoute = async () => {
       title: post.data.title,
       summary: post.data.summary,
       publishedAt: post.data.publishedAt,
+      updatedAt: post.data.updatedAt,
       tags: post.data.tags,
       draft: post.data.draft,
     })),

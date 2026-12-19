@@ -20,6 +20,8 @@ import {
   evaluateScreening,
   formatPrevalencePct,
   formatRegimeLabel,
+  LOG_MAX_PREVALENCE,
+  LOG_MIN_PREVALENCE,
 } from "../../scripts/screening-lab/math";
 import type { RegimeId, ScreeningParams } from "../../scripts/screening-lab/types";
 
@@ -95,7 +97,7 @@ const outcomeLegend = [
   </div>
 
   <!-- Live Plain-English Decision Readout -->
-  <div class="tonal-panel p-5 sm:p-7">
+  <div class="tonal-panel p-5 sm:p-7" aria-live="polite">
     <h2 id="scr-verdict-headline" class="font-display text-xl font-medium leading-snug text-text sm:text-2xl">
       {defaultVerdict.headline}
     </h2>
@@ -164,7 +166,7 @@ const outcomeLegend = [
               {formatPrevalencePct(defaultParams.prevalence)}
             </span>
           </div>
-          <input id="scr-prevalence" type="range" min="-3.301" max="-0.301" step="0.01" value={defaultLogPrev.toFixed(3)} class="lab-range mt-1.5 w-full" />
+          <input id="scr-prevalence" type="range" min={LOG_MIN_PREVALENCE.toFixed(3)} max={LOG_MAX_PREVALENCE.toFixed(3)} step="0.01" value={defaultLogPrev.toFixed(3)} aria-valuetext={formatPrevalencePct(defaultParams.prevalence)} class="lab-range mt-1.5 w-full" />
         </div>
 
         <div class="grid grid-cols-2 gap-4">
@@ -175,7 +177,7 @@ const outcomeLegend = [
                 {(defaultParams.sensitivity * 100).toFixed(1)}%
               </span>
             </div>
-            <input id="scr-se1" type="range" min="50" max="99.5" step="0.5" value={(defaultParams.sensitivity * 100).toFixed(1)} class="lab-range mt-1.5 w-full" />
+            <input id="scr-se1" type="range" min="50" max="99.5" step="0.5" value={(defaultParams.sensitivity * 100).toFixed(1)} aria-valuetext={`${(defaultParams.sensitivity * 100).toFixed(1)}%`} class="lab-range mt-1.5 w-full" />
           </div>
 
           <div>
@@ -187,7 +189,7 @@ const outcomeLegend = [
                 {(defaultParams.specificity * 100).toFixed(1)}%
               </span>
             </div>
-            <input id="scr-sp1" type="range" min="50" max="99.9" step="0.1" value={(defaultParams.specificity * 100).toFixed(1)} class="lab-range mt-1.5 w-full" />
+            <input id="scr-sp1" type="range" min="50" max="99.9" step="0.1" value={(defaultParams.specificity * 100).toFixed(1)} aria-valuetext={`${(defaultParams.specificity * 100).toFixed(1)}%`} class="lab-range mt-1.5 w-full" />
           </div>
         </div>
 
@@ -198,7 +200,7 @@ const outcomeLegend = [
               {formatHarmMultiple(defaultHarmRatio)}
             </span>
           </div>
-          <input id="scr-harm" type="range" min="0" max="2" step="0.01" value={defaultLogHarm.toFixed(3)} class="lab-range mt-1.5 w-full" />
+          <input id="scr-harm" type="range" min="0" max="2" step="0.01" value={defaultLogHarm.toFixed(3)} aria-valuetext={formatHarmMultiple(defaultHarmRatio)} class="lab-range mt-1.5 w-full" />
         </div>
       </div>
 
@@ -217,7 +219,7 @@ const outcomeLegend = [
                 {formatOverlap(defaultParams.correlation)}
               </span>
             </div>
-            <input id="scr-rho" type="range" min="0" max="0.5" step="0.05" value={defaultParams.correlation.toFixed(2)} class="lab-range mt-1.5 w-full" />
+            <input id="scr-rho" type="range" min="0" max="0.5" step="0.05" value={defaultParams.correlation.toFixed(2)} aria-valuetext={formatOverlap(defaultParams.correlation)} class="lab-range mt-1.5 w-full" />
           </div>
 
           <div class="grid grid-cols-2 gap-3.5">
@@ -228,7 +230,7 @@ const outcomeLegend = [
                   {(defaultParams.confirmSensitivity * 100).toFixed(1)}%
                 </span>
               </div>
-              <input id="scr-se2" type="range" min="50" max="99.5" step="0.5" value={(defaultParams.confirmSensitivity * 100).toFixed(1)} class="lab-range mt-1.5 w-full" />
+              <input id="scr-se2" type="range" min="50" max="99.5" step="0.5" value={(defaultParams.confirmSensitivity * 100).toFixed(1)} aria-valuetext={`${(defaultParams.confirmSensitivity * 100).toFixed(1)}%`} class="lab-range mt-1.5 w-full" />
             </div>
 
             <div>
@@ -238,7 +240,7 @@ const outcomeLegend = [
                   {(defaultParams.confirmSpecificity * 100).toFixed(1)}%
                 </span>
               </div>
-              <input id="scr-sp2" type="range" min="35" max="99.9" step="0.5" value={(defaultParams.confirmSpecificity * 100).toFixed(1)} class="lab-range mt-1.5 w-full" />
+              <input id="scr-sp2" type="range" min="35" max="99.9" step="0.1" value={(defaultParams.confirmSpecificity * 100).toFixed(1)} aria-valuetext={`${(defaultParams.confirmSpecificity * 100).toFixed(1)}%`} class="lab-range mt-1.5 w-full" />
             </div>
           </div>
 
@@ -250,7 +252,7 @@ const outcomeLegend = [
                   {formatTestCost(defaultParams.testCost, defaultUnit)}
                 </span>
               </div>
-              <input id="scr-c1" type="range" min="0" max="0.38" step="0.013" value={defaultParams.testCost.toFixed(2)} class="lab-range mt-1.5 w-full" />
+              <input id="scr-c1" type="range" min="0" max="0.38" step="0.013" value={defaultParams.testCost.toFixed(2)} aria-valuetext={formatTestCost(defaultParams.testCost, defaultUnit)} class="lab-range mt-1.5 w-full" />
             </div>
 
             <div>
@@ -260,7 +262,7 @@ const outcomeLegend = [
                   {formatTestCost(defaultParams.confirmTestCost, defaultUnit)}
                 </span>
               </div>
-              <input id="scr-c2" type="range" min="0" max="0.53" step="0.013" value={defaultParams.confirmTestCost.toFixed(2)} class="lab-range mt-1.5 w-full" />
+              <input id="scr-c2" type="range" min="0" max="0.53" step="0.013" value={defaultParams.confirmTestCost.toFixed(2)} aria-valuetext={formatTestCost(defaultParams.confirmTestCost, defaultUnit)} class="lab-range mt-1.5 w-full" />
             </div>
           </div>
         </div>
@@ -344,16 +346,22 @@ const outcomeLegend = [
         </div>
 
         <!-- Fixed-height readout row prevents layout shift while scrubbing -->
-        <p id="scr-curve-readout" class="scr-readout-row num flex items-center text-xs text-text-secondary">
+        <p
+          id="scr-curve-readout"
+          class="scr-readout-row num flex items-center text-xs text-text-secondary"
+          aria-live="polite"
+        >
           {IDLE_CURVE_READOUT}
         </p>
 
         <svg
           id="scr-curve-svg"
           viewBox="0 0 360 265"
-          class="block h-auto w-full touch-pan-y"
+          tabindex="0"
+          class="block h-auto w-full touch-pan-y rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           role="img"
-          aria-label="Chance a positive flag is real and best policy bands plotted across log-scale prior risk from 0.05% to 50%"
+          aria-label="Chance a positive flag is real and best policy bands plotted across log-scale prior risk from 0.05% to 50%. Use left and right arrow keys to inspect prior risk levels."
+          aria-describedby="scr-curve-readout"
         />
         <p class="mt-1 text-center text-xs text-muted">Prior risk (log scale)</p>
       </div>

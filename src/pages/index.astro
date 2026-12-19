@@ -4,6 +4,7 @@ import ProjectCompactCard from "../components/ProjectCompactCard.astro";
 import ProjectShowcase from "../components/ProjectShowcase.astro";
 import { profile } from "../data/profile";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { formatUtcDate } from "../lib/dates";
 import { estimateReadingMinutes } from "../lib/reading-time";
 
 const allProjects = (await getCollection("projects")).sort(
@@ -162,11 +163,7 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
                   </h3>
                   <span class="num text-xs font-medium text-muted">
                     <time datetime={post.data.publishedAt.toISOString()}>
-                      {post.data.publishedAt.toLocaleDateString("en-US", {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {formatUtcDate(post.data.publishedAt, "short")}
                     </time>
                     {" · "}
                     {minutes} min

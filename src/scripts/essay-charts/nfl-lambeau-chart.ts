@@ -1,6 +1,6 @@
-import { addText, clearSvg, observeChart, svgEl } from "./svg";
+import { addSvgText, clearSvg, observeChart, renderVerticalAxisGrid, svgEl } from "../lib/svg";
 
-interface LambeauRow {
+export interface LambeauRow {
   label: string;
   shortLabel: string;
   makeMean: number;
@@ -11,7 +11,7 @@ interface LambeauRow {
   positive: boolean;
 }
 
-const LAMBEAU_SCENARIOS: LambeauRow[] = [
+export const LAMBEAU_SCENARIOS: readonly LambeauRow[] = [
   {
     label: "70°F dome · no timeout",
     shortLabel: "70°F dome",
@@ -69,7 +69,11 @@ export function mountNflLambeauChart(figure: HTMLElement, svg: SVGSVGElement): v
       svgEl("rect", { x: legX, y: legY - 5, width: 18, height: 10, rx: 3, class: "ec-band" })
     );
     svg.appendChild(svgEl("circle", { cx: legX + 9, cy: legY, r: 4, class: "ec-dot-accent" }));
-    addText(svg, "Projected make % (90% range)", { x: legX + 24, y: legY + 4, class: "ec-label" });
+    addSvgText(svg, "Projected make % (90% range)", {
+      x: legX + 24,
+      y: legY + 4,
+      class: "ec-label",
+    });
 
     const leg2X = compact ? 13 : padL + 220;
     const leg2Y = compact ? 30 : legY;
@@ -82,41 +86,29 @@ export function mountNflLambeauChart(figure: HTMLElement, svg: SVGSVGElement): v
         class: "ec-threshold-line",
       })
     );
-    addText(svg, "Breakeven threshold", {
+    addSvgText(svg, "Breakeven threshold", {
       x: leg2X + (compact ? 15 : 8),
       y: leg2Y + 4,
       class: "ec-label",
     });
 
-    addText(svg, "Win impact", {
+    addSvgText(svg, "Win impact", {
       x: W - 4,
       y: compact ? leg2Y + 4 : padT - 8,
       "text-anchor": "end",
       class: "ec-label",
     });
 
-    for (const t of [35, 45, 55, 65]) {
-      const x = xOf(t);
-      svg.appendChild(
-        svgEl("line", {
-          x1: x.toFixed(1),
-          y1: padT,
-          x2: x.toFixed(1),
-          y2: H - padB,
-          class: "ec-grid",
-        })
-      );
-      addText(svg, `${t}%`, {
-        x: x.toFixed(1),
-        y: H - 8,
-        "text-anchor": "middle",
-        class: "ec-num-muted",
-      });
-    }
+    renderVerticalAxisGrid(svg, [35, 45, 55, 65], xOf, {
+      padT,
+      plotBottom: H - padB,
+      labelY: H - 8,
+      formatTick: (t) => `${t}%`,
+    });
 
     LAMBEAU_SCENARIOS.forEach((row, idx) => {
       const cy = padT + idx * rowH + rowH * 0.48;
-      addText(svg, compact ? row.shortLabel : row.label, {
+      addSvgText(svg, compact ? row.shortLabel : row.label, {
         x: padL - 10,
         y: cy + 4,
         "text-anchor": "end",
@@ -156,7 +148,7 @@ export function mountNflLambeauChart(figure: HTMLElement, svg: SVGSVGElement): v
           class: row.positive ? "ec-dot-sage" : "ec-dot-accent",
         })
       );
-      addText(svg, `${row.makeMean.toFixed(1)}%`, {
+      addSvgText(svg, `${row.makeMean.toFixed(1)}%`, {
         x: xMean.toFixed(1),
         y: (cy - 13).toFixed(1),
         "text-anchor": "middle",
@@ -174,7 +166,7 @@ export function mountNflLambeauChart(figure: HTMLElement, svg: SVGSVGElement): v
         })
       );
       if (!row.positive) {
-        addText(svg, `${row.breakeven.toFixed(1)}%`, {
+        addSvgText(svg, `${row.breakeven.toFixed(1)}%`, {
           x: xBe.toFixed(1),
           y: (cy + 25).toFixed(1),
           "text-anchor": "middle",
@@ -182,7 +174,7 @@ export function mountNflLambeauChart(figure: HTMLElement, svg: SVGSVGElement): v
         });
       }
 
-      addText(svg, row.ewpa, {
+      addSvgText(svg, row.ewpa, {
         x: W - 4,
         y: cy + 4,
         "text-anchor": "end",

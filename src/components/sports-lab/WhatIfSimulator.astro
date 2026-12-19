@@ -16,19 +16,32 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
 
   <!-- Single-row swipeable presets on mobile -->
   <div class="scroll-strip mt-4" role="group" aria-label="Scenario presets">
-    <button type="button" data-preset="packers_actual" class="lab-chip lab-chip-active">
+    <button
+      type="button"
+      data-preset="packers_actual"
+      class="lab-chip lab-chip-active"
+      aria-pressed="true"
+    >
       Packers (actual)
     </button>
-    <button type="button" data-preset="packers_no_to" class="lab-chip">No Timeout</button>
-    <button type="button" data-preset="packers_dome" class="lab-chip">70&deg;F Dome</button>
-    <button type="button" data-preset="mile_high" class="lab-chip">Denver</button>
-    <button type="button" data-preset="q4_nailbiter" class="lab-chip">Q4 Up 3</button>
+    <button type="button" data-preset="packers_no_to" class="lab-chip" aria-pressed="false">
+      No Timeout
+    </button>
+    <button type="button" data-preset="packers_dome" class="lab-chip" aria-pressed="false">
+      70&deg;F Dome
+    </button>
+    <button type="button" data-preset="mile_high" class="lab-chip" aria-pressed="false">
+      Denver
+    </button>
+    <button type="button" data-preset="q4_nailbiter" class="lab-chip" aria-pressed="false">
+      Q4 Up 3
+    </button>
   </div>
 
   <div class="mt-6 grid gap-8 lg:grid-cols-12 lg:gap-10">
     <!-- Graph & Live Numbers -->
     <div class="space-y-6 lg:order-2 lg:col-span-7">
-      <div class="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
+      <div class="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4" aria-live="polite">
         <div>
           <p class="text-xs font-medium text-muted">Win impact</p>
           <p id="out-ewpa" class="num mt-1 text-2xl font-semibold text-amber">
@@ -153,6 +166,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
             max="66"
             step="1"
             value="59"
+            aria-valuetext="59 yards, opponent 41"
             class="lab-range mt-1.5 w-full"
           />
         </div>
@@ -181,6 +195,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
               max="95"
               step="1"
               value="30"
+              aria-valuetext="30 degrees Fahrenheit"
               class="lab-range mt-1.5 w-full"
             />
           </div>
@@ -197,6 +212,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
               max="28"
               step="1"
               value="9"
+              aria-valuetext="9 miles per hour"
               class="lab-range mt-1.5 w-full"
             />
           </div>
@@ -227,6 +243,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
               })
             }
           </select>
+          <p id="lab-kicker-note" class="mt-1 hidden text-xs text-muted" role="status"></p>
         </div>
       </div>
 
@@ -243,6 +260,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
             <select id="lab-wind-angle" class="lab-select mt-1.5 w-full">
               <option value="90">Crosswind</option>
               <option value="50" selected>Diagonal</option>
+              <option value="-1">Unknown direction</option>
               <option value="0">Head / Tailwind</option>
             </select>
           </div>
@@ -260,6 +278,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
                 max="17"
                 step="1"
                 value="10"
+                aria-valuetext="+10"
                 class="lab-range mt-1.5 w-full"
               />
             </div>
@@ -272,10 +291,11 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
               <input
                 id="lab-clock"
                 type="range"
-                min="120"
-                max="1800"
-                step="20"
+                min="60"
+                max="3600"
+                step="10"
                 value="1100"
+                aria-valuetext="Q3 3:20"
                 class="lab-range mt-1.5 w-full"
               />
             </div>
@@ -290,10 +310,11 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
               <input
                 id="lab-spread"
                 type="range"
-                min="-10"
-                max="10"
+                min="-17"
+                max="17"
                 step="0.5"
                 value="-2.5"
+                aria-valuetext="Underdog 2.5"
                 class="lab-range mt-1.5 w-full"
               />
             </div>
@@ -310,6 +331,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
                 max="58"
                 step="0.5"
                 value="51.5"
+                aria-valuetext="51.5 points"
                 class="lab-range mt-1.5 w-full"
               />
             </div>

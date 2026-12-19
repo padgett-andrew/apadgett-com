@@ -2,7 +2,6 @@
 title: "Minneapolis Weather"
 subtitle: "Forecast confidence, ensemble spread, and five-model guidance for Minneapolis and any US city"
 summary: "Looks past vague '30% chance of rain' icons by showing how much weather models agree, expected rainfall intensity, five-model forecasts, live radar, and NWS briefings."
-timeframe: "2026"
 accent: "cerulean"
 featured: false
 order: 5

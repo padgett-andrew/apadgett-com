@@ -2,7 +2,6 @@
 title: "Macros"
 subtitle: "Habit-focused nutrition, workout, and body-trend tracking"
 summary: "Tracks a daily protein floor, a flexible ±10% calorie band, smoothed body-weight trends, Strava workouts, and photo-scanned nutrition labels without obsessive calorie counting."
-timeframe: "2025 – Present"
 accent: "terracotta"
 featured: false
 order: 4

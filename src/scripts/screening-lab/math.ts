@@ -1,4 +1,4 @@
-import { GAUSS_HERMITE_11_NODES, GAUSS_HERMITE_11_WEIGHTS } from "../sports-lab/kicking";
+import { GAUSS_HERMITE_11_NODES, GAUSS_HERMITE_11_WEIGHTS } from "../lib/quadrature";
 import type {
   ConfusionMetrics,
   CurvePoint,
@@ -8,6 +8,11 @@ import type {
   ScreeningParams,
   TwoStageMetrics,
 } from "./types";
+
+export const MIN_PREVALENCE = 0.0005;
+export const MAX_PREVALENCE = 0.5;
+export const LOG_MIN_PREVALENCE = Math.log10(MIN_PREVALENCE);
+export const LOG_MAX_PREVALENCE = Math.log10(MAX_PREVALENCE);
 
 const SQRT2 = Math.SQRT2;
 
@@ -220,8 +225,8 @@ export function evaluateScreening(params: ScreeningParams): ScreeningEvaluation 
 export function buildPrevalenceCurve(
   params: ScreeningParams,
   nPoints = 85,
-  minPrev = 0.0005,
-  maxPrev = 0.5
+  minPrev = MIN_PREVALENCE,
+  maxPrev = MAX_PREVALENCE
 ): CurvePoint[] {
   const logMin = Math.log10(minPrev);
   const logMax = Math.log10(maxPrev);
@@ -270,7 +275,6 @@ export function formatRegimeShortLabel(regime: RegimeId): string {
 
 export function formatPrevalencePct(p: number): string {
   const pct = p * 100;
-  if (pct < 0.1) return `${pct.toFixed(2)}%`;
   if (pct < 1) return `${pct.toFixed(2)}%`;
   if (pct < 10) return `${pct.toFixed(1)}%`;
   return `${pct.toFixed(0)}%`;
