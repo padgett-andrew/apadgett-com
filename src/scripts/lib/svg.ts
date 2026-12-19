@@ -141,3 +141,71 @@ export function queryByIds<K extends string, T extends Element>(
   }
   return out;
 }
+
+export interface HorizontalTouchScrubCallbacks {
+  onHorizontalMove: (clientX: number) => void;
+  onTap: (clientX: number) => void;
+}
+
+export function bindHorizontalTouchScrub(
+  svg: SVGSVGElement,
+  classifyAxis: (
+    startX: number,
+    startY: number,
+    curX: number,
+    curY: number
+  ) => "pending" | "horizontal" | "vertical",
+  callbacks: HorizontalTouchScrubCallbacks
+): void {
+  let touchStart: { x: number; y: number } | null = null;
+  let axisLock: "pending" | "horizontal" | "vertical" = "pending";
+  let touchMoved = false;
+
+  const reset = (): void => {
+    touchStart = null;
+    axisLock = "pending";
+    touchMoved = false;
+  };
+
+  svg.addEventListener(
+    "touchstart",
+    (ev) => {
+      const t = ev.touches[0];
+      if (!t) return;
+      touchStart = { x: t.clientX, y: t.clientY };
+      axisLock = "pending";
+      touchMoved = false;
+    },
+    { passive: true }
+  );
+
+  svg.addEventListener(
+    "touchmove",
+    (ev) => {
+      const t = ev.touches[0];
+      if (!t || !touchStart) return;
+      if (axisLock === "pending") {
+        axisLock = classifyAxis(touchStart.x, touchStart.y, t.clientX, t.clientY);
+      }
+      if (axisLock === "horizontal") {
+        touchMoved = true;
+        callbacks.onHorizontalMove(t.clientX);
+      }
+    },
+    { passive: true }
+  );
+
+  svg.addEventListener(
+    "touchend",
+    (ev) => {
+      const t = ev.changedTouches[0];
+      if (!touchMoved && t && touchStart && axisLock !== "vertical") {
+        callbacks.onTap(t.clientX);
+      }
+      reset();
+    },
+    { passive: true }
+  );
+
+  svg.addEventListener("touchcancel", reset, { passive: true });
+}

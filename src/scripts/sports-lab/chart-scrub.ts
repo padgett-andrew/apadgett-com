@@ -1,4 +1,5 @@
-import { classifyTouchScrubAxis, type TouchAxisLock } from "@apadgett/design/charts";
+import { classifyTouchScrubAxis } from "@apadgett/design/charts";
+import { bindHorizontalTouchScrub } from "../lib/svg";
 import type { CalibrationBin, CalibrationChartGeometry } from "./calibration-chart";
 import type { EwpaChartRenderState } from "./chart";
 
@@ -11,11 +12,12 @@ export interface EwpaScrubOptions {
   keepOpenInside?: Element | null;
 }
 
-export function bindEwpaChartScrub(svg: SVGSVGElement, opts: EwpaScrubOptions): void {
+export interface ScrubController {
+  clearPin: () => void;
+}
+
+export function bindEwpaChartScrub(svg: SVGSVGElement, opts: EwpaScrubOptions): ScrubController {
   let pointerActive = false;
-  let touchStart: { x: number; y: number } | null = null;
-  let axisLock: TouchAxisLock = "pending";
-  let touchMoved = false;
   let touchPinned = false;
 
   const clientXToDist = (clientX: number): number | null => {
@@ -29,7 +31,7 @@ export function bindEwpaChartScrub(svg: SVGSVGElement, opts: EwpaScrubOptions): 
   };
 
   svg.addEventListener("pointerdown", (ev) => {
-    if (ev.pointerType === "touch") return;
+    if (ev.pointerType === "touch" || ev.button !== 0) return;
     pointerActive = true;
     touchPinned = false;
     opts.onScrub(clientXToDist(ev.clientX));
@@ -44,7 +46,12 @@ export function bindEwpaChartScrub(svg: SVGSVGElement, opts: EwpaScrubOptions): 
 
   svg.addEventListener("pointerup", (ev) => {
     if (ev.pointerType === "touch") return;
+    if (!pointerActive || ev.button !== 0) {
+      pointerActive = false;
+      return;
+    }
     pointerActive = false;
+    touchPinned = false;
     const dist = clientXToDist(ev.clientX);
     if (dist !== null) opts.onApply(dist);
   });
@@ -61,67 +68,27 @@ export function bindEwpaChartScrub(svg: SVGSVGElement, opts: EwpaScrubOptions): 
     }
   });
 
-  svg.addEventListener(
-    "touchstart",
-    (ev) => {
-      const t = ev.touches[0];
-      if (!t) return;
-      touchStart = { x: t.clientX, y: t.clientY };
-      axisLock = "pending";
-      touchMoved = false;
+  bindHorizontalTouchScrub(svg, classifyTouchScrubAxis, {
+    onHorizontalMove: (clientX) => {
+      touchPinned = true;
+      opts.onScrub(clientXToDist(clientX));
     },
-    { passive: true }
-  );
-
-  svg.addEventListener(
-    "touchmove",
-    (ev) => {
-      const t = ev.touches[0];
-      if (!t || !touchStart) return;
-      if (axisLock === "pending") {
-        axisLock = classifyTouchScrubAxis(touchStart.x, touchStart.y, t.clientX, t.clientY);
-      }
-      if (axisLock === "horizontal") {
-        touchMoved = true;
+    onTap: (clientX) => {
+      const dist = clientXToDist(clientX);
+      if (dist === null) return;
+      if (touchPinned && opts.getScrubDistance() === dist) {
+        touchPinned = false;
+        opts.onApply(dist);
+      } else {
         touchPinned = true;
-        opts.onScrub(clientXToDist(t.clientX));
+        opts.onScrub(dist);
       }
     },
-    { passive: true }
-  );
+  });
 
-  svg.addEventListener(
-    "touchend",
-    (ev) => {
-      const t = ev.changedTouches[0];
-      if (!touchMoved && t && touchStart && axisLock !== "vertical") {
-        const dist = clientXToDist(t.clientX);
-        if (dist !== null) {
-          if (touchPinned && opts.getScrubDistance() === dist) {
-            touchPinned = false;
-            opts.onApply(dist);
-          } else {
-            touchPinned = true;
-            opts.onScrub(dist);
-          }
-        }
-      }
-      touchStart = null;
-      axisLock = "pending";
-      touchMoved = false;
-    },
-    { passive: true }
-  );
-
-  svg.addEventListener(
-    "touchcancel",
-    () => {
-      touchStart = null;
-      axisLock = "pending";
-      touchMoved = false;
-    },
-    { passive: true }
-  );
+  opts.keepOpenInside?.addEventListener("click", () => {
+    touchPinned = false;
+  });
 
   document.addEventListener("pointerdown", (ev) => {
     if (!touchPinned) return;
@@ -166,6 +133,13 @@ export function bindEwpaChartScrub(svg: SVGSVGElement, opts: EwpaScrubOptions): 
   svg.addEventListener("blur", () => {
     if (!touchPinned) opts.onScrub(null);
   });
+
+  return {
+    clearPin: () => {
+      touchPinned = false;
+      pointerActive = false;
+    },
+  };
 }
 
 function resolveEwpaKeyDistance(
@@ -224,8 +198,20 @@ export function bindCalibrationChartScrub(
   });
 
   svg.addEventListener("pointerdown", (ev) => {
-    if (ev.pointerType === "touch") touchPinned = true;
+    if (ev.pointerType === "touch" || ev.button !== 0) return;
+    touchPinned = false;
     setIndex(nearestBinIndex(ev.clientX));
+  });
+
+  bindHorizontalTouchScrub(svg, classifyTouchScrubAxis, {
+    onHorizontalMove: (clientX) => {
+      touchPinned = true;
+      setIndex(nearestBinIndex(clientX));
+    },
+    onTap: (clientX) => {
+      touchPinned = true;
+      setIndex(nearestBinIndex(clientX));
+    },
   });
 
   svg.addEventListener("pointerleave", (ev) => {

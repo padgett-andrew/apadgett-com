@@ -5,7 +5,36 @@ interface LightboxItem {
   mode: "desktop" | "mobile";
 }
 
-function resolveTriggerImage(trigger: HTMLButtonElement): { src: string; alt: string } | null {
+export function pickLargestSrcsetUrl(srcset: string | null | undefined): string | null {
+  if (!srcset) return null;
+  let bestUrl: string | null = null;
+  let bestScore = -1;
+  for (const entry of srcset.split(",")) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    const parts = trimmed.split(/\s+/);
+    const url = parts[0];
+    if (!url) continue;
+    const descriptor = parts[1] ?? "";
+    let score = 0;
+    if (descriptor.endsWith("w")) {
+      const width = Number.parseFloat(descriptor.slice(0, -1));
+      if (Number.isFinite(width)) score = width;
+    } else if (descriptor.endsWith("x")) {
+      const density = Number.parseFloat(descriptor.slice(0, -1));
+      if (Number.isFinite(density)) score = density * 1000;
+    }
+    if (bestUrl === null || score > bestScore) {
+      bestUrl = url;
+      bestScore = score;
+    }
+  }
+  return bestUrl;
+}
+
+export function resolveTriggerImage(
+  trigger: HTMLButtonElement
+): { src: string; alt: string } | null {
   const isLight = document.documentElement.classList.contains("light");
   const preferred = trigger.querySelector<HTMLImageElement>(
     isLight ? "img.theme-img-light" : "img.theme-img-dark"
@@ -13,7 +42,12 @@ function resolveTriggerImage(trigger: HTMLButtonElement): { src: string; alt: st
   const fallback = trigger.querySelector<HTMLImageElement>("img");
   const img = preferred ?? fallback;
   if (!img) return null;
-  const src = img.currentSrc || img.getAttribute("src") || "";
+  const src =
+    img.dataset.lightboxSrc ||
+    pickLargestSrcsetUrl(img.getAttribute("srcset")) ||
+    img.getAttribute("src") ||
+    img.currentSrc ||
+    "";
   if (!src) return null;
   return { src, alt: img.alt };
 }
@@ -124,8 +158,10 @@ function initProjectLightbox(): void {
   });
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initProjectLightbox, { once: true });
-} else {
-  initProjectLightbox();
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initProjectLightbox, { once: true });
+  } else {
+    initProjectLightbox();
+  }
 }

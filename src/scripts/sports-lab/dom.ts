@@ -195,7 +195,7 @@ export function syncLabControls(
   els.input["lab-clock"].value = String(state.gsr);
   els.input["lab-spread"].value = String(state.spread);
   els.input["lab-ydstogo"].value = String(state.ydstogo);
-  els.input["lab-timeouts"].value = String(Math.max(1, Math.min(3, state.timeoutsBefore)));
+  els.input["lab-timeouts"].value = String(Math.max(0, Math.min(3, state.timeoutsBefore)));
   if (els.total) els.total.value = String(state.totalLine);
   els.select["lab-kicker"].value = state.kickerId;
   els.input["lab-burn-to"].checked = state.burnedTimeout;

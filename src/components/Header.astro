@@ -25,14 +25,14 @@ function isActive(href: string): boolean {
       href="/"
       aria-current={currentPath === "/" ? "page" : undefined}
       class="group inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2.5 text-text transition-opacity hover:opacity-90 sm:min-h-0 sm:min-w-0 sm:justify-start"
-      aria-label={`${profile.name} — Home`}
     >
       <span
         class="flex h-8 w-8 items-center justify-center rounded-[10px] bg-accent font-display text-xs font-semibold tracking-tight text-on-accent"
+        aria-hidden="true"
       >
         {profile.monogram}
       </span>
-      <span class="hidden text-sm font-semibold tracking-tight text-text sm:inline">
+      <span class="sr-only text-sm font-semibold tracking-tight text-text sm:not-sr-only sm:inline">
         {profile.name}
       </span>
     </a>
