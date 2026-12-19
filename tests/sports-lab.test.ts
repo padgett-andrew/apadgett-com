@@ -130,16 +130,20 @@ describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => 
     expect(narrower.p95 - narrower.p05).toBeLessThan(base.p95 - base.p05);
   });
 
-  it("enforces monotonic kick probability across distance, wind angle, and indoor vs. freezing conditions", () => {
+  it("enforces monotonic kick probability across distance, wind components, and indoor vs. freezing conditions", () => {
     const p45 = predictKickPosterior(45, false, 70, 0, 0, 10, leagueAvg).mean;
     const p55 = predictKickPosterior(55, false, 70, 0, 0, 10, leagueAvg).mean;
     const p63 = predictKickPosterior(63, false, 70, 0, 0, 10, leagueAvg).mean;
     expect(p45).toBeGreaterThan(p55);
     expect(p55).toBeGreaterThan(p63);
 
+    const calmOutdoor = predictKickPosterior(55, true, 45, 0, 0, 640, leagueAvg).mean;
     const axialWind = predictKickPosterior(55, true, 45, 14, 0, 640, leagueAvg).mean;
     const crossWind = predictKickPosterior(55, true, 45, 14, 90, 640, leagueAvg).mean;
-    expect(axialWind).toBeGreaterThan(crossWind);
+    const strongCrossWind = predictKickPosterior(55, true, 45, 24, 90, 640, leagueAvg).mean;
+    expect(calmOutdoor).toBeGreaterThan(axialWind);
+    expect(calmOutdoor).toBeGreaterThan(crossWind);
+    expect(crossWind).toBeGreaterThan(strongCrossWind);
 
     const dome59 = predictKickPosterior(59, false, 70, 0, 0, 10, smack).mean;
     const coldWindy59 = predictKickPosterior(59, true, 30, 12, 50, 640, smack).mean;
