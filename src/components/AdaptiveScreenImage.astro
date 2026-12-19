@@ -7,6 +7,7 @@ interface Props {
   widths: number[];
   sizes: string;
   loading?: "eager" | "lazy";
+  fetchpriority?: "high" | "low" | "auto";
   imgClass?: string;
 }
 
@@ -15,6 +16,7 @@ const {
   widths,
   sizes,
   loading = "lazy",
+  fetchpriority,
   imgClass = "h-auto w-full",
 } = Astro.props;
 ---
@@ -28,6 +30,7 @@ const {
         widths={widths}
         sizes={sizes}
         loading={loading}
+        fetchpriority={fetchpriority}
         class={`theme-img-dark ${imgClass}`}
       />
       <Image
@@ -36,6 +39,7 @@ const {
         widths={widths}
         sizes={sizes}
         loading={loading}
+        fetchpriority={fetchpriority}
         class={`theme-img-light ${imgClass}`}
       />
     </>
@@ -47,6 +51,7 @@ const {
         widths={widths}
         sizes={sizes}
         loading={loading}
+        fetchpriority={fetchpriority}
         class={`block ${imgClass}`}
       />
     )

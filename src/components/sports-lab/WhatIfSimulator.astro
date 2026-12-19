@@ -14,34 +14,38 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
     What-If Simulator
   </h2>
 
-  <!-- Single-row swipeable presets on mobile -->
-  <div class="scroll-strip mt-4" role="group" aria-label="Scenario presets">
-    <button
-      type="button"
-      data-preset="packers_actual"
-      class="lab-chip lab-chip-active"
-      aria-pressed="true"
-    >
-      Packers (actual)
-    </button>
-    <button type="button" data-preset="packers_no_to" class="lab-chip" aria-pressed="false">
-      No Timeout
-    </button>
-    <button type="button" data-preset="packers_dome" class="lab-chip" aria-pressed="false">
-      70&deg;F Dome
-    </button>
-    <button type="button" data-preset="mile_high" class="lab-chip" aria-pressed="false">
-      Denver
-    </button>
-    <button type="button" data-preset="q4_nailbiter" class="lab-chip" aria-pressed="false">
-      Q4 Up 3
-    </button>
+  <!-- Single-row swipeable presets + Share/Reset controls -->
+  <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="scroll-strip" role="group" aria-label="Scenario presets">
+      <button type="button" data-preset="packers_actual" class="lab-chip lab-chip-active" aria-pressed="true">
+        Packers (actual)
+      </button>
+      <button type="button" data-preset="packers_no_to" class="lab-chip" aria-pressed="false">
+        No Timeout
+      </button>
+      <button type="button" data-preset="packers_dome" class="lab-chip" aria-pressed="false">
+        70&deg;F Dome
+      </button>
+      <button type="button" data-preset="mile_high" class="lab-chip" aria-pressed="false">
+        Denver
+      </button>
+      <button type="button" data-preset="q4_nailbiter" class="lab-chip" aria-pressed="false">
+        Q4 Up 3
+      </button>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <button type="button" id="lab-reset-btn" class="lab-chip hidden">Reset</button>
+      <button type="button" id="lab-copy-link" class="lab-chip">Copy link</button>
+    </div>
   </div>
+
+  <p id="lab-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 
   <div class="mt-6 grid gap-8 lg:grid-cols-12 lg:gap-10">
     <!-- Graph & Live Numbers -->
     <div class="space-y-6 lg:order-2 lg:col-span-7">
-      <div class="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4" aria-live="polite">
+      <div class="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
         <div>
           <p class="text-xs font-medium text-muted">Win impact</p>
           <p id="out-ewpa" class="num mt-1 text-2xl font-semibold text-amber">
@@ -83,7 +87,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
 
       <!-- Full-Width Graph Directly on Canvas -->
       <div>
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5">
           <span class="text-sm font-semibold text-text">Win impact by distance</span>
           <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
             <span class="inline-flex items-center gap-1.5">
@@ -91,21 +95,37 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
               Current
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <span
-                class="inline-block h-0.5 w-4 border-t border-dashed border-muted"
-                aria-hidden="true"
-              />
+              <span class="inline-block h-0.5 w-4 border-t border-dashed border-muted" aria-hidden="true" />
               70&deg;F dome (no timeout)
             </span>
           </div>
         </div>
+
+        <div class="scr-readout-row flex flex-wrap items-center justify-between gap-2">
+          <p id="ewpa-curve-readout" class="num text-xs text-text-secondary" aria-live="polite">
+            Hover, tap, or use arrow keys to inspect distances &middot; Click or press Enter to set
+          </p>
+          <button type="button" id="ewpa-apply-scrub" class="lab-load-btn hidden">
+            Set distance
+          </button>
+        </div>
+
         <svg
           id="ewpa-curve-svg"
           viewBox="0 0 350 250"
-          class="block h-auto w-full"
+          tabindex="0"
+          class="block h-auto w-full touch-pan-y rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           role="img"
-          aria-label="Expected win probability impact of kicking versus punting across field goal distances"
+          aria-label="Expected win probability impact of kicking versus punting across field goal distances from 42 to 66 yards. Use left and right arrow keys to inspect distances and Enter to apply."
+          aria-describedby="ewpa-curve-readout"
         />
+        <noscript>
+          <p class="mt-2 text-xs text-muted">
+            At 59 yards in 30&deg;F Lambeau air after burning a timeout, kicking loses{" "}
+            {Math.abs(actual.ewpa.kick_vs_punt_pct).toFixed(1)}% in expected win probability vs.
+            Delay + Punt.
+          </p>
+        </noscript>
       </div>
 
       <!-- Side-by-Side Choice Comparison -->
@@ -141,15 +161,10 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
           <div>
             <span class="block text-sm font-semibold text-text">Burn timeout to kick</span>
             <span id="out-to-cost" class="mt-0.5 block text-xs leading-snug text-text-secondary">
-              Burning it costs {actual.ewpa.timeout_cost_wp_pct.toFixed(1)}% in late-game win odds
+              Burning 1 of 3 costs {actual.ewpa.timeout_cost_wp_pct.toFixed(1)}% in late-game win odds
             </span>
           </div>
-          <input
-            id="lab-burn-to"
-            type="checkbox"
-            checked
-            class="mt-1 h-5 w-5 shrink-0 accent-accent"
-          />
+          <input id="lab-burn-to" type="checkbox" checked class="mt-1 h-5 w-5 shrink-0 accent-accent" />
         </label>
       </div>
 
@@ -157,7 +172,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
         <div>
           <div class="flex items-center justify-between text-xs sm:text-[13px]">
             <label for="lab-dist" class="font-semibold text-text">Distance</label>
-            <span id="lab-dist-val" class="num font-mono text-text">59 yd &middot; opp 41</span>
+            <span id="lab-dist-val" class="num font-mono text-text">59 yd &middot; 4th &amp; 11 &middot; opp 41</span>
           </div>
           <input
             id="lab-dist"
@@ -166,7 +181,7 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
             max="66"
             step="1"
             value="59"
-            aria-valuetext="59 yards, opponent 41"
+            aria-valuetext="59 yards, 4th and 11, opponent 41"
             class="lab-range mt-1.5 w-full"
           />
         </div>
@@ -253,6 +268,42 @@ const beBurnPct = actual.ewpa.breakeven_burn_to_pct;
           Game situation &amp; wind angle
         </summary>
         <div class="space-y-4 border-t border-border/50 px-4 py-4">
+          <div class="grid grid-cols-2 gap-3.5">
+            <div>
+              <div class="flex items-center justify-between text-xs">
+                <label for="lab-ydstogo" class="font-medium text-text-secondary">Yards to go</label>
+                <span id="lab-ydstogo-val" class="num font-mono text-text">4th &amp; 11</span>
+              </div>
+              <input
+                id="lab-ydstogo"
+                type="range"
+                min="1"
+                max="20"
+                step="1"
+                value="11"
+                aria-valuetext="4th and 11"
+                class="lab-range mt-1.5 w-full"
+              />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs">
+                <label for="lab-timeouts" class="font-medium text-text-secondary">Timeouts left</label>
+                <span id="lab-timeouts-val" class="num font-mono text-text">3</span>
+              </div>
+              <input
+                id="lab-timeouts"
+                type="range"
+                min="1"
+                max="3"
+                step="1"
+                value="3"
+                aria-valuetext="3 timeouts remaining"
+                class="lab-range mt-1.5 w-full"
+              />
+            </div>
+          </div>
+
           <div>
             <label for="lab-wind-angle" class="block text-xs font-medium text-text-secondary">
               Wind angle

@@ -22,10 +22,27 @@ const { validation } = labData;
 
     <svg
       id="lab-calibration-svg"
-      class="mt-4 block h-auto w-full"
+      viewBox="0 0 320 212"
+      tabindex="0"
+      class="mt-4 block h-auto w-full touch-pan-y rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       role="img"
-      aria-label="Predicted versus actual make rate on 2024 to 2026 kicks, highlighting where long kicks beat predictions by 5 to 7 percentage points"
+      aria-label="Predicted versus actual make rate on 2024 to 2026 kicks, highlighting where long kicks beat predictions by 5 to 7 percentage points. Use left and right arrow keys to inspect calibration bins."
+      aria-describedby="lab-cal-readout"
     />
+    <p
+      id="lab-cal-readout"
+      class="num mt-1.5 min-h-5 text-center text-xs text-text-secondary"
+      aria-live="polite"
+    >
+      Hover, tap, or use arrow keys to inspect bins
+    </p>
+    <noscript>
+      <p class="mt-1.5 text-xs text-muted">
+        Mean predicted make rate {(validation.kick_walkforward.mean_pred_test * 100).toFixed(1)}%
+        vs. {(validation.kick_walkforward.obs_rate_test * 100).toFixed(1)}% observed across{" "}
+        {validation.kick_walkforward.test_n.toLocaleString("en-US")} unseen kicks.
+      </p>
+    </noscript>
     <p class="mt-1 text-center text-xs text-muted">
       Predicted (horizontal) vs. actual make rate; amber dots mark long kicks.
     </p>

@@ -162,6 +162,30 @@
   html.light .theme-img-light {
     display: block;
   }
+  /* Native <dialog> screenshot lightbox (strict CSP, semantic tokens only) */
+  .lightbox-dialog {
+    margin: auto;
+    width: min(94vw, 1120px);
+    max-height: 92dvh;
+    padding: 0;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-text);
+    overflow: hidden;
+  }
+
+  .lightbox-dialog::backdrop {
+    background: color-mix(in srgb, var(--color-bg-outer) 84%, transparent);
+    backdrop-filter: blur(6px);
+  }
+
+  .lightbox-img {
+    max-height: 70dvh;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
 }
 
 /* Theme toggle icon visibility without inline styles */
@@ -190,5 +214,17 @@ html.light .theme-icon-moon {
   .screenshot-frame-interactive:hover,
   .phone-frame-interactive:hover {
     transform: none;
+  }
+}
+
+@media print {
+  html.dark[data-accent],
+  html.light[data-accent],
+  html[data-accent],
+  [data-accent] {
+    --pd-color-accent: var(--pd-color-text);
+    --pd-color-accent-bright: var(--pd-color-text);
+    --color-accent: var(--pd-color-text);
+    --color-accent-bright: var(--pd-color-text);
   }
 }

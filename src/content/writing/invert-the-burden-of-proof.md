@@ -26,7 +26,8 @@ The quieter error was the timeout. Taking an intentional 5-yard delay of game an
     <p class="editorial-chart-sub">Projected 59-yard make probability (shaded 90% credible interval) versus the breakeven make rate needed to beat Delay + Punt.</p>
   </div>
   <div class="editorial-chart-stage">
-    <svg class="editorial-chart-svg" role="img" aria-label="Comparison of projected field goal make probability against breakeven thresholds across dome, cold outdoor, and burned timeout scenarios"></svg>
+    <svg class="editorial-chart-svg" viewBox="0 0 640 246" role="img" aria-label="Comparison of projected field goal make probability against breakeven thresholds across dome, cold outdoor, and burned timeout scenarios"></svg>
+    <noscript><p class="editorial-chart-noscript">59-yard make probability vs. breakeven: 70°F dome 56.7% vs. 55.7% (+0.10%); 30°F Lambeau without timeout 47.6% vs. 55.7% (−0.84%); 30°F Lambeau with burned timeout 47.6% vs. 60.0% (−1.29%).</p></noscript>
   </div>
   <figcaption class="editorial-chart-caption">Source: 2016–2026 nflverse play-by-play and airport weather data. Try the interactive simulator in the <a href="/projects/decision-lab/nfl-fourth-down">Decision Lab</a>.</figcaption>
 </figure>
@@ -49,7 +50,8 @@ Once going for it enters the three-way equation, conservatism dwarfs everything 
     <button type="button" class="editorial-tab" data-chart-mode="mistakes" aria-pressed="false">Win Prob. Lost</button>
   </div>
   <div class="editorial-chart-stage">
-    <svg class="editorial-chart-svg" role="img" aria-label="Grouped bar chart comparing NFL coach go-for-it rates against model-optimal rates by distance to go"></svg>
+    <svg class="editorial-chart-svg" viewBox="0 0 640 268" role="img" aria-label="Grouped bar chart comparing NFL coach go-for-it rates against model-optimal rates by distance to go"></svg>
+    <noscript><p class="editorial-chart-noscript">Coaches vs. model go-for-it rates across 2,260 gray-zone plays: 4th &amp; 1–2 (88% vs. 95%), 4th &amp; 3–5 (47% vs. 88%), 4th &amp; 6–9 (13% vs. 66%), 4th &amp; 10+ (4% vs. 12%).</p></noscript>
   </div>
   <figcaption class="editorial-chart-caption">Source: Out-of-sample 4th-down model evaluated on 2021–2026 gray-zone plays.</figcaption>
 </figure>
@@ -68,7 +70,8 @@ That peer-adjusted lens clarifies two things immediately. First, two distinct te
     <button type="button" class="editorial-tab" data-chart-mode="three" aria-pressed="false">2024–2026 (3 Seasons)</button>
   </div>
   <div class="editorial-chart-stage">
-    <svg class="editorial-chart-svg" role="img" aria-label="Diverging horizontal dot plot of NFL head coaches ranked by win probability over a typical coach"></svg>
+    <svg class="editorial-chart-svg" viewBox="0 0 640 300" role="img" aria-label="Diverging horizontal dot plot of NFL head coaches ranked by win probability over a typical coach"></svg>
+    <noscript><p class="editorial-chart-noscript">Six-season gray-zone win probability added per play vs. a typical NFL coach: Mike Vrabel +0.36%, Nick Sirianni +0.31%, Matt LaFleur +0.05%, Andy Reid −0.21%, Sean Payton −0.28%, Robert Saleh −0.30%.</p></noscript>
   </div>
   <figcaption class="editorial-chart-caption">Minimum 35 qualifying gray-zone plays for 2021–2026 and 20 plays for 2024–2026. Positive values reflect better decisions before the snap, independent of whether individual plays converted.</figcaption>
 </figure>

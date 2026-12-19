@@ -86,7 +86,7 @@ export function renderIconArrayChart(
 
   const cached = iconGridCache.get(svg);
   if (cached && cached.width === W && cached.cols === cols && cached.group.parentNode === svg) {
-    cached.group.setAttribute("aria-label", ariaLabel);
+    svg.setAttribute("aria-label", ariaLabel);
     for (let i = 0; i < 1000; i++) {
       const rect = cached.rects[i];
       if (!rect) continue;
@@ -112,9 +112,10 @@ export function renderIconArrayChart(
   const radius = Math.min(2.4, cellSize * 0.28);
 
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("aria-label", ariaLabel);
   clearSvg(svg);
 
-  const group = svgEl("g", { "aria-label": ariaLabel });
+  const group = svgEl("g", {});
   const rects: SVGElement[] = [];
 
   for (let i = 0; i < 1000; i++) {

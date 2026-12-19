@@ -163,13 +163,10 @@ describe("Anti-clutter & editorial hygiene", () => {
       );
     }
 
-    const demoPRe = /(<p\b[^>]*>(?:(?!<\/p>)[\s\S])*?Demo code:(?:(?!<\/p>)[\s\S])*?<\/p>)/i;
     for (const rel of DEMO_PAGES) {
       const main = mainOf(rel);
-      const demoP = extractTag(main, demoPRe, `${rel} demo <p>`);
-      expect(demoP, rel).not.toContain("&middot;");
-      expect(visibleText(demoP), rel).toBe("Demo code: DEMO");
       expect(main, rel).toContain('href="https://finance-demo.apadgett.com"');
+      expect(visibleText(main), rel).not.toContain("Demo code:");
     }
     for (const slug of ["kantorei", "decision-lab", "macros", "weather"]) {
       expect(visibleText(mainOf(`projects/${slug}/index.html`)), slug).not.toContain("Demo code:");
@@ -207,7 +204,7 @@ describe("Anti-clutter & editorial hygiene", () => {
     expect(readRepo("src/pages/og/[...slug].png.ts")).not.toMatch(/\beyebrow\s*:/);
   });
 
-  it("preserves Decision Lab chips, TO badge, CV section order, and project links", () => {
+  it("preserves Decision Lab chips, Timeout badge, CV section order, and project links", () => {
     for (const rel of INDEX_PAGES) {
       const main = mainOf(rel);
       const text = visibleText(main);
@@ -223,7 +220,7 @@ describe("Anti-clutter & editorial hygiene", () => {
       nflMain.match(/data-explorer-filter="[^"]+"[^>]*class="[^"]*\blab-chip\b/g)?.length
     ).toBe(4);
     expect(nflMain).toMatch(
-      /title="Burned a timeout before attempting this kick"[^>]*>\s*TO\s*<\/span>/
+      /title="Burned a timeout before attempting this kick"[^>]*>\s*Timeout\s*<\/span>/
     );
 
     const scrMain = mainOf("projects/decision-lab/screening-thresholds/index.html");

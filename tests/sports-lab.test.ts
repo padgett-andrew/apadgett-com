@@ -17,6 +17,7 @@ import {
   type KickerProfile,
   missedFgOppYardline100,
   predictKickPosterior,
+  predictWp,
   timeoutOptionValue,
 } from "../src/scripts/sports-lab/model";
 import {
@@ -26,6 +27,7 @@ import {
   explorerPlayToState,
   parsePlayClockToGsr,
 } from "../src/scripts/sports-lab/presets";
+import { parseSportsUrlState, serializeSportsUrlState } from "../src/scripts/sports-lab/url-state";
 
 const kickers = labData.interactive.kickers as KickerProfile[];
 const firstKicker = kickers[0];
@@ -162,15 +164,38 @@ describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => 
     expect(burnRes.ewpaMean).toBeLessThan(keepRes.ewpaMean);
   });
 
-  it("reproduces the flagship Week 14 Packers verdict and matches lightweight evaluateEwpaPoint", () => {
+  it("reproduces the flagship Week 14 Packers verdict and matches Python flagship + lightweight evaluateEwpaPoint", () => {
+    const base = createDefaultState(smack.id);
+    const presets = createPresets(smack.id);
+    const recMap: Record<string, string> = {
+      punt: "Punt",
+      punt_delay: "Delay + Punt",
+      field_goal: "Field goal",
+      go_for_it: "Go for it",
+    };
+
+    const flagshipPairs = [
+      ["actual_burn_to", presets.packers_actual, labData.flagship.actual_burn_to],
+      ["without_to_burn", presets.packers_no_to, labData.flagship.without_to_burn],
+      ["dome_counterfactual", presets.packers_dome, labData.flagship.dome_counterfactual],
+    ] as const;
+
+    for (const [label, patch, py] of flagshipPairs) {
+      const state = { ...base, ...patch };
+      const res = evaluateState(state, smack);
+      expect(res.recommended, `${label} recommended`).toBe(recMap[py.ewpa.recommended]);
+      expect(Math.abs(res.post.mean - py.p_make.mean) * 100, `${label} p_make`).toBeLessThan(0.25);
+      expect(Math.abs(res.ewpaMean - py.ewpa.kick_vs_punt_pct), `${label} ewpa`).toBeLessThan(0.1);
+      const pyBe = state.burnedTimeout
+        ? py.ewpa.breakeven_burn_to_pct
+        : py.ewpa.breakeven_keep_to_pct;
+      expect(Math.abs(res.breakevenActive * 100 - pyBe), `${label} breakeven`).toBeLessThan(0.2);
+      expect(Math.abs(res.domeEquiv - py.dome_equiv_distance), `${label} dome_equiv`).toBeLessThan(
+        0.2
+      );
+    }
+
     const state = createDefaultState(smack.id);
-    const res = evaluateState(state, smack);
-
-    expect(res.recommended).toBe("Delay + Punt");
-    expect(res.ewpaMean).toBeLessThan(-1.0);
-    expect(res.breakevenActive).toBeGreaterThan(res.post.mean);
-    expect(res.domeEquiv).toBeGreaterThan(state.kickDistance + 2);
-
     for (const d of [42, 43, 52, 59, 66]) {
       const s = { ...state, kickDistance: d };
       const full = evaluateState(s, smack);
@@ -181,7 +206,7 @@ describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => 
     }
   });
 
-  it("parses quarter/clock accurately, resets timeoutsBefore, and uses valid wind angles across explorer plays", () => {
+  it("matches Python predictions and verdicts across every 2026 SeasonExplorer play with zero fallback kickers", () => {
     expect(parsePlayClockToGsr(1, "11:16")).toBe(3376);
     expect(formatClock(3376)).toBe("Q1 11:16");
     expect(parsePlayClockToGsr(2, "02:49")).toBe(1969);
@@ -194,11 +219,11 @@ describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => 
 
     const base = { ...createDefaultState(smack.id), timeoutsBefore: 2 };
     const presets = createPresets(smack.id);
-    const validAngles = new Set([-1, 0, 50, 90]);
+    const validPresetAngles = new Set([-1, 0, 50, 90]);
 
     for (const [key, patch] of Object.entries(presets)) {
       const merged = { ...base, ...patch };
-      expect(validAngles.has(merged.windAngleDeg), `preset ${key} windAngleDeg`).toBe(true);
+      expect(validPresetAngles.has(merged.windAngleDeg), `preset ${key} windAngleDeg`).toBe(true);
       const kicker = kickers.find((k) => k.id === merged.kickerId) ?? leagueAvg;
       const res = evaluateState(merged, kicker);
       expect(Number.isFinite(res.ewpaMean), `preset ${key} ewpaMean`).toBe(true);
@@ -206,20 +231,58 @@ describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => 
       expect(res.post.mean, `preset ${key} p_make`).toBeLessThan(1);
     }
 
-    for (const play of labData.season_2026_explorer as ExplorerPlay[]) {
-      const next = explorerPlayToState(play, kickers, base);
-      expect(next.timeoutsBefore).toBe(3);
-      expect(validAngles.has(next.windAngleDeg)).toBe(true);
-      if (!play.is_outdoor) expect(next.elevationFt).toBe(DOME_REFERENCE_ELEVATION_FT);
+    const recMap: Record<string, string> = {
+      punt: "Punt",
+      punt_delay: "Delay + Punt",
+      field_goal: "Field goal",
+      go_for_it: "Go for it",
+    };
+
+    for (const play of labData.season_2026_explorer) {
+      const next = explorerPlayToState(play as ExplorerPlay, kickers, base);
+      expect(next.kickerId, `${play.game_id} ${play.kicker} should not fall back`).not.toBe(
+        "league_avg"
+      );
+      expect(next.yardline100).toBe(play.yardline_100);
+      expect(next.timeoutsBefore).toBe(play.timeouts_before);
+      expect(next.defteamTimeouts).toBe(play.defteam_timeouts);
+      expect(next.elevationFt).toBe(play.elevation_ft);
+      expect(next.hasPrecip).toBe(play.is_outdoor && play.has_precip);
       expect(next.spread).toBeGreaterThanOrEqual(-17);
       expect(next.spread).toBeLessThanOrEqual(17);
 
-      const kicker = kickers.find((k) => k.id === next.kickerId) ?? leagueAvg;
-      const res = evaluateState(next, kicker);
-      expect(Number.isFinite(res.ewpaMean)).toBe(true);
-      expect(res.post.mean).toBeGreaterThan(0);
-      expect(res.post.mean).toBeLessThan(1);
+      const kicker = kickers.find((k) => k.id === next.kickerId);
+      expect(kicker, `${play.kicker} present in interactive.kickers`).toBeDefined();
+      const res = evaluateState(next, kicker!);
+      const label = `${play.game_id} W${play.week} ${play.kicker} ${play.kick_distance}yd`;
+
+      expect(Math.abs(res.post.mean * 100 - play.p_make_pct), `${label} p_make`).toBeLessThan(0.35);
+      expect(Math.abs(res.domeEquiv - play.dome_equiv_yd), `${label} dome_equiv`).toBeLessThan(0.3);
+      expect(Math.abs(res.ewpaMean - play.ewpa_vs_punt_pct), `${label} ewpa`).toBeLessThan(0.15);
+      const beTol = res.wpMake - res.wpMiss >= 0.02 ? 0.6 : 1.0;
+      expect(
+        Math.abs(res.breakevenActive * 100 - play.breakeven_pct),
+        `${label} breakeven`
+      ).toBeLessThan(beTol);
+      expect(res.recommended, `${label} verdict`).toBe(recMap[play.recommended]);
+      if (Math.abs(play.ewpa_vs_punt_pct) >= 0.05) {
+        expect(Math.sign(res.ewpaMean), `${label} EWPA sign`).toBe(
+          Math.sign(play.ewpa_vs_punt_pct)
+        );
+      }
     }
+  });
+
+  it("preserves exact Python halftime boundary (gsr=1800, hsr=0 vs hsr=1800) and hasPrecip feature", () => {
+    const halftimeWp = predictWp(3, 1800, 41, 0, 3, 0, 1, 10, 45, 0);
+    const q3StartWp = predictWp(3, 1800, 41, 0, 3, 0, 1, 10, 45, 1800);
+    expect(q3StartWp).toBeGreaterThan(halftimeWp);
+    expect(timeoutOptionValue(3, 1800, 0, 3, 0)).toBe(0);
+    expect(timeoutOptionValue(3, 1800, 0, 3, 1800)).toBeGreaterThan(0);
+
+    const dry = predictKickPosterior(55, true, 45, 8, 45, 640, leagueAvg, false).mean;
+    const wet = predictKickPosterior(55, true, 45, 8, 45, 640, leagueAvg, true).mean;
+    expect(dry).toBeGreaterThan(wet);
   });
 
   it("keeps nfl-lambeau-chart flagship figures synced with decision-lab-nfl.json", () => {
@@ -258,5 +321,52 @@ describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => 
       expect(row?.breakeven).toBe(exp.breakeven);
       expect(row?.ewpa).toBe(exp.ewpa);
     });
+  });
+
+  it("round-trips and clamps shareable Sports Lab URL query parameters cleanly", () => {
+    const def = createDefaultState(smack.id);
+    const presets = createPresets(smack.id);
+
+    expect(serializeSportsUrlState(def, "packers_actual", def)).toBe("");
+    expect(serializeSportsUrlState({ ...def, ...presets.mile_high }, "mile_high", def)).toBe(
+      "?preset=mile_high"
+    );
+
+    const custom = {
+      ...def,
+      kickDistance: 54,
+      yardline100: undefined,
+      tempF: 18,
+      windMph: 15,
+      ydstogo: 4,
+      timeoutsBefore: 1,
+      burnedTimeout: false,
+      kickerId: "league_avg",
+    };
+    const qs = serializeSportsUrlState(custom, null, def);
+    const parsed = parseSportsUrlState(qs, def, presets, kickers);
+    expect(parsed.activePreset).toBeNull();
+    expect(parsed.state.kickDistance).toBe(54);
+    expect(parsed.state.tempF).toBe(18);
+    expect(parsed.state.windMph).toBe(15);
+    expect(parsed.state.ydstogo).toBe(4);
+    expect(parsed.state.timeoutsBefore).toBe(1);
+    expect(parsed.state.burnedTimeout).toBe(false);
+    expect(parsed.state.kickerId).toBe("league_avg");
+
+    // Out-of-bounds and unknown values clamp safely
+    const hostile = parseSportsUrlState(
+      "?dist=999&temp=-50&wind=200&ytg=0&to=9&kicker=unknown_id&gsr=99999",
+      def,
+      presets,
+      kickers
+    );
+    expect(hostile.state.kickDistance).toBe(66);
+    expect(hostile.state.tempF).toBe(0);
+    expect(hostile.state.windMph).toBe(28);
+    expect(hostile.state.ydstogo).toBe(1);
+    expect(hostile.state.timeoutsBefore).toBe(3);
+    expect(hostile.state.gsr).toBe(3600);
+    expect(hostile.state.kickerId).toBe(smack.id);
   });
 });

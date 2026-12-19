@@ -84,7 +84,7 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
     </div>
 
     <div class="space-y-12 sm:space-y-16">
-      {featuredProjects.map((project) => <ProjectShowcase project={project} />)}
+      {featuredProjects.map((project, idx) => <ProjectShowcase project={project} eager={idx === 0} />)}
     </div>
 
     {

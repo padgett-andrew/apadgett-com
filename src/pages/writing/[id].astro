@@ -5,21 +5,44 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import { formatUtcDate } from "../../lib/dates";
 import { estimateReadingMinutes } from "../../lib/reading-time";
 
+const RELATED_PROJECTS: Record<string, { href: string; label: string }> = {
+  "invert-the-burden-of-proof": {
+    href: "/projects/decision-lab/nfl-fourth-down",
+    label: "Try the NFL 4th-Down simulator",
+  },
+  "rebuilding-kantorei": {
+    href: "/projects/kantorei",
+    label: "View Kantorei case study",
+  },
+  "building-production-software-with-ai-agents": {
+    href: "/projects",
+    label: "Explore the projects",
+  },
+};
+
 export async function getStaticPaths() {
-  const posts = await getCollection("writing", ({ data }) => !data.draft);
-  return posts.map((post) => ({
+  const posts = (await getCollection("writing", ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime()
+  );
+  return posts.map((post, idx) => ({
     params: { id: post.id },
-    props: { post },
+    props: {
+      post,
+      newerPost: idx > 0 ? posts[idx - 1] : undefined,
+      olderPost: idx < posts.length - 1 ? posts[idx + 1] : undefined,
+    },
   }));
 }
 
-const { post } = Astro.props;
+const { post, newerPost, olderPost } = Astro.props;
 const { data } = post;
 const { Content } = await render(post);
 const readingMinutes = estimateReadingMinutes(post.body);
 const hasCharts = post.body?.includes("data-essay-chart") ?? false;
 const showUpdated =
   data.updatedAt !== undefined && data.updatedAt.getTime() > data.publishedAt.getTime();
+const relatedProject = RELATED_PROJECTS[post.id];
+const nextRead = olderPost ?? newerPost;
 ---
 
 <BaseLayout
@@ -76,13 +99,39 @@ const showUpdated =
     </div>
 
     <footer class="mt-12 border-t border-border/60 pt-6 text-sm no-print">
-      <a
-        href="/writing"
-        class="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-text-secondary transition-colors hover:text-text sm:min-h-0"
-      >
-        <span aria-hidden="true">&larr;</span>
-        All writing
-      </a>
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <a
+          href="/writing"
+          class="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-text-secondary transition-colors hover:text-text sm:min-h-0"
+        >
+          <span aria-hidden="true">&larr;</span>
+          All writing
+        </a>
+
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {
+            relatedProject && (
+              <a
+                href={relatedProject.href}
+                class="inline-flex min-h-[44px] items-center font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+              >
+                {relatedProject.label} &rarr;
+              </a>
+            )
+          }
+          {
+            nextRead && (
+              <a
+                href={`/writing/${nextRead.id}`}
+                class="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-text-secondary transition-colors hover:text-text sm:min-h-0"
+              >
+                Next essay: {nextRead.data.title}
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+            )
+          }
+        </div>
+      </div>
     </footer>
   </article>
   {hasCharts && <EssayChartsScript />}

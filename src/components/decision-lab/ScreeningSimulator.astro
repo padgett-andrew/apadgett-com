@@ -80,24 +80,37 @@ const outcomeLegend = [
 ---
 
 <div id="screening-simulator" class="space-y-8">
-  <!-- Real-World Scenario Preset Strip -->
-  <div class="scroll-strip" role="group" aria-label="Screening scenarios">
-    {
-      orderedPresets.map((preset) => (
-        <button
-          type="button"
-          data-screening-preset={preset.id}
-          class={preset.id === defaultPreset.id ? "lab-chip lab-chip-active" : "lab-chip"}
-          aria-pressed={preset.id === defaultPreset.id ? "true" : "false"}
-        >
-          {formatPresetName(preset)}
-        </button>
-      ))
-    }
+  <!-- Real-World Scenario Preset Strip + Share/Reset Actions -->
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="scroll-strip" role="group" aria-label="Screening scenarios">
+      {
+        orderedPresets.map((preset) => (
+          <button
+            type="button"
+            data-screening-preset={preset.id}
+            class={preset.id === defaultPreset.id ? "lab-chip lab-chip-active" : "lab-chip"}
+            aria-pressed={preset.id === defaultPreset.id ? "true" : "false"}
+          >
+            {formatPresetName(preset)}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <button type="button" id="scr-reset-btn" class="lab-chip hidden">
+        Reset
+      </button>
+      <button type="button" id="scr-copy-link" class="lab-chip">
+        Copy link
+      </button>
+    </div>
   </div>
 
+  <p id="scr-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+
   <!-- Live Plain-English Decision Readout -->
-  <div class="tonal-panel p-5 sm:p-7" aria-live="polite">
+  <div class="tonal-panel p-5 sm:p-7">
     <h2 id="scr-verdict-headline" class="font-display text-xl font-medium leading-snug text-text sm:text-2xl">
       {defaultVerdict.headline}
     </h2>
@@ -322,11 +335,17 @@ const outcomeLegend = [
 
         <svg
           id="scr-icon-svg"
-          viewBox="0 0 360 220"
-          class="block h-auto w-full"
+          class="scr-icon-canvas block h-auto w-full"
           role="img"
-          aria-label="1,000-case outcome grid showing real catches, false alarms, missed cases, and cleared negatives"
+          aria-label={`Single test: ${defaultCounts.tp} real catches, ${defaultCounts.fp} false alarms, ${defaultCounts.fn} missed cases, ${defaultCounts.tn} cleared negatives per 1,000`}
         />
+        <noscript>
+          <p class="mt-2 text-xs text-muted">
+            Per 1,000 screened: {defaultCounts.tp} real catches, {defaultCounts.fp} false alarms,{" "}
+            {defaultCounts.fn} missed, and {defaultCounts.tn} cleared. Enable JavaScript for the
+            interactive 1,000-case grid.
+          </p>
+        </noscript>
       </div>
 
       <!-- Chart 2: Flag Accuracy & Best Policy vs. Prior Risk -->
@@ -346,13 +365,12 @@ const outcomeLegend = [
         </div>
 
         <!-- Fixed-height readout row prevents layout shift while scrubbing -->
-        <p
-          id="scr-curve-readout"
-          class="scr-readout-row num flex items-center text-xs text-text-secondary"
-          aria-live="polite"
-        >
-          {IDLE_CURVE_READOUT}
-        </p>
+        <div class="scr-readout-row flex flex-wrap items-center justify-between gap-2">
+          <p id="scr-curve-readout" class="num text-xs text-text-secondary" aria-live="polite">
+            {IDLE_CURVE_READOUT}
+          </p>
+          <button type="button" id="scr-apply-scrub" class="lab-load-btn hidden">Use risk</button>
+        </div>
 
         <svg
           id="scr-curve-svg"
@@ -360,9 +378,16 @@ const outcomeLegend = [
           tabindex="0"
           class="block h-auto w-full touch-pan-y rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           role="img"
-          aria-label="Chance a positive flag is real and best policy bands plotted across log-scale prior risk from 0.05% to 50%. Use left and right arrow keys to inspect prior risk levels."
+          aria-label="Chance a positive flag is real and best policy bands plotted across log-scale prior risk from 0.05% to 50%. Use left and right arrow keys to inspect prior risk levels and Enter to apply."
           aria-describedby="scr-curve-readout"
         />
+        <noscript>
+          <p class="mt-2 text-xs text-muted">
+            At {formatPrevalencePct(defaultParams.prevalence)} prior risk,{" "}
+            {(defaultEval.single.ppv * 100).toFixed(1)}% of single-test flags are real vs.{" "}
+            {(defaultEval.thresholdPStar * 100).toFixed(1)}% needed to act.
+          </p>
+        </noscript>
         <p class="mt-1 text-center text-xs text-muted">Prior risk (log scale)</p>
       </div>
     </div>

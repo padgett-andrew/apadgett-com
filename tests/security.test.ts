@@ -116,6 +116,13 @@ describe("Cloudflare security headers", () => {
     expect(ogHeaders.get("cache-control")).toContain("public");
     expect(ogHeaders.get("x-content-type-options")).toBe("nosniff");
 
+    for (const staticPath of ["/theme-init.js", "/theme-toggle.js", "/favicon.svg", "/rss.xml"]) {
+      expect(
+        resolveCloudflareHeaders(headers, staticPath).get("cache-control"),
+        `missing Cache-Control for ${staticPath}`
+      ).toContain("public");
+    }
+
     // Verify merge simulator catches missing detach rules
     const broken =
       "/*\n  Cross-Origin-Resource-Policy: same-origin\n/og/*\n  Cross-Origin-Resource-Policy: cross-origin\n";
@@ -360,8 +367,10 @@ describe("Static build CSP & privacy invariants", () => {
       path.join("projects", "personal-finance", "index.html"),
     ]) {
       const html = fs.readFileSync(path.join(distDir, rel), "utf8");
-      expect(html, `missing Demo code in ${rel}`).toContain("Demo code:");
-      expect(html, `missing DEMO access code in ${rel}`).toMatch(/<code\b[^>]*>\s*DEMO\s*<\/code>/);
+      expect(html, `missing one-click finance demo link in ${rel}`).toContain(
+        'href="https://finance-demo.apadgett.com"'
+      );
+      expect(html, `stale manual Demo code in ${rel}`).not.toContain("Demo code:");
     }
   });
 });

@@ -11,26 +11,6 @@ export interface PresetCopyMeta {
   test2_label: string;
 }
 
-const PLAIN_PRESET_NAMES: Record<string, string> = {
-  whole_body_mri: "Whole-Body MRI",
-  psa_screening: "PSA (55–69)",
-  mammography_40s: "Mammography (40–49)",
-  mammography_60s: "Mammography (60–69)",
-  rare_disease: "Rare Disease",
-  payment_fraud: "Payment Fraud",
-  ai_escalation: "AI Escalation",
-};
-
-const PLAIN_TEST2_LABELS: Record<string, string> = {
-  whole_body_mri: "a follow-up contrast scan",
-  psa_screening: "a follow-up prostate MRI",
-  mammography_40s: "diagnostic views & ultrasound",
-  mammography_60s: "diagnostic views & ultrasound",
-  rare_disease: "an independent follow-up test",
-  payment_fraud: "step-up verification or analyst review",
-  ai_escalation: "an independent model check",
-};
-
 const SPECIFICITY_LABELS: Record<string, string> = {
   whole_body_mri: "Clears healthy people",
   psa_screening: "Clears healthy people",
@@ -41,19 +21,22 @@ const SPECIFICITY_LABELS: Record<string, string> = {
   ai_escalation: "Clears safe outputs",
 };
 
-const STATIC_COST_SCALES: Record<string, string> = {
-  whole_body_mri: "1 unit = unnecessary biopsy",
-  psa_screening: "1 unit = unnecessary biopsy",
-  mammography_40s: "1 unit = unnecessary biopsy",
-  mammography_60s: "1 unit = unnecessary biopsy",
-};
+const ARTICLE_PREFIX_IDS = new Set([
+  "whole_body_mri",
+  "psa_screening",
+  "rare_disease",
+  "ai_escalation",
+]);
 
 export function formatPresetName(preset: PresetCopyMeta): string {
-  return PLAIN_PRESET_NAMES[preset.id] ?? preset.short_name;
+  return preset.short_name;
 }
 
-function formatTest2Label(preset: PresetCopyMeta): string {
-  return PLAIN_TEST2_LABELS[preset.id] ?? preset.test2_label;
+function formatTest2Clause(preset: PresetCopyMeta): string {
+  const lower = preset.test2_label.replace(/^([A-Z])/, (m) => m.toLowerCase());
+  if (!ARTICLE_PREFIX_IDS.has(preset.id)) return lower;
+  const article = /^[aeiou]/i.test(lower) ? "an" : "a";
+  return `${article} ${lower}`;
 }
 
 export function formatTest2Sublabel(
@@ -61,9 +44,7 @@ export function formatTest2Sublabel(
   singlePpv: number,
   twoStagePpv: number
 ): string {
-  const raw = formatTest2Label(preset).replace(/^an? /, "");
-  const lead = raw.charAt(0).toUpperCase() + raw.slice(1);
-  return `${lead} (${(singlePpv * 100).toFixed(1)}% → ${(twoStagePpv * 100).toFixed(1)}% real)`;
+  return `${preset.test2_label} (${(singlePpv * 100).toFixed(1)}% → ${(twoStagePpv * 100).toFixed(1)}% real)`;
 }
 
 export function formatSpecificityLabel(preset: PresetCopyMeta): string {
@@ -86,7 +67,7 @@ export function formatCostScale(preset: PresetCopyMeta, params: ScreeningParams)
     const fn = Math.round(params.fpCost * params.harmRatio).toLocaleString("en-US");
     return `Scale: ${fp} per false alarm, ${fn} per miss`;
   }
-  return STATIC_COST_SCALES[preset.id] ?? preset.cost_unit_detail;
+  return preset.cost_unit_detail;
 }
 
 export function formatLossHeading(costUnit: string): string {
@@ -181,7 +162,7 @@ export function buildVerdictCopy(
     }
     return {
       headline: `A second check wins here, cutting false alarms from ${(ev.single.fdr * 100).toFixed(1)}% to ${(ev.twoStage.fdr * 100).toFixed(1)}%.`,
-      summary: `Out of 1,000 tested, a single test produces ${fpPhrase} for ${tpCatchPhrase}, while adding ${formatTest2Label(preset)} saves ${savings} compared with skipping.`,
+      summary: `Out of 1,000 tested, a single test produces ${fpPhrase} for ${tpCatchPhrase}, while adding ${formatTest2Clause(preset)} saves ${savings} compared with skipping.`,
     };
   }
 
@@ -198,7 +179,8 @@ export function buildVerdictCopy(
   };
 }
 
-export const IDLE_CURVE_READOUT = "Drag or hover chart to inspect other risk levels";
+export const IDLE_CURVE_READOUT =
+  "Hover, tap, or use arrow keys to inspect · Click or press Enter to apply";
 
 export function formatCurveReadout(ev: ScreeningEvaluation, prevalence: number): string {
   return `Inspecting ${formatPrevalencePct(prevalence)} risk · Single ${(ev.single.ppv * 100).toFixed(1)}% real · Two-stage ${(ev.twoStage.ppv * 100).toFixed(1)}% real · ${formatRegimeLabel(ev.optimalRegime)}`;

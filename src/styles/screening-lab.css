@@ -118,4 +118,15 @@
   .scr-swatch-single {
     background: var(--color-accent-bright);
   }
+
+  /* Reserve exact 25x40 mobile vs 40x25 desktop icon-grid aspect ratio before JS populates viewBox */
+  .scr-icon-canvas:empty {
+    aspect-ratio: 340 / 554;
+  }
+
+  @media (min-width: 640px) {
+    .scr-icon-canvas:empty {
+      aspect-ratio: 560 / 356;
+    }
+  }
 }

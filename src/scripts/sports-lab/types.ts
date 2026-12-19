@@ -13,16 +13,19 @@ export interface KickerProfile {
 
 export interface LabState {
   kickDistance: number;
+  yardline100?: number; // Explicit line of scrimmage when loaded from a play; otherwise derived as kickDistance - 18
   isOutdoor: boolean;
   tempF: number;
   windMph: number;
   windAngleDeg: number; // -1 = unknown/isotropic (2/pi), 0 = axial, 50 = Lambeau diagonal, 90 = crosswind
   elevationFt: number;
+  hasPrecip: boolean;
   scoreDiff: number;
   gsr: number; // game seconds remaining (0..3600 across Q1..Q4)
   spread: number; // posteam spread (negative = underdog)
   totalLine: number; // Vegas game total (O/U)
   timeoutsBefore: number;
+  defteamTimeouts: number;
   burnedTimeout: boolean;
   kickerId: string;
   ydstogo: number;

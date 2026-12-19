@@ -7,9 +7,10 @@ import DecisionLabCard from "./DecisionLabCard.astro";
 interface Props {
   project: CollectionEntry<"projects">;
   headingLevel?: "h2" | "h3";
+  eager?: boolean;
 }
 
-const { project, headingLevel = "h3" } = Astro.props;
+const { project, headingLevel = "h3", eager = false } = Astro.props;
 const { data, id } = project;
 const Heading = headingLevel;
 
@@ -81,7 +82,8 @@ const gallery = projectGalleries[id];
                       screen={screen}
                       widths={[360, 520, 780]}
                       sizes="(max-width: 767px) 46vw, 250px"
-                      loading="lazy"
+                      loading={eager && idx === 0 ? "eager" : "lazy"}
+                      fetchpriority={eager && idx === 0 ? "high" : undefined}
                     />
                   </div>
                 </div>
@@ -100,7 +102,8 @@ const gallery = projectGalleries[id];
                   screen={gallery.desktop[0]}
                   widths={[640, 960, 1280]}
                   sizes="(max-width: 1024px) 100vw, 580px"
-                  loading="lazy"
+                  loading={eager ? "eager" : "lazy"}
+                  fetchpriority={eager ? "high" : undefined}
                   imgClass="h-auto w-full object-cover"
                 />
               </a>

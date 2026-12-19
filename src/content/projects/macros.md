@@ -19,7 +19,7 @@ Most nutrition trackers turn daily eating into a pass-fail spreadsheet, where mi
 Daily logging centers on clearing a protein floor and landing inside a ±10% calorie band. Quick satiety tags and reusable personal recipes keep everyday logging to a few seconds.
 
 ### Photo label scanning and AI coaching
-Snapping a package label extracts serving sizes and macros straight into the kitchen library. An on-demand AI coach reads recent nutrition and training patterns to answer questions and save recipe suggestions in one tap.
+On personal accounts, snapping a package label extracts serving sizes and macros straight into the kitchen library, and an on-demand AI coach reads recent nutrition and training patterns to suggest and save recipes in one tap. The hosted live demo lets you try daily logging, protein and calorie bands, custom recipes, hydration, and trend charts directly without setting up an account.
 
 ### Smoothed body and training trends
 Daily scale noise smooths into a 21-day trend beside resting heart rate and Strava workouts, making real multi-week progress obvious without reacting to normal water-weight swings.

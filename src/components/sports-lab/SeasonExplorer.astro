@@ -2,6 +2,10 @@
 import labData from "../../data/decision-lab-nfl.json";
 
 const { flagship, season_2026_explorer } = labData;
+const allCount = season_2026_explorer.length;
+const gbCount = season_2026_explorer.filter((p) => p.posteam === "GB").length;
+const timeoutCount = season_2026_explorer.filter((p) => p.burned_to).length;
+const coldCount = season_2026_explorer.filter((p) => p.is_outdoor && p.temp_f <= 42).length;
 ---
 
 <div class="border-t border-border/50 pt-10 sm:pt-12">
@@ -20,16 +24,16 @@ const { flagship, season_2026_explorer } = labData;
         class="lab-chip lab-chip-active"
         aria-pressed="true"
       >
-        All
+        All ({allCount})
       </button>
       <button type="button" data-explorer-filter="gb" class="lab-chip" aria-pressed="false">
-        Packers
+        Packers ({gbCount})
       </button>
       <button type="button" data-explorer-filter="timeout" class="lab-chip" aria-pressed="false">
-        Timeout
+        Timeout ({timeoutCount})
       </button>
       <button type="button" data-explorer-filter="cold" class="lab-chip" aria-pressed="false">
-        Cold (&le;42&deg;F)
+        Cold &le;42&deg;F ({coldCount})
       </button>
     </div>
   </div>
@@ -80,7 +84,7 @@ const { flagship, season_2026_explorer } = labData;
                       class="rounded bg-amber-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber"
                       title="Burned a timeout before attempting this kick"
                     >
-                      TO
+                      Timeout
                     </span>
                   )}
                 </div>
