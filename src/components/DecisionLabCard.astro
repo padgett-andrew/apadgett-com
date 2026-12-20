@@ -4,10 +4,9 @@ import screeningData from "../data/decision-lab-screening.json";
 
 interface Props {
   id: string;
-  title: string;
 }
 
-const { id, title } = Astro.props;
+const { id } = Astro.props;
 const { flagship } = decisionLabData;
 const actual = flagship.actual_burn_to;
 
@@ -39,7 +38,6 @@ const barX = (pct: number) => barPadL + (Math.max(0, Math.min(100, pct)) / 100) 
   <a
     href={`/projects/${id}`}
     class="tonal-panel tonal-panel-interactive block p-5 sm:p-7"
-    aria-label={`Open ${title} interactive lab`}
   >
     <p class="font-display text-xl font-medium leading-snug text-text sm:text-2xl">
       Should Green Bay have attempted a 59-yard field goal or punted?
@@ -109,7 +107,6 @@ const barX = (pct: number) => barPadL + (Math.max(0, Math.min(100, pct)) / 100) 
   <a
     href="/projects/decision-lab/screening-thresholds"
     class="tonal-panel tonal-panel-interactive block p-4 sm:px-6 sm:py-5"
-    aria-label="Open Why More Tests Is Bad, Actually interactive study"
   >
     <p class="font-display text-lg font-medium leading-snug text-text sm:text-xl">
       Why do elective full-body MRIs hurt more healthy adults than they help?
@@ -131,7 +128,9 @@ const barX = (pct: number) => barPadL + (Math.max(0, Math.min(100, pct)) / 100) 
           </span>
         </div>
       </div>
-      <span class="text-xs font-medium text-accent-bright">Explore study &rarr;</span>
+      <span class="text-xs font-medium text-accent-bright">
+        Explore study <span aria-hidden="true">&rarr;</span>
+      </span>
     </div>
   </a>
 </div>

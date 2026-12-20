@@ -66,10 +66,14 @@ describe("Responsive showcase, phone framing, and Decision Lab card", () => {
     for (const rel of ["index.html", "projects/index.html"]) {
       const html = readDist(rel);
       const cardMatch = html.match(
-        /<a\b[^>]*href="\/projects\/decision-lab"[^>]*aria-label="Open Decision Lab interactive lab"[^>]*>([\s\S]*?)<\/a>/i
+        /(<a\b[^>]*href="\/projects\/decision-lab"[^>]*class="[^"]*tonal-panel[^"]*"[^>]*>)([\s\S]*?)<\/a>/i
       );
       expect(cardMatch, `missing DecisionLabCard in ${rel}`).not.toBeNull();
-      const cardHtml = cardMatch![1];
+      expect(
+        cardMatch![1],
+        `${rel} card anchor should not override visible text with aria-label`
+      ).not.toContain("aria-label=");
+      const cardHtml = cardMatch![2];
 
       expect(cardHtml, `${rel} omitted study eyebrow`).not.toContain("2 live studies");
       expect(cardHtml, `${rel} omitted study scope eyebrow`).not.toContain(
@@ -84,6 +88,15 @@ describe("Responsive showcase, phone framing, and Decision Lab card", () => {
       expect(cardHtml, `${rel} make odds label`).toContain("Make odds");
       expect(cardHtml, `${rel} win impact label`).toContain("Win impact");
       expect(cardHtml, `${rel} visual gap bar svg`).toMatch(/<svg\b[^>]*>/i);
+
+      const screeningCardMatch = html.match(
+        /(<a\b[^>]*href="\/projects\/decision-lab\/screening-thresholds"[^>]*class="[^"]*tonal-panel[^"]*"[^>]*>)([\s\S]*?)<\/a>/i
+      );
+      expect(screeningCardMatch, `missing screening card in ${rel}`).not.toBeNull();
+      expect(
+        screeningCardMatch![1],
+        `${rel} screening card anchor should not override visible text with aria-label`
+      ).not.toContain("aria-label=");
     }
   });
 });

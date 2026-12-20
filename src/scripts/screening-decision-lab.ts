@@ -1,5 +1,6 @@
 import { bindCopyLinkButton, createDebouncedAnnouncer } from "./lib/a11y";
 import { measureSvgWidth, observeElementWidth, prefersReducedMotion } from "./lib/svg";
+import { createHistoryUrlSync } from "./lib/url-sync";
 import { DEFAULT_PRESET_ID, formatPresetName } from "./screening-lab/copy";
 import {
   type INPUT_IDS,
@@ -58,6 +59,50 @@ function bindScreeningInputs(
   }
 }
 
+function bindScreeningJumpButtons(
+  onJump: (
+    presetId: string,
+    opts: { prevalence?: number; twoStage?: boolean; scrollToLab: boolean }
+  ) => void
+): void {
+  document.querySelectorAll<HTMLButtonElement>("[data-screening-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const presetId = btn.dataset.screeningJump;
+      if (!presetId) return;
+      const prevalence = btn.dataset.screeningPrev ? Number(btn.dataset.screeningPrev) : undefined;
+      const twoStage =
+        btn.dataset.screeningTwostage !== undefined
+          ? btn.dataset.screeningTwostage === "true"
+          : undefined;
+      onJump(presetId, { prevalence, twoStage, scrollToLab: true });
+    });
+  });
+}
+
+function formatScreeningAnnouncement(
+  preset: ScreeningRuntimePreset,
+  prevalence: number,
+  ev: ScreeningEvaluation
+): string {
+  return `${formatPresetName(preset)} at ${formatPrevalencePct(prevalence)} prior risk: ${formatRegimeLabel(ev.optimalRegime)}. ${(ev.active.ppv * 100).toFixed(1)}% of flags are real.`;
+}
+
+function createPresetChipSetter(root: HTMLElement, onSelect: (id: string) => void) {
+  const presetBtns = root.querySelectorAll<HTMLButtonElement>("[data-screening-preset]");
+  presetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.screeningPreset) onSelect(btn.dataset.screeningPreset);
+    });
+  });
+  return (id: string | null): void => {
+    presetBtns.forEach((btn) => {
+      const isActive = id !== null && btn.dataset.screeningPreset === id;
+      btn.classList.toggle("lab-chip-active", isActive);
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+    });
+  };
+}
+
 function initScreeningLab(): void {
   const root = document.getElementById("screening-lab");
   const presets = SCREENING_RUNTIME_PRESETS;
@@ -71,59 +116,35 @@ function initScreeningLab(): void {
   let scrubPrev: number | null = null;
   let curveGeom: RegimeCurveRenderState | null = null;
   let latestEval: ScreeningEvaluation | null = null;
+  let clearScrubPin = (): void => {};
   const announce = createDebouncedAnnouncer(els.liveStatus, 350);
+  const urlSync = createHistoryUrlSync({ delayMs: 150 });
 
-  const presetBtns = root.querySelectorAll<HTMLButtonElement>("[data-screening-preset]");
-  const setActivePresetChip = (id: string | null): void => {
-    presetBtns.forEach((btn) => {
-      const isActive = id !== null && btn.dataset.screeningPreset === id;
-      btn.classList.toggle("lab-chip-active", isActive);
-      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
-    });
+  const buildCurrentUrl = (): string => {
+    const query = serializeScreeningUrlState(state, activePreset, defaultPreset.id);
+    return `${window.location.pathname}${query}${window.location.hash}`;
   };
 
-  const syncUrlAndReset = (): void => {
-    const query = serializeScreeningUrlState(state, activePreset, defaultPreset.id);
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}${query}${window.location.hash}`
-    );
+  const syncUrlAndReset = (immediate = false): void => {
+    const nextUrl = buildCurrentUrl();
+    if (immediate) urlSync.flush(nextUrl);
+    else urlSync.schedule(nextUrl);
     const isDefault =
       activePreset.id === defaultPreset.id && isScreeningParamsEqualToPreset(state, defaultPreset);
     els.resetBtn?.classList.toggle("hidden", isDefault);
   };
 
-  const render = (shouldAnnounce = false): void => {
+  const render = (
+    shouldAnnounce = false,
+    syncMode: "debounced" | "immediate" | "none" = "debounced"
+  ): void => {
     const out = renderScreeningState(els, state, activePreset, scrubPrev);
     latestEval = out.ev;
     curveGeom = out.geom;
-    syncUrlAndReset();
-    if (shouldAnnounce) {
-      announce(
-        `${formatPresetName(activePreset)} at ${formatPrevalencePct(state.prevalence)} prior risk: ${formatRegimeLabel(out.ev.optimalRegime)}. ${(out.ev.active.ppv * 100).toFixed(1)}% of flags are real.`
-      );
-    }
+    if (syncMode !== "none") syncUrlAndReset(syncMode === "immediate");
+    if (shouldAnnounce)
+      announce(formatScreeningAnnouncement(activePreset, state.prevalence, out.ev));
   };
-
-  const applyPrevalence = (prev: number): void => {
-    state.prevalence = prev;
-    scrubPrev = null;
-    setActivePresetChip(null);
-    syncScreeningControls(els, state);
-    render(true);
-  };
-
-  bindScreeningInputs(
-    els,
-    state,
-    () => render(true),
-    (apply) => {
-      apply();
-      setActivePresetChip(null);
-      render(true);
-    }
-  );
 
   const loadPreset = (
     presetId: string,
@@ -141,41 +162,60 @@ function initScreeningLab(): void {
     if (hasCustomPrev && opts?.prevalence !== undefined) state.prevalence = opts.prevalence;
     if (typeof opts?.twoStage === "boolean") state.twoStageEnabled = opts.twoStage;
     scrubPrev = null;
+    clearScrubPin();
     setActivePresetChip(hasCustomPrev ? null : target.id);
     syncScreeningControls(els, state);
-    render(true);
+    render(true, "immediate");
     if (opts?.scrollToLab) {
       const sim = document.getElementById("screening-simulator") ?? root;
       sim.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
     }
   };
 
-  presetBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (btn.dataset.screeningPreset) loadPreset(btn.dataset.screeningPreset);
-    });
-  });
+  const setActivePresetChip = createPresetChipSetter(root, (id) => loadPreset(id));
+
+  const applyPrevalence = (prev: number): void => {
+    state.prevalence = prev;
+    scrubPrev = null;
+    clearScrubPin();
+    setActivePresetChip(null);
+    syncScreeningControls(els, state);
+    render(true, "immediate");
+  };
+
+  bindScreeningInputs(
+    els,
+    state,
+    () => {
+      scrubPrev = null;
+      clearScrubPin();
+      render(true, "immediate");
+    },
+    (apply) => {
+      apply();
+      scrubPrev = null;
+      clearScrubPin();
+      setActivePresetChip(null);
+      render(true, "debounced");
+    }
+  );
 
   els.resetBtn?.addEventListener("click", () => loadPreset(defaultPreset.id));
-  bindCopyLinkButton(els.copyBtn, () => window.location.href);
+  bindCopyLinkButton(
+    els.copyBtn,
+    () => {
+      const nextUrl = buildCurrentUrl();
+      urlSync.flush(nextUrl);
+      return `${window.location.origin}${nextUrl}`;
+    },
+    { liveRegion: els.liveStatus }
+  );
   els.applyScrubBtn?.addEventListener("click", () => {
     if (scrubPrev !== null) applyPrevalence(scrubPrev);
   });
+  bindScreeningJumpButtons(loadPreset);
 
-  document.querySelectorAll<HTMLButtonElement>("[data-screening-jump]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const presetId = btn.dataset.screeningJump;
-      if (!presetId) return;
-      const prevalence = btn.dataset.screeningPrev ? Number(btn.dataset.screeningPrev) : undefined;
-      const twoStage =
-        btn.dataset.screeningTwostage !== undefined
-          ? btn.dataset.screeningTwostage === "true"
-          : undefined;
-      loadPreset(presetId, { prevalence, twoStage, scrollToLab: true });
-    });
-  });
-
-  bindRegimeChartScrub(els.curveSvg, {
+  const regimeScrub = bindRegimeChartScrub(els.curveSvg, {
     getGeometry: () => curveGeom,
     getCurrentPrevalence: () => scrubPrev ?? state.prevalence,
     getScrubPrevalence: () => scrubPrev,
@@ -191,14 +231,17 @@ function initScreeningLab(): void {
       updateCurveReadoutText(els, scrubPrev, scrubbedEval);
     },
   });
+  clearScrubPin = regimeScrub.clearPin;
+
+  window.addEventListener("pagehide", () => urlSync.flush());
 
   setActivePresetChip(hydrated.activePresetId);
   syncScreeningControls(els, state);
-  render(false);
+  render(false, "debounced");
   observeElementWidth(
     els.curveSvg,
     () => measureSvgWidth(els.curveSvg, 240, 680, 340),
-    () => render(false),
+    () => render(false, "none"),
     2
   );
 }

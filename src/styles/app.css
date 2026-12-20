@@ -216,15 +216,3 @@ html.light .theme-icon-moon {
     transform: none;
   }
 }
-
-@media print {
-  html.dark[data-accent],
-  html.light[data-accent],
-  html[data-accent],
-  [data-accent] {
-    --pd-color-accent: var(--pd-color-text);
-    --pd-color-accent-bright: var(--pd-color-text);
-    --color-accent: var(--pd-color-text);
-    --color-accent-bright: var(--pd-color-text);
-  }
-}

@@ -1,5 +1,6 @@
 import { bindCopyLinkButton, createDebouncedAnnouncer } from "./lib/a11y";
 import { measureSvgWidth, observeElementWidth, prefersReducedMotion } from "./lib/svg";
+import { createHistoryUrlSync } from "./lib/url-sync";
 import {
   type CalibrationChartGeometry,
   renderCalibrationChart,
@@ -33,7 +34,10 @@ import {
 function bindLabInputs(
   els: LabElements,
   state: LabState,
-  updateField: (apply: () => void, opts?: { resync?: boolean; clearKickerNote?: boolean }) => void
+  updateField: (
+    apply: () => void,
+    opts?: { resync?: boolean; clearKickerNote?: boolean; immediateUrl?: boolean }
+  ) => void
 ): void {
   const numBindings: ReadonlyArray<readonly [(typeof INPUT_IDS)[number], (v: number) => void]> = [
     [
@@ -70,26 +74,32 @@ function bindLabInputs(
           v === "dome" ? DOME_REFERENCE_ELEVATION_FT : v === "denver" ? 5280 : 640;
         if (!state.isOutdoor) state.hasPrecip = false;
       },
-      { resync: true }
+      { resync: true, immediateUrl: true }
     )
   );
   els.select["lab-wind-angle"].addEventListener("change", () =>
-    updateField(() => {
-      state.windAngleDeg = Number(els.select["lab-wind-angle"].value);
-    })
+    updateField(
+      () => {
+        state.windAngleDeg = Number(els.select["lab-wind-angle"].value);
+      },
+      { immediateUrl: true }
+    )
   );
   els.select["lab-kicker"].addEventListener("change", () =>
     updateField(
       () => {
         state.kickerId = els.select["lab-kicker"].value;
       },
-      { resync: true, clearKickerNote: true }
+      { resync: true, clearKickerNote: true, immediateUrl: true }
     )
   );
   els.input["lab-burn-to"].addEventListener("change", () =>
-    updateField(() => {
-      state.burnedTimeout = els.input["lab-burn-to"].checked;
-    })
+    updateField(
+      () => {
+        state.burnedTimeout = els.input["lab-burn-to"].checked;
+      },
+      { immediateUrl: true }
+    )
   );
 }
 
@@ -221,7 +231,9 @@ function initLab(): void {
   let kickerFallbackNote: string | null = null;
   let scrubDist: number | null = null;
   let ewpaGeom: EwpaChartRenderState | null = null;
+  let clearScrubPin = (): void => {};
   const announce = createDebouncedAnnouncer(els.liveStatus, 350);
+  const urlSync = createHistoryUrlSync({ delayMs: 150 });
   const presetBtns = root.querySelectorAll<HTMLButtonElement>("[data-preset]");
 
   const setActivePreset = (activeKey: string | null): void => {
@@ -234,20 +246,22 @@ function initLab(): void {
   };
   const currentKicker = (): KickerProfile => kickers.find((k) => k.id === state.kickerId) ?? smack;
 
-  const syncUrlAndReset = (): void => {
+  const buildCurrentUrl = (): string => {
     const query = serializeSportsUrlState(state, activePreset, defaultState);
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}${query}${window.location.hash}`
-    );
+    return `${window.location.pathname}${query}${window.location.hash}`;
+  };
+
+  const syncUrlAndReset = (immediate = false): void => {
+    const nextUrl = buildCurrentUrl();
+    if (immediate) urlSync.flush(nextUrl);
+    else urlSync.schedule(nextUrl);
     els.resetBtn?.classList.toggle("hidden", isDefaultSportsState(state, defaultState));
   };
 
-  const render = (shouldAnnounce = false): void => {
+  const render = (shouldAnnounce = false, immediateUrl = false): void => {
     const out = renderLabState(els, state, currentKicker(), scrubDist);
     ewpaGeom = out.geom;
-    syncUrlAndReset();
+    syncUrlAndReset(immediateUrl);
     if (shouldAnnounce) announce(out.summary);
   };
 
@@ -255,18 +269,20 @@ function initLab(): void {
     state.kickDistance = dist;
     state.yardline100 = undefined;
     scrubDist = null;
+    clearScrubPin();
     setActivePreset(null);
     syncLabControls(els, state, kickerFallbackNote);
-    render(true);
+    render(true, true);
   };
 
   bindLabInputs(els, state, (apply, opts) => {
     apply();
     scrubDist = null;
+    clearScrubPin();
     setActivePreset(null);
     if (opts?.clearKickerNote) kickerFallbackNote = null;
     if (opts?.resync) syncLabControls(els, state, kickerFallbackNote);
-    render(true);
+    render(true, opts?.immediateUrl ?? false);
   });
 
   presetBtns.forEach((btn) => {
@@ -276,9 +292,10 @@ function initLab(): void {
         Object.assign(state, presets[key]);
         kickerFallbackNote = null;
         scrubDist = null;
+        clearScrubPin();
         setActivePreset(key);
         syncLabControls(els, state, kickerFallbackNote);
-        render(true);
+        render(true, true);
       }
     });
   });
@@ -287,11 +304,20 @@ function initLab(): void {
     Object.assign(state, createDefaultState(smack.id));
     kickerFallbackNote = null;
     scrubDist = null;
+    clearScrubPin();
     setActivePreset("packers_actual");
     syncLabControls(els, state, kickerFallbackNote);
-    render(true);
+    render(true, true);
   });
-  bindCopyLinkButton(els.copyBtn, () => window.location.href);
+  bindCopyLinkButton(
+    els.copyBtn,
+    () => {
+      const nextUrl = buildCurrentUrl();
+      urlSync.flush(nextUrl);
+      return `${window.location.origin}${nextUrl}`;
+    },
+    { liveRegion: els.liveStatus }
+  );
   els.applyScrubBtn?.addEventListener("click", () => {
     if (scrubDist !== null) applyDistance(scrubDist);
   });
@@ -299,12 +325,13 @@ function initLab(): void {
   bindExplorerControls(root, state, kickers, (note) => {
     kickerFallbackNote = note;
     scrubDist = null;
+    clearScrubPin();
     setActivePreset(null);
     syncLabControls(els, state, kickerFallbackNote);
-    render(true);
+    render(true, true);
   });
 
-  bindEwpaChartScrub(els.svg, {
+  const ewpaScrub = bindEwpaChartScrub(els.svg, {
     getGeometry: () => ewpaGeom,
     getCurrentDistance: () => state.kickDistance,
     getScrubDistance: () => scrubDist,
@@ -316,10 +343,13 @@ function initLab(): void {
       updateEwpaReadout(els, scrubDist, ewpaGeom);
     },
   });
+  clearScrubPin = ewpaScrub.clearPin;
+
+  window.addEventListener("pagehide", () => urlSync.flush());
 
   setActivePreset(activePreset);
   syncLabControls(els, state, kickerFallbackNote);
-  render(false);
+  render(false, false);
   setupCalibrationAndObservers(
     els,
     state,

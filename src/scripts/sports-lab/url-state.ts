@@ -19,10 +19,17 @@ function readBool(query: URLSearchParams, key: string): boolean | null {
   return null;
 }
 
+function effectiveYardline100(state: LabState): number {
+  if (typeof state.yardline100 === "number" && Number.isFinite(state.yardline100)) {
+    return clamp(state.yardline100, 1, 99);
+  }
+  return clamp(state.kickDistance - 18, 22, 55);
+}
+
 export function isDefaultSportsState(state: LabState, defaultState: LabState): boolean {
   return (
     state.kickDistance === defaultState.kickDistance &&
-    state.yardline100 === defaultState.yardline100 &&
+    effectiveYardline100(state) === effectiveYardline100(defaultState) &&
     state.isOutdoor === defaultState.isOutdoor &&
     Math.abs(state.tempF - defaultState.tempF) < 0.05 &&
     Math.abs(state.windMph - defaultState.windMph) < 0.05 &&
@@ -83,7 +90,7 @@ export function parseSportsUrlState(
     customized = true;
   }
   setNum("score", -14, 17, (v) => (state.scoreDiff = Math.round(v)));
-  setNum("gsr", 60, 3600, (v) => (state.gsr = Math.round(v)));
+  setNum("gsr", 1, 3600, (v) => (state.gsr = Math.round(v)));
   setNum("spread", -17, 17, (v) => (state.spread = v));
   setNum("total", 34, 58, (v) => (state.totalLine = v));
   setNum("ytg", 1, 20, (v) => (state.ydstogo = Math.round(v)));

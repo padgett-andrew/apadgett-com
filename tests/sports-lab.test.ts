@@ -27,7 +27,11 @@ import {
   explorerPlayToState,
   parsePlayClockToGsr,
 } from "../src/scripts/sports-lab/presets";
-import { parseSportsUrlState, serializeSportsUrlState } from "../src/scripts/sports-lab/url-state";
+import {
+  isDefaultSportsState,
+  parseSportsUrlState,
+  serializeSportsUrlState,
+} from "../src/scripts/sports-lab/url-state";
 
 const kickers = labData.interactive.kickers as KickerProfile[];
 const firstKicker = kickers[0];
@@ -353,6 +357,23 @@ describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => 
     expect(parsed.state.timeoutsBefore).toBe(1);
     expect(parsed.state.burnedTimeout).toBe(false);
     expect(parsed.state.kickerId).toBe("league_avg");
+
+    // Dragging Distance 59 -> 60 -> 59 clears explicit yardline100 to undefined,
+    // which must still compare equal to defaultState (yardline100 = 41 = 59 - 18)
+    const draggedBack = { ...def, kickDistance: 59, yardline100: undefined };
+    expect(isDefaultSportsState(draggedBack, def)).toBe(true);
+    expect(serializeSportsUrlState(draggedBack, null, def)).toBe("");
+
+    // Late-game clock gsr accepts values down to 1s and clamps 0s -> 1s; timeouts allow 0
+    const lateGame = parseSportsUrlState("?gsr=12&to=0", def, presets, kickers);
+    expect(lateGame.state.gsr).toBe(12);
+    expect(lateGame.state.timeoutsBefore).toBe(0);
+    expect(parseSportsUrlState("?gsr=0", def, presets, kickers).state.gsr).toBe(1);
+
+    // Zero-timeout explorer play (2026_12_BAL_HOU) preserves timeoutsBefore === 0
+    const balHou = labData.season_2026_explorer.find((p) => p.game_id === "2026_12_BAL_HOU");
+    expect(balHou, "expected 2026_12_BAL_HOU play in explorer data").toBeDefined();
+    expect(explorerPlayToState(balHou as ExplorerPlay, kickers, def).timeoutsBefore).toBe(0);
 
     // Out-of-bounds and unknown values clamp safely
     const hostile = parseSportsUrlState(
