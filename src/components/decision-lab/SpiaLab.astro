@@ -1,17 +1,19 @@
 ---
 import SpiaEditorial from "./SpiaEditorial.astro";
 import SpiaMethodology from "./SpiaMethodology.astro";
+import SpiaProductLandscape from "./SpiaProductLandscape.astro";
 import SpiaSimulator from "./SpiaSimulator.astro";
 ---
 
 <section
   id="spia-lab"
   class="space-y-12 sm:space-y-16"
-  aria-label="Interactive Decision Lab — Immediate Annuities"
+  aria-label="Should I Buy an Annuity interactive calculator"
 >
   <div class="space-y-7">
     <p class="max-w-2xl text-sm leading-relaxed text-text-secondary sm:text-base">
-      In a{" "}
+      Adjust the retirement questions below to see whether an immediate annuity fits your
+      situation, how much to set aside, and what guaranteed paycheck it would lock in. A{" "}
       <a
         href="https://www.nber.org/papers/w28557"
         target="_blank"
@@ -20,16 +22,15 @@ import SpiaSimulator from "./SpiaSimulator.astro";
       >
         recent National Bureau of Economic Research review
       </a>{" "}
-      of household wealth surveys, only 3.5% of Americans aged 65 to 74 owned a private
-      lifetime-income annuity. Yet pooling longevity risk through a simple immediate annuity can
-      meaningfully lift safe retirement spending over Treasury bonds. Explore how personal
-      longevity, inflation, Social Security, and liquidity needs shift the math below.
+      found only 3.5% of Americans aged 65 to 74 own one, even when mortality pooling stretches
+      safe spending.
     </p>
 
     <SpiaSimulator />
   </div>
 
   <SpiaEditorial />
+  <SpiaProductLandscape />
   <SpiaMethodology />
 </section>
 

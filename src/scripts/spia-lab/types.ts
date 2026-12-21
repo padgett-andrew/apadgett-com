@@ -124,3 +124,19 @@ export interface SpiaEvaluation {
   readonly strategies: readonly StrategySummary[];
   readonly trajectory: readonly TrajectoryPoint[];
 }
+
+export interface PayoffCurveData {
+  readonly sp500_total_return: readonly number[];
+  readonly index_fund: readonly number[];
+  readonly rila_10_buffer: readonly number[];
+  readonly fia_0_floor: readonly number[];
+  readonly fixed_treasury: readonly number[];
+}
+
+export interface PayoffPoint {
+  readonly sp500TotalReturn: number;
+  readonly indexFund: number;
+  readonly rilaBuffer: number;
+  readonly fiaFloor: number;
+  readonly fixedTreasury: number;
+}

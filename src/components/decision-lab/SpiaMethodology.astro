@@ -25,6 +25,14 @@ const keyCitationIds = [
   "soa_2012_iam",
   "ssa_drc_rules",
   "gruber_mit_14_41",
+  "limra_2025_annuity_sales",
+  "sec_indexed_annuities_bulletin",
+  "sec_variable_annuities_guide",
+  "finra_indexed_annuities",
+  "naic_life_insurance",
+  "gottlieb_smetters_2021",
+  "egan_ge_tang_2022",
+  "damodaran_histret_2026",
 ] as const;
 
 const keyCitations = keyCitationIds
@@ -49,11 +57,11 @@ const keyCitations = keyCitationIds
       </p>
 
       <p>
-        Recommended annuity shares maximize expected discounted lifetime utility across annual
+        Suggested annuity slices maximize expected discounted lifetime utility across annual
         consumption, remaining estate value, an optional late-life uninsured care shock, and
         inflation uncertainty on fixed-dollar contracts. In{" "}
         <span class="num">{simCfg.n_draws.toLocaleString("en-US")}</span> joint longevity,
-        stock-bond return, and inflation simulations on the baseline retiree, the optimal partial
+        stock-bond return, and inflation simulations on the baseline retiree, the suggested partial
         annuity avoids severe income shortfalls (<span class="num">{(partialMc.shortfall_prob * 100).toFixed(1)}%</span>{" "}
         vs. <span class="num">{(portMc.shortfall_prob * 100).toFixed(1)}%</span> for a 60/40
         portfolio and <span class="num">{(tipsMc.shortfall_prob * 100).toFixed(1)}%</span> for a
@@ -64,7 +72,9 @@ const keyCitations = keyCitationIds
         of simulated lifetimes. Sex- and health-adjusted survival curves also outscore naive
         life-expectancy cutoffs out of sample (Brier score{" "}
         <span class="num">{calBest.brier_score.toFixed(3)}</span> vs.{" "}
-        <span class="num">{calNaive.brier_score.toFixed(3)}</span>, lower is better).
+        <span class="num">{calNaive.brier_score.toFixed(3)}</span>, lower is better). The
+        product-comparison backtest replays 1928&ndash;2025 NYU Stern S&amp;P 500 and 10-year
+        Treasury returns under constant late-2026 FIA and RILA caps with excluded stock dividends.
       </p>
 
       <div class="border-t border-border/40 pt-4">

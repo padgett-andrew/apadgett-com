@@ -125,16 +125,14 @@ export function evaluateSpia(
       strategyId === "self_insure_60_40" || strategyId === "tips_ladder" ? path.depletionAge : null,
   });
 
+  const optPct = Math.round(optimal.optimalAnnuityShare * 100);
+  const optLabel =
+    optPct === 0 || optPct === 100 ? `Suggested plan (${optPct}%)` : `Suggested split (${optPct}%)`;
+
   const strategies: StrategySummary[] = [
     row("self_insure_60_40", "60/40 portfolio (4% rule)", 0, path6040, aew6040),
     row("tips_ladder", `Bond ladder to age ${params.planningAge}`, 0, pathTips, aewTips),
-    row(
-      "optimal_partial_spia",
-      `Optimal partial (${Math.round(optimal.optimalAnnuityShare * 100)}%)`,
-      optimal.optimalAnnuityShare,
-      optPath,
-      optimal.aewOptimal
-    ),
+    row("optimal_partial_spia", optLabel, optimal.optimalAnnuityShare, optPath, optimal.aewOptimal),
     row("full_spia", "Full annuity (100%)", 1, fullPath, optimal.aewFullSpia),
   ];
 

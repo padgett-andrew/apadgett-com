@@ -82,7 +82,7 @@ const barH = 10;
 
   <div class="mt-4">
     <button type="button" class="lab-load-btn" data-spia-jump="high_longevity_female">
-      Load high-longevity woman &uarr;
+      Try long-lived woman &uarr;
     </button>
   </div>
 
@@ -138,10 +138,10 @@ const barH = 10;
 
   <div class="mt-4 flex flex-wrap gap-2.5">
     <button type="button" class="lab-load-btn" data-spia-jump="adverse_selection_avg">
-      Load average-health male &uarr;
+      Try average-health man &uarr;
     </button>
     <button type="button" class="lab-load-btn" data-spia-jump="inflation_shock">
-      Load 4.5% inflation scenario &uarr;
+      Try 4.5% inflation fixed check &uarr;
     </button>
   </div>
 
@@ -150,7 +150,7 @@ const barH = 10;
     <p>
       Real-world frictions explain most of the drop from Yaari&rsquo;s 100% benchmark without
       calling retirees irrational. Adding Social Security, adverse selection, fixed-dollar
-      inflation risk, estate goals, and a reserve for late-life care lowers the optimal annuity
+      inflation risk, estate goals, and a reserve for late-life care lowers the suggested annuity
       slice to{" "}
       <strong class="num">
         {Math.round((rationalEnd?.optimal_annuity_share ?? 0.32) * 100)}%
@@ -173,7 +173,7 @@ const barH = 10;
   <!-- Build-time Static Waterfall Breakdown -->
   <div class="tonal-panel mt-5 p-5 sm:p-6">
     <p class="text-xs font-medium text-muted">
-      Recommended annuity share as each real-world friction enters
+      Suggested annuity slice as each real-world friction enters
     </p>
     <ul class="mt-3 divide-y divide-border/50">
       {
@@ -228,7 +228,7 @@ const barH = 10;
 
   <div class="mt-4">
     <button type="button" class="lab-load-btn" data-spia-jump="bequest_and_liquidity">
-      Load bequest and care-buffer scenario &uarr;
+      Try heirs and care reserve &uarr;
     </button>
   </div>
 
@@ -309,7 +309,7 @@ const barH = 10;
 
   <div class="mt-4">
     <button type="button" class="lab-load-btn" data-spia-jump="social_security_bridge">
-      Load Social Security bridge &uarr;
+      Try delaying Social Security first &uarr;
     </button>
   </div>
 </div>

@@ -1,0 +1,292 @@
+---
+import spiaData from "../../data/decision-lab-spia.json";
+import { formatCompactDollars } from "../../scripts/spia-lab/copy";
+import { IDLE_PAYOFF_READOUT } from "../../scripts/spia-lab/payoff-chart";
+import SpiaProductCatalog from "./SpiaProductCatalog.astro";
+
+const pl = spiaData.product_landscape;
+const mix = pl.market_sales_mix;
+const hist = pl.historical_backtest;
+const assumptions = pl.payoff_assumptions;
+
+const citationsById = new Map(spiaData.meta.citations.map((c) => [c.id, c]));
+function citationUrl(id: string): string {
+  const url = citationsById.get(id)?.url;
+  if (!url) throw new Error(`Missing citation URL for "${id}" in decision-lab-spia.json`);
+  return url;
+}
+
+const segmentLabels: Record<string, string> = {
+  fixed_rate_deferred: "Fixed-rate deferred (CD-like)",
+  fia: "Fixed indexed",
+  rila: "Buffer (index-linked)",
+  traditional_va: "Traditional variable",
+  spia: "Immediate income",
+  dia: "Deferred income",
+  structured_other: "Structured settlements & other",
+};
+
+const histLabels: Record<string, string> = {
+  index_fund: "S&P 500 index",
+  rila_10_buffer: `RILA (${Math.round(assumptions.rila_buffer * 100)}% buffer)`,
+  fia_0_floor: `FIA (${Math.round(assumptions.fia_floor * 100)}% floor)`,
+  fixed_treasury: "10-year Treasury",
+};
+
+const mixBarW = 200;
+const mixBarH = 10;
+const maxMixShare = Math.max(40, ...mix.segments.map((s) => s.share_pct));
+
+const indexHist = hist.strategies.find((s) => s.strategy_id === "index_fund");
+const rilaHist = hist.strategies.find((s) => s.strategy_id === "rila_10_buffer");
+const fiaHist = hist.strategies.find((s) => s.strategy_id === "fia_0_floor");
+
+function formatWorstPct(frac: number): string {
+  const pct = frac * 100;
+  if (Math.abs(pct) < 0.05) return "0.0%";
+  return pct < 0 ? `−${Math.abs(pct).toFixed(1)}%` : `+${pct.toFixed(1)}%`;
+}
+---
+
+<div class="border-t border-border/50 pt-10 sm:pt-12">
+  <div class="prose-editorial">
+    <h2 class="mt-0">
+      How Immediate Annuities Compare to Life Insurance and Market-Linked Annuities
+    </h2>
+    <p>
+      When financial advisors pitch an annuity, they almost never mean the simple immediate
+      contract modeled above. Americans put a record{" "}
+      <strong class="num">${mix.total_sales_billions.toFixed(1)} billion</strong> into retail
+      annuities in {mix.year} according to{" "}
+      <a
+        href={citationUrl("limra_2025_annuity_sales")}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        insurance-industry group LIMRA&rsquo;s final sales tally
+      </a>, with nearly six in ten dollars flowing into indexed or variable deferred contracts
+      while plain Single Premium Immediate Annuities (SPIAs) stayed a tiny sliver of the market. As{" "}
+      <a href={citationUrl("egan_ge_tang_2022")} target="_blank" rel="noopener noreferrer">
+        empirical research on variable annuity sales
+      </a>{" "}
+      shows, distributor incentives drive much of that tilt. Plain longevity pools leave thin sales
+      margins, while bundled wrappers embed spreads, return caps, surrender locks, and recurring
+      fees.
+    </p>
+  </div>
+
+  <!-- Build-time 2025 U.S. Retail Annuity Sales Mix -->
+  <div class="tonal-panel mt-5 p-5 sm:p-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <p class="text-xs font-medium text-muted">
+        {mix.year} U.S. retail annuity sales by contract type
+      </p>
+      <p class="num text-xs text-muted">
+        Indexed &amp; variable {mix.indexed_and_variable_share_pct.toFixed(1)}% of total
+      </p>
+    </div>
+    <ul class="mt-3 divide-y divide-border/50">
+      {
+        mix.segments.map((seg) => {
+          const isSpia = seg.id === "spia";
+          const filledW = Math.max(4, Math.round((seg.share_pct / maxMixShare) * mixBarW));
+          return (
+            <li class="py-2.5 first:pt-1 last:pb-0">
+              <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <p
+                  class={
+                    isSpia
+                      ? "text-sm font-semibold text-text sm:flex-1"
+                      : "text-sm text-text-secondary sm:flex-1"
+                  }
+                >
+                  {segmentLabels[seg.id] ?? seg.label}
+                </p>
+                <div class="flex shrink-0 items-center gap-3 sm:w-72">
+                  <svg
+                    viewBox={`0 0 ${mixBarW} ${mixBarH}`}
+                    class="block h-2.5 flex-1"
+                    aria-hidden="true"
+                  >
+                    <rect
+                      x="0"
+                      y="0"
+                      width={mixBarW}
+                      height={mixBarH}
+                      rx="5"
+                      class="spia-waterfall-track"
+                    />
+                    <rect
+                      x="0"
+                      y="0"
+                      width={filledW}
+                      height={mixBarH}
+                      rx="5"
+                      class={isSpia ? "spia-mix-bar-spia" : "spia-mix-bar"}
+                    />
+                  </svg>
+                  <span
+                    class={
+                      isSpia
+                        ? "num w-28 text-right font-mono text-xs font-semibold text-amber"
+                        : "num w-28 text-right font-mono text-xs text-text"
+                    }
+                  >
+                    ${seg.sales_billions.toFixed(1)}B ({seg.share_pct.toFixed(1)}%)
+                  </span>
+                </div>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+
+  <!-- Interactive 1-Year Market Payoff Comparison -->
+  <div class="prose-editorial mt-9">
+    <h3>What Caps, Floors, and Missing Dividends Actually Cost</h3>
+    <p>
+      Indexed contracts promise stock-market participation without big losses, yet both{" "}
+      <a
+        href={citationUrl("sec_indexed_annuities_bulletin")}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        the SEC&rsquo;s bulletin on indexed annuities
+      </a>{" "}
+      and{" "}
+      <a href={citationUrl("finra_indexed_annuities")} target="_blank" rel="noopener noreferrer">
+        FINRA&rsquo;s investor guidance
+      </a>{" "}
+      point to two quiet drags. Credits track the S&amp;P 500 price index rather than total return,
+      stripping out dividends, and insurers cap positive years to pay for downside options and
+      carrier spreads. A Fixed Indexed Annuity (FIA) buys a 0% floor by capping annual gains near{" "}
+      <span class="num">{(assumptions.fia_cap * 100).toFixed(1)}%</span>, while a Registered
+      Index-Linked Annuity (RILA) lifts that cap near{" "}
+      <span class="num">{(assumptions.rila_cap * 100).toFixed(0)}%</span> in exchange for exposing
+      you to steep crashes beyond a{" "}
+      <span class="num">{(assumptions.rila_buffer * 100).toFixed(0)}%</span> buffer.
+    </p>
+  </div>
+
+  <div class="bleed-mobile mt-5 px-4 sm:px-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5">
+      <h4 class="text-sm font-semibold text-text">
+        One-year return across S&amp;P 500 market outcomes
+      </h4>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="spia-swatch-partial inline-block h-0.5 w-3.5" aria-hidden="true" />
+          Index fund (with dividends)
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="spia-swatch-tips inline-block h-0.5 w-3.5" aria-hidden="true" />
+          RILA (10% buffer)
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="spia-swatch-full inline-block h-0.5 w-3.5" aria-hidden="true" />
+          FIA (0% floor)
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="spia-swatch-treasury inline-block h-0.5 w-3.5" aria-hidden="true" />
+          Fixed Treasury ({(assumptions.nominal_bond_yield * 100).toFixed(2)}%)
+        </span>
+      </div>
+    </div>
+
+    <div class="spia-readout-row flex flex-wrap items-center justify-between gap-2">
+      <p id="spia-payoff-readout" class="num text-xs text-text-secondary" aria-live="polite">
+        {IDLE_PAYOFF_READOUT}
+      </p>
+    </div>
+
+    <svg
+      id="spia-payoff-svg"
+      viewBox="0 0 360 245"
+      tabindex="0"
+      class="block h-auto w-full touch-pan-y rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      role="img"
+      aria-label="One-year net return comparison across S&P 500 total returns from minus 40 percent to plus 40 percent for an index fund, a 10 percent buffer RILA, a 0 percent floor FIA, and a fixed Treasury yield. Use left and right arrow keys to inspect each return scenario."
+      aria-describedby="spia-payoff-readout"
+    />
+    <noscript>
+      <p class="mt-2 text-xs text-muted">
+        In a +20% S&amp;P 500 year, an index fund earns +20.0% while a 10% buffer RILA caps at
+        +16.0% and a 0% floor FIA caps at +8.5%. In a &minus;30% crash, the RILA still loses
+        &minus;21.0% once dividends are excluded.
+      </p>
+    </noscript>
+    <p class="mt-1 text-center text-xs text-muted">
+      S&amp;P 500 one-year total return (left axis shows net one-year return)
+    </p>
+  </div>
+
+  <!-- Build-time 1928-2025 Historical Compounding Summary -->
+  <div class="tonal-panel mt-5 p-5 sm:p-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <p class="text-xs font-medium text-muted">
+        {hist.start_year}&ndash;{hist.end_year} U.S. history on{" "}
+        {formatCompactDollars(hist.initial_investment)} ({hist.n_years} years,{" "}
+        {hist.n_rolling_10yr_windows} rolling decades)
+      </p>
+      <a
+        href={citationUrl("damodaran_histret_2026")}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-xs font-medium text-accent-bright underline underline-offset-2 transition-opacity hover:opacity-80"
+      >
+        NYU Stern historical data &nearr;
+      </a>
+    </div>
+
+    <div class="mt-4 grid grid-cols-2 gap-4 border-t border-border/50 pt-4 sm:grid-cols-4 sm:gap-6">
+      {
+        hist.strategies.map((row) => (
+          <div>
+            <span class="block text-xs text-muted">
+              {histLabels[row.strategy_id] ?? row.label}
+            </span>
+            <span
+              class={
+                row.strategy_id === "index_fund"
+                  ? "num mt-1 block font-mono text-base font-semibold text-accent-bright"
+                  : "num mt-1 block font-mono text-base font-semibold text-text"
+              }
+            >
+              {(row.cagr * 100).toFixed(2)}%/yr
+            </span>
+            <span class="num mt-0.5 block text-xs text-muted">
+              {formatCompactDollars(row.median_10yr_ending_value)} median 10-yr
+            </span>
+            <span class="num mt-0.5 block text-[11px] text-muted">
+              Worst 1-yr {formatWorstPct(row.worst_1yr_return)} · 10-yr{" "}
+              {formatCompactDollars(row.worst_10yr_ending_value)}
+            </span>
+          </div>
+        ))
+      }
+    </div>
+
+    {
+      indexHist && rilaHist && fiaHist && (
+        <p class="mt-4 border-t border-border/40 pt-3 text-xs leading-relaxed text-muted">
+          Assumes today&rsquo;s {(assumptions.dividend_yield_modern * 100).toFixed(1)}% dividend
+          omission and constant {(assumptions.rila_cap * 100).toFixed(0)}% RILA and{" "}
+          {(assumptions.fia_cap * 100).toFixed(1)}% FIA caps. Even in the worst historical decade,
+          clipping post-crash rebounds left the RILA behind the index (
+          <span class="num">{formatCompactDollars(rilaHist.worst_10yr_ending_value)}</span> vs.{" "}
+          <span class="num">{formatCompactDollars(indexHist.worst_10yr_ending_value)}</span>). At
+          the long-run {(assumptions.dividend_yield_historical_avg * 100).toFixed(1)}% dividend
+          average, compounding falls to{" "}
+          <span class="num">{(hist.rila_cagr_at_long_run_dividend_yield * 100).toFixed(1)}%/yr</span>{" "}
+          for the RILA and{" "}
+          <span class="num">{(hist.fia_cagr_at_long_run_dividend_yield * 100).toFixed(1)}%/yr</span>{" "}
+          for the FIA before any renewal cap cuts or rider fees.
+        </p>
+      )
+    }
+  </div>
+
+  <SpiaProductCatalog />
+</div>
