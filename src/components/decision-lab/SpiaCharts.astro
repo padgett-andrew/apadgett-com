@@ -22,11 +22,11 @@ const age95Pt =
   <!-- Chart 1: Annual Real Income & Survival Curve -->
   <div class="bleed-mobile px-4 sm:px-0">
     <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5">
-      <h3 class="text-sm font-semibold text-text">Annual real income and survival odds</h3>
+      <h3 class="text-sm font-semibold text-text">Annual inflation-adjusted income and survival odds</h3>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         <span class="inline-flex items-center gap-1.5">
           <span class="spia-swatch-partial inline-block h-0.5 w-3.5" aria-hidden="true" />
-          Optimal partial
+          Suggested split
         </span>
         <span class="inline-flex items-center gap-1.5">
           <span class="spia-swatch-tips inline-block h-0.5 w-3.5" aria-hidden="true" />
@@ -66,20 +66,20 @@ const age95Pt =
       <p class="mt-2 text-xs text-muted">
         {
           age95Pt &&
-            `At age ${age95Pt.age}, ${Math.round(age95Pt.survivalBuyer * 100)}% remain alive with ${formatCompactDollars(age95Pt.incomeOptimalSpia)}/yr under the partial annuity vs. ${formatCompactDollars(age95Pt.incomeTipsLadder)}/yr from the bond ladder.`
+            `At age ${age95Pt.age}, ${Math.round(age95Pt.survivalBuyer * 100)}% remain alive with ${formatCompactDollars(age95Pt.incomeOptimalSpia)}/yr under the suggested split vs. ${formatCompactDollars(age95Pt.incomeTipsLadder)}/yr from the bond ladder.`
         }
       </p>
     </noscript>
     <p class="mt-1 text-center text-xs text-muted">
-      Age (real inflation-adjusted income on left, chance alive on right)
+      Age (inflation-adjusted income on left, chance alive on right)
     </p>
   </div>
 
-  <!-- Chart 2: Value per Dollar & Optimal Share vs. Personal Longevity -->
+  <!-- Chart 2: Value per Dollar & Suggested Slice vs. Personal Longevity -->
   <div class="bleed-mobile border-t border-border/50 px-4 pt-6 sm:px-0">
     <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5">
       <h3 class="text-sm font-semibold text-text">
-        Value per dollar and optimal share by longevity
+        Value per dollar and suggested slice by lifespan
       </h3>
       <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
         <span class="inline-flex items-center gap-1.5">
@@ -88,7 +88,7 @@ const age95Pt =
         </span>
         <span class="inline-flex items-center gap-1.5">
           <span class="spia-swatch-share inline-block h-0.5 w-4" aria-hidden="true" />
-          Optimal share
+          Suggested slice
         </span>
       </div>
     </div>

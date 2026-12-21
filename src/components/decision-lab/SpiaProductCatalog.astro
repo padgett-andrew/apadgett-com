@@ -1,0 +1,199 @@
+---
+import spiaData from "../../data/decision-lab-spia.json";
+
+const pl = spiaData.product_landscape;
+const citationsById = new Map(spiaData.meta.citations.map((c) => [c.id, c]));
+
+function citationUrl(id: string): string {
+  const url = citationsById.get(id)?.url;
+  if (!url) throw new Error(`Missing citation URL for "${id}" in decision-lab-spia.json`);
+  return url;
+}
+
+interface ProductDisplay {
+  readonly title: string;
+  readonly role: string;
+  readonly risk: string;
+  readonly drag: string;
+  readonly fit: string;
+  readonly tradeoff: string;
+}
+
+const productCopy: Record<string, ProductDisplay> = {
+  spia: {
+    title: "Immediate Annuity (SPIA)",
+    role: "Longevity risk pool",
+    risk: "Outliving your savings in retirement.",
+    drag: "Roughly 5% insurer fee plus about 10% adverse-selection pricing for average health, with zero ongoing annual fee.",
+    fit: "Healthy retirees who already delayed Social Security and want a larger guaranteed monthly paycheck.",
+    tradeoff:
+      "Gives up liquidity and leaves nothing to heirs on life-only contracts; most U.S. quotes pay fixed nominal dollars.",
+  },
+  term_life: {
+    title: "Term Life Insurance",
+    role: "Early-death risk pool",
+    risk: "Dying too soon while dependents still rely on your paycheck.",
+    drag: "Pure mortality pricing (illustrative 2026 quotes run about $34 to $40 a month at age 35 for $500,000 of 20-year coverage).",
+    fit: "Working households with children, a mortgage, or other temporary income obligations.",
+    tradeoff:
+      "Pays nothing if you outlive the term, which is precisely what keeps pure coverage inexpensive.",
+  },
+  whole_life: {
+    title: "Whole / Permanent Life",
+    role: "Insurance bundled with savings",
+    risk: "A lifetime death benefit combined with a slow-growing cash-value account.",
+    drag: "Roughly ten to fourteen times term premiums (illustrative 2026 quotes near $490 to $545 a month for $500,000 at 35), with 50% to 100% first-year agent commissions.",
+    fit: "Specialized estate-tax liquidity or permanent special-needs trusts after maxing standard tax shelters.",
+    tradeoff:
+      "Roughly 25% of permanent policies lapse within three years and 40% within ten, locking in steep early losses.",
+  },
+  fia: {
+    title: "Fixed Indexed Annuity (FIA)",
+    role: "Capped index credit with 0% floor",
+    risk: "A 0% annual principal floor rather than equity growth or true longevity pooling.",
+    drag: "No stated base fee, yet omits stock dividends, caps gains near 8.5%, resets yearly, and adds 1% to 1.5% for income riders.",
+    fit: "Conservative savers comparing multi-year fixed rates who can commit cash for a seven- to ten-year surrender window.",
+    tradeoff:
+      "Delivers bond-like long-run compounding (5.4%/yr historically) while locking principal behind exit penalties.",
+  },
+  rila: {
+    title: "Registered Index-Linked Annuity (RILA)",
+    role: "Buffered market exposure with cap",
+    risk: "Absorbs the first 10% of an annual drop while leaving deeper crash losses on the buyer.",
+    drag: "No explicit annual fee, yet omits dividends, caps rallies near 16%, and carries a typical six-year surrender period.",
+    fit: "Pre-retirees willing to trade big bull markets for a narrow dip cushion without moving into bonds.",
+    tradeoff:
+      "A 30% stock crash still inflicts a 21% loss, and capping rebound years leaves the worst decade behind a plain index fund.",
+  },
+  variable_annuity: {
+    title: "Variable Annuity",
+    role: "Market subaccounts inside an insurance wrapper",
+    risk: "Tax-deferred stock and bond funds, with optional paid lifetime-income riders.",
+    drag: "About 2.2% to 2.5% a year in base contract and fund fees, rising to 3.0% to 3.75% with an income rider, plus 3% to 8% sales commissions.",
+    fit: "Rarely optimal; at best, a low-cost fee-only version after every 401(k), IRA, and HSA is already maxed.",
+    tradeoff:
+      "Compounding annual fees and ordinary-income tax rates on withdrawals usually outweigh the tax deferral.",
+  },
+};
+
+const purePoolIds = new Set(["spia", "term_life"]);
+const purePoolProducts = pl.products.filter((p) => purePoolIds.has(p.id));
+const bundledProducts = pl.products.filter((p) => !purePoolIds.has(p.id));
+
+function getDisplay(prod: (typeof pl.products)[number]): ProductDisplay {
+  return (
+    productCopy[prod.id] ?? {
+      title: prod.name,
+      role: prod.short_name,
+      risk: prod.risk_pooled,
+      drag: prod.typical_cost_or_drag,
+      fit: prod.best_fit,
+      tradeoff: prod.main_tradeoff,
+    }
+  );
+}
+---
+
+<div class="prose-editorial mt-9">
+  <h3>Pure Risk Pools vs. Bundled Insurance Wrappers</h3>
+  <p>
+    Immediate annuities and term life insurance are actuarial mirror images. Term life pays a lump
+    sum if you die early while dependents count on your paycheck; an immediate annuity pays a
+    steady income if you live long after paychecks stop. Both solve one clear risk cheaply through
+    transparent mortality pooling. By contrast,{" "}
+    <a href={citationUrl("naic_life_insurance")} target="_blank" rel="noopener noreferrer">
+      whole and permanent life contracts
+    </a>{" "}
+    combine coverage with a slow-growing cash account at steep multiples of term pricing, and{" "}
+    <a href={citationUrl("gottlieb_smetters_2021")} target="_blank" rel="noopener noreferrer">
+      research in the American Economic Review
+    </a>{" "}
+    shows high early lapse rates turn discontinued policies into a major profit source for
+    carriers. Deferred indexed contracts and{" "}
+    <a
+      href={citationUrl("sec_variable_annuities_guide")}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      high-fee variable annuities
+    </a>{" "}
+    follow the same bundling playbook in retirement, wrapping stock or bond exposure in surrender
+    periods, return caps, or ongoing contract charges you avoid by holding low-cost funds directly.
+  </p>
+</div>
+
+<div class="mt-6 space-y-6">
+  <div>
+    <p class="mb-2.5 text-xs font-semibold text-text">
+      Pure risk pools (one clear job, transparent pricing)
+    </p>
+    <div class="grid gap-3.5 md:grid-cols-2">
+      {
+        purePoolProducts.map((prod) => {
+          const copy = getDisplay(prod);
+          return (
+            <div class="tonal-tile p-4 sm:p-5">
+              <p class="text-sm font-semibold text-text">{copy.title}</p>
+              <p class="mt-0.5 text-xs text-accent-bright">{copy.role}</p>
+              <dl class="mt-3 space-y-2 border-t border-border/40 pt-3 text-xs leading-relaxed">
+                <div>
+                  <dt class="font-semibold text-text">Risk covered</dt>
+                  <dd class="text-text-secondary">{copy.risk}</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold text-text">Cost or hidden drag</dt>
+                  <dd class="text-text-secondary">{copy.drag}</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold text-text">When it makes sense</dt>
+                  <dd class="text-text-secondary">{copy.fit}</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold text-text">Main trade-off</dt>
+                  <dd class="text-text-secondary">{copy.tradeoff}</dd>
+                </div>
+              </dl>
+            </div>
+          );
+        })
+      }
+    </div>
+  </div>
+
+  <div>
+    <p class="mb-2.5 text-xs font-semibold text-text">
+      Bundled wrappers (savings or market exposure inside an insurance contract)
+    </p>
+    <div class="grid gap-3.5 md:grid-cols-2">
+      {
+        bundledProducts.map((prod) => {
+          const copy = getDisplay(prod);
+          return (
+            <div class="tonal-tile p-4 sm:p-5">
+              <p class="text-sm font-semibold text-text">{copy.title}</p>
+              <p class="mt-0.5 text-xs text-muted">{copy.role}</p>
+              <dl class="mt-3 space-y-2 border-t border-border/40 pt-3 text-xs leading-relaxed">
+                <div>
+                  <dt class="font-semibold text-text">What it bundles</dt>
+                  <dd class="text-text-secondary">{copy.risk}</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold text-text">Cost or hidden drag</dt>
+                  <dd class="text-text-secondary">{copy.drag}</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold text-text">When it makes sense</dt>
+                  <dd class="text-text-secondary">{copy.fit}</dd>
+                </div>
+                <div>
+                  <dt class="font-semibold text-text">Main trade-off</dt>
+                  <dd class="text-text-secondary">{copy.tradeoff}</dd>
+                </div>
+              </dl>
+            </div>
+          );
+        })
+      }
+    </div>
+  </div>
+</div>

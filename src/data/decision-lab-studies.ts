@@ -40,11 +40,11 @@ export const DECISION_LAB_STUDIES: readonly DecisionLabStudy[] = [
     slug: "spia-annuities",
     path: "/projects/decision-lab/spia-annuities",
     ogSlug: "projects/decision-lab/spia-annuities",
-    title: "Why Almost Nobody Buys Annuities",
+    title: "Should I Buy an Annuity?",
     ogDescription:
-      "Actuarial pricing, adverse selection, inflation risk, and Social Security's public annuity advantage across retirement horizons.",
+      "Interactive retirement guide weighing immediate annuities against bonds, delaying Social Security, life insurance, and fixed indexed or buffer annuities.",
     hubDescription:
-      "Why do almost no older U.S. households own an immediate annuity despite strong lifetime math? Mortality credits, adverse selection, inflation, and delaying Social Security.",
+      "Should you trade part of your nest egg for a guaranteed lifetime paycheck? Answer a few retirement questions, test Social Security timing, and compare immediate annuities with life insurance and fixed indexed or buffer annuities.",
     accent: "plum",
     meta: "Decision Lab",
   },

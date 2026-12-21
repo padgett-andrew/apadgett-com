@@ -221,7 +221,8 @@ export function renderSpiaState(
   state: SpiaParams,
   scrubAge: number | null,
   scrubHealth: number | null,
-  cachedSweep?: readonly HealthSweepPoint[]
+  cachedSweep?: readonly HealthSweepPoint[],
+  activePresetId: string | null = null
 ): {
   ev: SpiaEvaluation;
   incomeGeom: IncomeChartRenderState;
@@ -249,7 +250,7 @@ export function renderSpiaState(
   els.el["spia-plan-age-val"].textContent = `Age ${state.planningAge}`;
   syncSliderAriaValues(els, state, healthText);
 
-  const verdict = buildSpiaVerdictCopy(state, ev);
+  const verdict = buildSpiaVerdictCopy(state, ev, activePresetId);
   els.el["spia-verdict-headline"].textContent = verdict.headline;
   els.el["spia-verdict-summary"].textContent = verdict.summary;
 

@@ -29,7 +29,7 @@ if (!defaultPreset) {
 
 const defaultParams = spiaPresetToParams(defaultPreset);
 const defaultEval = evaluateSpia(defaultParams);
-const defaultVerdict = buildSpiaVerdictCopy(defaultParams, defaultEval);
+const defaultVerdict = buildSpiaVerdictCopy(defaultParams, defaultEval, defaultPreset.id);
 const defaultHealthText = formatHealthSummary(
   defaultParams.purchaseAge,
   defaultEval.pricing.lifeExpectancyBuyer,
@@ -83,30 +83,33 @@ const strategyCards = [
 ---
 
 <div id="spia-simulator" class="space-y-8">
-  <!-- Scenario Preset Strip + Share/Reset Actions -->
-  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-    <div class="scroll-strip" role="group" aria-label="Annuity scenarios">
-      {
-        spiaData.presets.map((preset) => (
-          <button
-            type="button"
-            data-spia-preset={preset.id}
-            class={preset.id === defaultPreset.id ? "lab-chip lab-chip-active" : "lab-chip"}
-            aria-pressed={preset.id === defaultPreset.id ? "true" : "false"}
-          >
-            {formatSpiaPresetName(preset.id, preset.short_name)}
-          </button>
-        ))
-      }
-    </div>
+  <!-- Starting Profile Strip + Share/Reset Actions -->
+  <div class="space-y-2.5">
+    <p class="text-xs font-medium text-muted">Start from a situation like yours</p>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="scroll-strip" role="group" aria-label="Starting retirement profiles">
+        {
+          spiaData.presets.map((preset) => (
+            <button
+              type="button"
+              data-spia-preset={preset.id}
+              class={preset.id === defaultPreset.id ? "lab-chip lab-chip-active" : "lab-chip"}
+              aria-pressed={preset.id === defaultPreset.id ? "true" : "false"}
+            >
+              {formatSpiaPresetName(preset.id, preset.short_name)}
+            </button>
+          ))
+        }
+      </div>
 
-    <div class="flex shrink-0 items-center gap-2">
-      <button type="button" id="spia-reset-btn" class="lab-chip hidden">
-        Reset
-      </button>
-      <button type="button" id="spia-copy-link" class="lab-chip">
-        Copy link
-      </button>
+      <div class="flex shrink-0 items-center gap-2">
+        <button type="button" id="spia-reset-btn" class="lab-chip hidden">
+          Reset
+        </button>
+        <button type="button" id="spia-copy-link" class="lab-chip">
+          Copy link
+        </button>
+      </div>
     </div>
   </div>
 
@@ -126,7 +129,7 @@ const strategyCards = [
 
     <div class="mt-5 grid grid-cols-1 gap-4 border-t border-border/50 pt-5 sm:grid-cols-3 sm:gap-6">
       <div>
-        <p class="text-xs font-medium text-muted">Recommended annuity share</p>
+        <p class="text-xs font-medium text-muted">Suggested annuity slice</p>
         <p id="spia-out-share" class="num mt-1 text-2xl font-semibold text-accent-bright sm:text-3xl">
           {Math.round(defaultEval.optimal.optimalAnnuityShare * 100)}%
         </p>
@@ -157,15 +160,61 @@ const strategyCards = [
     </div>
   </div>
 
-  <!-- Interactive Levers + Open-Canvas Visualizations -->
+  <!-- Interactive Personal Questions + Open-Canvas Visualizations -->
   <div class="grid gap-8 lg:grid-cols-12 lg:gap-10">
     <!-- Controls Column -->
     <div class="space-y-5 lg:col-span-5">
       <div class="space-y-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
+          <div>
+            <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
+              <label for="spia-age" class="font-semibold text-text">
+                When would payments start?
+              </label>
+              <span id="spia-age-val" class="num shrink-0 font-mono text-text">
+                Age {defaultParams.purchaseAge}
+              </span>
+            </div>
+            <input
+              id="spia-age"
+              type="range"
+              min="55"
+              max="80"
+              step="1"
+              value={defaultParams.purchaseAge}
+              aria-valuetext={`Age ${defaultParams.purchaseAge}`}
+              class="lab-range mt-1.5 w-full"
+            />
+          </div>
+
+          <div>
+            <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
+              <label for="spia-wealth" class="font-semibold text-text">
+                How much savings are you deciding on?
+              </label>
+              <span id="spia-wealth-val" class="num shrink-0 font-mono text-text">
+                {formatCompactDollars(defaultParams.wealth)}
+              </span>
+            </div>
+            <input
+              id="spia-wealth"
+              type="range"
+              min="100"
+              max="2000"
+              step="25"
+              value={Math.round(defaultParams.wealth / 1000)}
+              aria-valuetext={formatCompactDollars(defaultParams.wealth)}
+              class="lab-range mt-1.5 w-full"
+            />
+          </div>
+        </div>
+
         <div>
-          <div class="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
-            <label for="spia-health" class="font-semibold text-text">Personal longevity</label>
-            <span id="spia-health-val" class="num font-mono text-text">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs sm:text-[13px]">
+            <label for="spia-health" class="font-semibold text-text">
+              How long do you expect to live?
+            </label>
+            <span id="spia-health-val" class="num shrink-0 font-mono text-text">
               {defaultHealthText}
             </span>
           </div>
@@ -181,46 +230,12 @@ const strategyCards = [
           />
         </div>
 
-        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          <div>
-            <label for="spia-cola" class="block text-xs font-semibold text-text sm:text-[13px]">
-              Inflation adjustment
-            </label>
-            <select id="spia-cola" class="lab-select mt-1.5 w-full">
-              <option value="real_cpi" selected={defaultParams.colaMode === "real_cpi"}>
-                Matches inflation
-              </option>
-              <option value="nominal" selected={defaultParams.colaMode === "nominal"}>
-                Fixed dollar
-              </option>
-              <option value="fixed_3pct" selected={defaultParams.colaMode === "fixed_3pct"}>
-                3% annual step-up
-              </option>
-            </select>
-          </div>
-
-          <div>
-            <label for="spia-sex" class="block text-xs font-semibold text-text sm:text-[13px]">
-              Life-table baseline
-            </label>
-            <select id="spia-sex" class="lab-select mt-1.5 w-full">
-              <option value="unisex" selected={defaultParams.sex === "unisex"}>
-                Unisex average
-              </option>
-              <option value="male" selected={defaultParams.sex === "male"}>
-                Male
-              </option>
-              <option value="female" selected={defaultParams.sex === "female"}>
-                Female
-              </option>
-            </select>
-          </div>
-        </div>
-
         <div>
-          <div class="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
-            <label for="spia-ss" class="font-semibold text-text">Social Security income</label>
-            <span id="spia-ss-val" class="num font-mono text-text">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs sm:text-[13px]">
+            <label for="spia-ss" class="font-semibold text-text">
+              How much Social Security will you already get?
+            </label>
+            <span id="spia-ss-val" class="num shrink-0 font-mono text-text">
               {formatDollars(defaultParams.ssAnnualReal)}/yr
             </span>
           </div>
@@ -236,11 +251,13 @@ const strategyCards = [
           />
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
           <div>
-            <div class="flex items-center justify-between gap-1 text-xs sm:text-[13px]">
-              <label for="spia-bequest" class="font-semibold text-text">Estate priority</label>
-              <span id="spia-bequest-val" class="num font-mono text-text">
+            <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
+              <label for="spia-bequest" class="font-semibold text-text">
+                How much do you care about leaving money to heirs?
+              </label>
+              <span id="spia-bequest-val" class="num shrink-0 font-mono text-text">
                 {formatBequestLabel(defaultParams.bequestStrength)}
               </span>
             </div>
@@ -257,9 +274,11 @@ const strategyCards = [
           </div>
 
           <div>
-            <div class="flex items-center justify-between gap-1 text-xs sm:text-[13px]">
-              <label for="spia-ltc" class="font-semibold text-text">Care-shock reserve</label>
-              <span id="spia-ltc-val" class="num font-mono text-text">
+            <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
+              <label for="spia-ltc" class="font-semibold text-text">
+                Possible late-life care or emergency bill
+              </label>
+              <span id="spia-ltc-val" class="num shrink-0 font-mono text-text">
                 {Math.round(defaultParams.liquidityShockShare * 100)}% ({formatCompactDollars(defaultParams.liquidityShockShare * defaultParams.wealth)})
               </span>
             </div>
@@ -275,6 +294,42 @@ const strategyCards = [
             />
           </div>
         </div>
+
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:items-end">
+          <div>
+            <label for="spia-cola" class="block text-xs font-semibold text-text sm:text-[13px]">
+              Should payments keep up with inflation?
+            </label>
+            <select id="spia-cola" class="lab-select mt-1.5 w-full">
+              <option value="real_cpi" selected={defaultParams.colaMode === "real_cpi"}>
+                Matches inflation
+              </option>
+              <option value="nominal" selected={defaultParams.colaMode === "nominal"}>
+                Fixed dollar
+              </option>
+              <option value="fixed_3pct" selected={defaultParams.colaMode === "fixed_3pct"}>
+                3% annual step-up
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label for="spia-sex" class="block text-xs font-semibold text-text sm:text-[13px]">
+              Sex (for life expectancy and quotes)
+            </label>
+            <select id="spia-sex" class="lab-select mt-1.5 w-full">
+              <option value="unisex" selected={defaultParams.sex === "unisex"}>
+                Unisex average
+              </option>
+              <option value="male" selected={defaultParams.sex === "male"}>
+                Male
+              </option>
+              <option value="female" selected={defaultParams.sex === "female"}>
+                Female
+              </option>
+            </select>
+          </div>
+        </div>
       </div>
 
       <SpiaAdvancedControls params={defaultParams} />
@@ -282,7 +337,7 @@ const strategyCards = [
       <!-- 4-Strategy Comparison -->
       <div>
         <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
-          <p class="font-medium text-muted">Lifetime value across strategies (higher is better)</p>
+          <p class="font-medium text-muted">How four retirement plans compare (higher is better)</p>
           <p class="text-muted">vs. no-annuity drawdown</p>
         </div>
         <div class="grid grid-cols-2 gap-2.5 text-xs">

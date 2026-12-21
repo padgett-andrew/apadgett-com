@@ -167,4 +167,51 @@
   .spia-waterfall-observed {
     fill: var(--color-amber);
   }
+
+  .spia-curve-index {
+    fill: none;
+    stroke: var(--color-accent-bright);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spia-curve-rila {
+    fill: none;
+    stroke: var(--color-teal);
+    stroke-width: 2.3;
+    stroke-dasharray: 6 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spia-curve-fia {
+    fill: none;
+    stroke: var(--color-amber);
+    stroke-width: 2.2;
+    stroke-dasharray: 2.5 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spia-curve-treasury {
+    fill: none;
+    stroke: var(--color-sage);
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spia-swatch-treasury {
+    background: var(--color-sage);
+  }
+
+  .spia-mix-bar {
+    fill: var(--color-accent);
+    fill-opacity: 0.72;
+  }
+
+  .spia-mix-bar-spia {
+    fill: var(--color-amber);
+  }
 }

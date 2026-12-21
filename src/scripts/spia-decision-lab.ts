@@ -30,6 +30,7 @@ import {
 } from "./spia-lab/longevity-chart";
 import { evaluateHealthPoint, evaluateSpia } from "./spia-lab/math";
 import { MAX_HEALTH_MULT, MIN_HEALTH_MULT } from "./spia-lab/mortality";
+import { initPayoffChart } from "./spia-lab/payoff-chart";
 import { SPIA_RUNTIME_DATA, type SpiaRuntimePreset } from "./spia-lab/runtime-data";
 import type { ColaMode, HealthSweepPoint, Sex, SpiaEvaluation, SpiaParams } from "./spia-lab/types";
 import {
@@ -125,7 +126,7 @@ function bindJumpButtons(onJump: (presetId: string) => void): void {
 }
 
 function formatAnnouncement(preset: SpiaRuntimePreset, ev: SpiaEvaluation): string {
-  return `${formatSpiaPresetName(preset.id, preset.short_name)}: recommended annuity share ${Math.round(ev.optimal.optimalAnnuityShare * 100)}%, expected value ${formatValuePerDollar(ev.pricing.mwrBuyer)} per dollar.`;
+  return `${formatSpiaPresetName(preset.id, preset.short_name)}: suggested annuity slice ${Math.round(ev.optimal.optimalAnnuityShare * 100)}%, expected value ${formatValuePerDollar(ev.pricing.mwrBuyer)} per dollar.`;
 }
 
 interface ChartScrubState {
@@ -227,6 +228,7 @@ function initSpiaLab(): void {
 
   const hydrated = parseSpiaUrlState(window.location.search, presets, defaultPreset);
   let activePreset: SpiaRuntimePreset = hydrated.preset;
+  let activePresetId: string | null = hydrated.activePresetId;
   const state: SpiaParams = hydrated.params;
   const chartCtx: ChartScrubState = {
     scrubAge: null,
@@ -266,7 +268,8 @@ function initSpiaLab(): void {
       state,
       chartCtx.scrubAge,
       chartCtx.scrubHealth,
-      reuseSweep ? chartCtx.cachedSweep : undefined
+      reuseSweep ? chartCtx.cachedSweep : undefined,
+      activePresetId
     );
     chartCtx.latestEval = out.ev;
     chartCtx.incomeGeom = out.incomeGeom;
@@ -280,6 +283,7 @@ function initSpiaLab(): void {
     const target = presets.find((p) => p.id === presetId);
     if (!target) return;
     activePreset = target;
+    activePresetId = target.id;
     Object.assign(state, spiaPresetToParams(target));
     chartCtx.scrubAge = null;
     chartCtx.scrubHealth = null;
@@ -299,6 +303,7 @@ function initSpiaLab(): void {
   const applyHealthMultiplier = (health: number): void => {
     state.healthMultiplier = Math.max(MIN_HEALTH_MULT, Math.min(MAX_HEALTH_MULT, health));
     chartCtx.scrubHealth = null;
+    activePresetId = null;
     clearLongevityPin();
     setActivePresetChip(null);
     syncSpiaControls(els, state);
@@ -309,6 +314,7 @@ function initSpiaLab(): void {
     apply();
     chartCtx.scrubAge = null;
     chartCtx.scrubHealth = null;
+    activePresetId = null;
     clearIncomePin();
     clearLongevityPin();
     setActivePresetChip(null);
@@ -345,6 +351,7 @@ function initSpiaLab(): void {
     () => render(false, "none", true),
     2
   );
+  initPayoffChart(SPIA_RUNTIME_DATA.payoff_curve);
 }
 
 if (document.readyState === "loading") {
