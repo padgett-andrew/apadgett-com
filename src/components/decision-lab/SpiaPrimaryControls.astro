@@ -1,0 +1,249 @@
+---
+import {
+  formatBequestLabel,
+  formatCompactDollars,
+  formatDollars,
+  formatSafetyLabel,
+} from "../../scripts/spia-lab/copy";
+import {
+  HEALTH_SLIDER_MAX,
+  healthToSliderPos,
+  WEALTH_SLIDER_MAX,
+  wealthToSliderIndex,
+} from "../../scripts/spia-lab/scales";
+import type { SpiaParams } from "../../scripts/spia-lab/types";
+
+interface Props {
+  params: SpiaParams;
+  healthText: string;
+  spendingText: string;
+}
+
+const { params, healthText, spendingText } = Astro.props;
+
+const ssAgeOptions = [
+  { age: 62, label: "Age 62 (early)" },
+  { age: 63, label: "Age 63" },
+  { age: 64, label: "Age 64" },
+  { age: 65, label: "Age 65" },
+  { age: 66, label: "Age 66" },
+  { age: 67, label: "Age 67 (full)" },
+  { age: 68, label: "Age 68" },
+  { age: 69, label: "Age 69" },
+  { age: 70, label: "Age 70 (max)" },
+] as const;
+---
+
+<div class="space-y-4">
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
+    <div class="min-w-0">
+      <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
+        <label for="spia-age" class="min-w-0 font-semibold text-text">
+          When do you want to retire?
+        </label>
+        <span id="spia-age-val" class="num shrink-0 font-mono text-text">
+          Age {params.purchaseAge}
+        </span>
+      </div>
+      <input
+        id="spia-age"
+        type="range"
+        min="40"
+        max="80"
+        step="1"
+        value={params.purchaseAge}
+        aria-valuetext={`Age ${params.purchaseAge}`}
+        class="lab-range mt-1.5 w-full"
+      />
+    </div>
+
+    <div class="min-w-0">
+      <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
+        <label for="spia-wealth" class="min-w-0 font-semibold text-text">
+          Net worth at retirement
+        </label>
+        <span id="spia-wealth-val" class="num shrink-0 font-mono text-text">
+          {formatCompactDollars(params.wealth)}
+        </span>
+      </div>
+      <input
+        id="spia-wealth"
+        type="range"
+        min="0"
+        max={WEALTH_SLIDER_MAX}
+        step="1"
+        value={wealthToSliderIndex(params.wealth)}
+        aria-valuetext={formatCompactDollars(params.wealth)}
+        class="lab-range mt-1.5 w-full"
+      />
+    </div>
+  </div>
+
+  <div>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs sm:text-[13px]">
+      <label for="spia-spending" class="font-semibold text-text">
+        Projected annual spending (today&rsquo;s dollars)
+      </label>
+      <span id="spia-spending-val" class="num shrink-0 font-mono text-text">
+        {spendingText}
+      </span>
+    </div>
+    <input
+      id="spia-spending"
+      type="range"
+      min="25"
+      max="300"
+      step="1"
+      value={Math.round(params.targetAnnualSpending / 1_000)}
+      aria-valuetext={spendingText}
+      class="lab-range mt-1.5 w-full"
+    />
+  </div>
+
+  <div>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs sm:text-[13px]">
+      <label for="spia-health" class="font-semibold text-text">
+        How long do you expect to live?
+      </label>
+      <span id="spia-health-val" class="num shrink-0 font-mono text-text">
+        {healthText}
+      </span>
+    </div>
+    <input
+      id="spia-health"
+      type="range"
+      min="0"
+      max={HEALTH_SLIDER_MAX}
+      step="1"
+      value={healthToSliderPos(params.healthMultiplier)}
+      aria-valuetext={healthText}
+      class="lab-range mt-1.5 w-full"
+    />
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
+    <div class="min-w-0">
+      <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
+        <label for="spia-ss" class="min-w-0 font-semibold text-text">
+          Expected Social Security benefit
+        </label>
+        <span id="spia-ss-val" class="num shrink-0 font-mono text-text">
+          {formatDollars(params.ssAnnualReal)}/yr
+        </span>
+      </div>
+      <input
+        id="spia-ss"
+        type="range"
+        min="0"
+        max="100000"
+        step="1000"
+        value={Math.round(params.ssAnnualReal)}
+        aria-valuetext={`${formatDollars(params.ssAnnualReal)} per year`}
+        class="lab-range mt-1.5 w-full"
+      />
+    </div>
+
+    <div class="min-w-0">
+      <label for="spia-ss-age" class="block text-xs font-semibold text-text sm:text-[13px]">
+        When will Social Security start?
+      </label>
+      <select id="spia-ss-age" class="lab-select mt-1.5 w-full">
+        {
+          ssAgeOptions.map((opt) => (
+            <option value={opt.age} selected={params.ssStartAge === opt.age}>
+              {opt.label}
+            </option>
+          ))
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
+    <div class="min-w-0">
+      <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
+        <label for="spia-bequest" class="min-w-0 font-semibold text-text">
+          How much do you care about leaving money to heirs?
+        </label>
+        <span id="spia-bequest-val" class="num shrink-0 font-mono text-text">
+          {formatBequestLabel(params.bequestStrength)}
+        </span>
+      </div>
+      <input
+        id="spia-bequest"
+        type="range"
+        min="0"
+        max="5"
+        step="0.1"
+        value={params.bequestStrength.toFixed(1)}
+        aria-valuetext={formatBequestLabel(params.bequestStrength)}
+        class="lab-range mt-1.5 w-full"
+      />
+    </div>
+
+    <div class="min-w-0">
+      <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
+        <label for="spia-ltc-prob" class="min-w-0 font-semibold text-text">
+          Chance of severe long-term care need
+        </label>
+        <span id="spia-ltc-prob-val" class="num shrink-0 font-mono text-text">
+          {Math.round(params.ltcShockProb * 100)}%
+        </span>
+      </div>
+      <input
+        id="spia-ltc-prob"
+        type="range"
+        min="0"
+        max="80"
+        step="1"
+        value={Math.round(params.ltcShockProb * 100)}
+        aria-valuetext={`${Math.round(params.ltcShockProb * 100)}% chance`}
+        class="lab-range mt-1.5 w-full"
+      />
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
+    <div class="min-w-0">
+      <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
+        <label for="spia-gamma" class="min-w-0 font-semibold text-text">
+          How much do you dislike spending cuts?
+        </label>
+        <span id="spia-gamma-val" class="num shrink-0 font-mono text-text">
+          {formatSafetyLabel(params.riskAversion)}
+        </span>
+      </div>
+      <input
+        id="spia-gamma"
+        type="range"
+        min="0"
+        max="6"
+        step="0.5"
+        value={params.riskAversion.toFixed(1)}
+        aria-valuetext={formatSafetyLabel(params.riskAversion)}
+        class="lab-range mt-1.5 w-full"
+      />
+    </div>
+
+    <div class="min-w-0">
+      <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
+        <label for="spia-ltc-cost" class="min-w-0 font-semibold text-text">
+          Estimated late-life care bill
+        </label>
+        <span id="spia-ltc-cost-val" class="num shrink-0 font-mono text-text">
+          {formatCompactDollars(params.ltcShockCost)}
+        </span>
+      </div>
+      <input
+        id="spia-ltc-cost"
+        type="range"
+        min="0"
+        max="500"
+        step="5"
+        value={Math.round(params.ltcShockCost / 1_000)}
+        aria-valuetext={formatCompactDollars(params.ltcShockCost)}
+        class="lab-range mt-1.5 w-full"
+      />
+    </div>
+  </div>
+</div>

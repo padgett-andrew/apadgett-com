@@ -8,9 +8,10 @@ const { simulation_config: simCfg, strategy_outcomes: outcomes, survival_calibra
 const partialMc = outcomes.find((s) => s.strategy_id === "optimal_partial_spia");
 const tipsMc = outcomes.find((s) => s.strategy_id === "tips_ladder");
 const portMc = outcomes.find((s) => s.strategy_id === "self_insure_60_40");
+const eqMc = outcomes.find((s) => s.strategy_id === "equities_100");
 const calBest = survCal.find((s) => s.model === "health_adjusted_actuarial");
 const calNaive = survCal.find((s) => s.model === "naive_life_expectancy");
-if (!partialMc || !tipsMc || !portMc || !calBest || !calNaive) {
+if (!partialMc || !tipsMc || !portMc || !eqMc || !calBest || !calNaive) {
   throw new Error("Missing validation metrics in decision-lab-spia.json");
 }
 
@@ -24,7 +25,13 @@ const keyCitationIds = [
   "ssa_life_table_2023",
   "soa_2012_iam",
   "ssa_drc_rules",
+  "ssa_max_benefit_2026",
   "gruber_mit_14_41",
+  "hhs_aspe_ltss_2022",
+  "carescout_cost_of_care_2025",
+  "blanchett_finke_2024",
+  "agarwal_et_al_2009",
+  "irs_pub_939",
   "limra_2025_annuity_sales",
   "sec_indexed_annuities_bulletin",
   "sec_variable_annuities_guide",
@@ -48,24 +55,29 @@ const keyCitations = keyCitationIds
 
     <div class="space-y-4 border-t border-border/50 px-5 py-5 text-sm leading-relaxed text-text-secondary">
       <p>
-        Survival curves interpolate smoothly across 5-year mortality anchors from the Social
-        Security 2023 Period Life Table and the Society of Actuaries 2012 Individual Annuity
-        Mortality basic tables, where personal longevity scales annual mortality odds
-        proportionally. Market annuity payouts price off voluntary annuitant mortality minus the
-        insurer fee, while each buyer&rsquo;s expected value per dollar discounts lifetime payments
-        using their own survival odds.
+        Survival curves interpolate smoothly across 16 five-year mortality anchors from age 40
+        through 115 using the Social Security 2023 Period Life Table and Society of Actuaries 2012
+        Individual Annuity Mortality basic tables, scaling annual mortality odds proportionally
+        across a wide personal longevity range (0.25x to 3.50x). Market annuity payouts price off
+        voluntary annuitant mortality minus the insurer fee, while each buyer&rsquo;s expected value
+        per dollar discounts lifetime payments using their own survival odds.
       </p>
 
       <p>
-        Suggested annuity slices maximize expected discounted lifetime utility across annual
-        consumption, remaining estate value, an optional late-life uninsured care shock, and
+        Suggested annuity slices maximize expected discounted lifetime utility anchored to your
+        projected annual spending target, transitioning smoothly down to an exact risk-neutral
+        linear benchmark where 100% equities leads on expected wealth. The model incorporates
+        time-varying Social Security start ages (62 to 70), pre-Social Security Treasury bridges,
+        estate preferences, explicit federal long-term care probabilities and dollar care bills, and
         inflation uncertainty on fixed-dollar contracts. In{" "}
         <span class="num">{simCfg.n_draws.toLocaleString("en-US")}</span> joint longevity,
         stock-bond return, and inflation simulations on the baseline retiree, the suggested partial
-        annuity avoids severe income shortfalls (<span class="num">{(partialMc.shortfall_prob * 100).toFixed(1)}%</span>{" "}
-        vs. <span class="num">{(portMc.shortfall_prob * 100).toFixed(1)}%</span> for a 60/40
-        portfolio and <span class="num">{(tipsMc.shortfall_prob * 100).toFixed(1)}%</span> for a
-        bond ladder ending at age 95) and beats the bond ladder in{" "}
+        annuity avoids severe income shortfalls (
+        <span class="num">{(partialMc.shortfall_prob * 100).toFixed(1)}%</span> vs.{" "}
+        <span class="num">{(portMc.shortfall_prob * 100).toFixed(1)}%</span> for a 60/40 portfolio,{" "}
+        <span class="num">{(eqMc.shortfall_prob * 100).toFixed(1)}%</span> for 100% equities, and{" "}
+        <span class="num">{(tipsMc.shortfall_prob * 100).toFixed(1)}%</span> for a bond ladder
+        ending at age 95) and beats the bond ladder in{" "}
         <span class="num">
           {((partialMc.realized_utility_gain_vs_tips_pct?.prob_positive ?? 0) * 100).toFixed(1)}%
         </span>{" "}

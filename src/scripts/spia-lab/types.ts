@@ -4,7 +4,13 @@ export type MortalityBasis = "general_pop" | "annuitant";
 
 export type ColaMode = "real_cpi" | "nominal" | "fixed_3pct";
 
-export type StrategyId = "self_insure_60_40" | "tips_ladder" | "optimal_partial_spia" | "full_spia";
+export type StrategyId =
+  | "equities_100"
+  | "self_insure_60_40"
+  | "pre_ss_bridge"
+  | "tips_ladder"
+  | "optimal_partial_spia"
+  | "full_spia";
 
 export interface MortalityAnchors {
   readonly source_label: string;
@@ -20,7 +26,9 @@ export interface SpiaParams {
   purchaseAge: number;
   sex: Sex;
   wealth: number;
+  targetAnnualSpending: number;
   ssAnnualReal: number;
+  ssStartAge: number;
   realRate: number;
   inflationRate: number;
   insurerLoad: number;
@@ -29,7 +37,8 @@ export interface SpiaParams {
   healthMultiplier: number;
   riskAversion: number;
   bequestStrength: number;
-  liquidityShockShare: number;
+  ltcShockProb: number;
+  ltcShockCost: number;
   planningAge: number;
 }
 
@@ -75,6 +84,25 @@ export interface SpiaPricing {
   readonly probSurvive95: number;
 }
 
+export interface EarlyRetirementBridge {
+  readonly purchaseAge: number;
+  readonly ssStartAge: number;
+  readonly bridgeYears: number;
+  readonly bridgeAnnualReal: number;
+  readonly tipsBridgeCost: number;
+  readonly tipsBridgePayoutRate: number;
+  readonly periodCertainSpiaCost: number;
+  readonly periodCertainPayoutRate: number;
+  readonly periodCertainCostDiff: number;
+  readonly periodCertainMortalityCreditBps: number;
+  readonly tempLifeGrossPayoutRate: number;
+  readonly tempLifeNetPayoutRate: number;
+  readonly tempLifeMortalityCreditBps: number;
+  readonly tempLifeCumMortalityProb: number;
+  readonly remainingInvestableWealth: number;
+  readonly bridgeShareOfWealth: number;
+}
+
 export interface OptimalResult {
   readonly optimalAnnuityShare: number;
   readonly optimalReserveShare: number;
@@ -103,6 +131,7 @@ export interface TrajectoryPoint {
   readonly survivalBuyer: number;
   readonly survivalGeneralPop: number;
   readonly incomeTipsLadder: number;
+  readonly incomePreSsBridge: number | null;
   readonly incomeOptimalSpia: number;
   readonly incomeFullSpia: number;
   readonly incomeSsFloor: number;
@@ -123,6 +152,7 @@ export interface SpiaEvaluation {
   readonly optimal: OptimalResult;
   readonly strategies: readonly StrategySummary[];
   readonly trajectory: readonly TrajectoryPoint[];
+  readonly earlyBridge: EarlyRetirementBridge | null;
 }
 
 export interface PayoffCurveData {

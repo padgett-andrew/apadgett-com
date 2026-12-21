@@ -4,9 +4,11 @@ import { createHistoryUrlSync } from "./lib/url-sync";
 import { bindAxisScrub } from "./spia-lab/chart-scrub";
 import {
   DEFAULT_SPIA_PRESET_ID,
+  findWinnerStrategyId,
+  formatShareKpiLabel,
+  formatSignedPct,
   formatSpiaPresetName,
   formatValuePerDollar,
-  LONGEVITY_SLIDER_SUM,
 } from "./spia-lab/copy";
 import {
   querySpiaElements,
@@ -32,6 +34,12 @@ import { evaluateHealthPoint, evaluateSpia } from "./spia-lab/math";
 import { MAX_HEALTH_MULT, MIN_HEALTH_MULT } from "./spia-lab/mortality";
 import { initPayoffChart } from "./spia-lab/payoff-chart";
 import { SPIA_RUNTIME_DATA, type SpiaRuntimePreset } from "./spia-lab/runtime-data";
+import {
+  chartFracToHealth,
+  healthToChartFrac,
+  sliderIndexToWealth,
+  sliderPosToHealth,
+} from "./spia-lab/scales";
 import type { ColaMode, HealthSweepPoint, Sex, SpiaEvaluation, SpiaParams } from "./spia-lab/types";
 import {
   isSpiaParamsEqualToPreset,
@@ -49,36 +57,31 @@ function bindSpiaControls(
     readonly [(typeof RANGE_INPUT_IDS)[number], (v: number) => void, boolean]
   > = [
     [
-      "spia-health",
-      (v) =>
-        (state.healthMultiplier = Math.max(
-          MIN_HEALTH_MULT,
-          Math.min(MAX_HEALTH_MULT, Math.round((LONGEVITY_SLIDER_SUM - v) * 100) / 100)
-        )),
-      false,
-    ],
-    ["spia-ss", (v) => (state.ssAnnualReal = Math.round(v)), true],
-    ["spia-bequest", (v) => (state.bequestStrength = Math.round(v * 10) / 10), true],
-    ["spia-ltc", (v) => (state.liquidityShockShare = Math.round(v) / 100), true],
-    [
       "spia-age",
       (v) => {
         state.purchaseAge = Math.round(v);
-        if (state.planningAge <= state.purchaseAge) {
-          state.planningAge = Math.min(105, Math.max(85, state.purchaseAge + 10));
+        const minPlan = Math.min(110, Math.max(80, state.purchaseAge + 5));
+        if (state.planningAge < minPlan) {
+          state.planningAge = minPlan;
           els.range["spia-plan-age"].value = String(state.planningAge);
         }
       },
       true,
     ],
-    ["spia-wealth", (v) => (state.wealth = Math.round(v) * 1_000), true],
+    ["spia-wealth", (v) => (state.wealth = sliderIndexToWealth(v)), true],
+    ["spia-spending", (v) => (state.targetAnnualSpending = Math.round(v) * 1_000), true],
+    ["spia-health", (v) => (state.healthMultiplier = sliderPosToHealth(v)), false],
+    ["spia-ss", (v) => (state.ssAnnualReal = Math.round(v)), true],
+    ["spia-bequest", (v) => (state.bequestStrength = Math.round(v * 10) / 10), true],
+    ["spia-ltc-prob", (v) => (state.ltcShockProb = Math.round(v) / 100), true],
+    ["spia-gamma", (v) => (state.riskAversion = Math.round(v * 10) / 10), true],
+    ["spia-ltc-cost", (v) => (state.ltcShockCost = Math.round(v) * 1_000), true],
     ["spia-real-rate", (v) => (state.realRate = Math.round(v * 100) / 10_000), true],
     ["spia-inflation", (v) => (state.inflationRate = Math.round(v * 100) / 10_000), true],
     ["spia-load", (v) => (state.insurerLoad = Math.round(v * 10) / 1_000), true],
-    ["spia-gamma", (v) => (state.riskAversion = Math.round(v * 10) / 10), true],
     [
       "spia-plan-age",
-      (v) => (state.planningAge = Math.max(state.purchaseAge + 5, Math.round(v))),
+      (v) => (state.planningAge = Math.min(110, Math.max(state.purchaseAge + 5, Math.round(v)))),
       true,
     ],
   ];
@@ -89,6 +92,9 @@ function bindSpiaControls(
     );
   }
 
+  els.select["spia-ss-age"].addEventListener("change", () =>
+    onChange(() => (state.ssStartAge = Number(els.select["spia-ss-age"].value)), true)
+  );
   els.select["spia-cola"].addEventListener("change", () =>
     onChange(() => (state.colaMode = els.select["spia-cola"].value as ColaMode), true)
   );
@@ -116,7 +122,7 @@ function createPresetChipSetter(root: HTMLElement, onSelect: (id: string) => voi
   };
 }
 
-function bindJumpButtons(onJump: (presetId: string) => void): void {
+function bindJumpButtons(onJump: (target: string) => void): void {
   document.querySelectorAll<HTMLButtonElement>("[data-spia-jump]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.spiaJump;
@@ -125,8 +131,12 @@ function bindJumpButtons(onJump: (presetId: string) => void): void {
   });
 }
 
-function formatAnnouncement(preset: SpiaRuntimePreset, ev: SpiaEvaluation): string {
-  return `${formatSpiaPresetName(preset.id, preset.short_name)}: suggested annuity slice ${Math.round(ev.optimal.optimalAnnuityShare * 100)}%, expected value ${formatValuePerDollar(ev.pricing.mwrBuyer)} per dollar.`;
+function formatAnnouncement(label: string, ev: SpiaEvaluation): string {
+  const winnerId = findWinnerStrategyId(ev.strategies);
+  const winner = ev.strategies.find((s) => s.strategyId === winnerId);
+  const lead = winner ? `${winner.label} leads (${formatSignedPct(winner.aew - 1)}); ` : "";
+  const kpiLabel = formatShareKpiLabel(ev).toLowerCase();
+  return `${label}: ${lead}${kpiLabel} ${Math.round(ev.optimal.optimalAnnuityShare * 100)}%, expected value ${formatValuePerDollar(ev.pricing.mwrBuyer)} per dollar.`;
 }
 
 interface ChartScrubState {
@@ -183,18 +193,15 @@ function bindSpiaChartScrubs(
     getCurrentValue: () => ctx.scrubHealth ?? state.healthMultiplier,
     getScrubValue: () => ctx.scrubHealth,
     stepValue: (key, cur, shift) => {
-      const step = shift ? 0.1 : 0.05;
-      if (key === "ArrowLeft" || key === "ArrowDown") {
-        return Math.min(MAX_HEALTH_MULT, Math.round((cur + step) * 100) / 100);
-      }
-      if (key === "ArrowRight" || key === "ArrowUp") {
-        return Math.max(MIN_HEALTH_MULT, Math.round((cur - step) * 100) / 100);
-      }
+      const step = shift ? 0.1 : 0.04;
+      const frac = healthToChartFrac(cur);
+      if (key === "ArrowLeft" || key === "ArrowDown") return chartFracToHealth(frac - step);
+      if (key === "ArrowRight" || key === "ArrowUp") return chartFracToHealth(frac + step);
       if (key === "Home") return MAX_HEALTH_MULT;
       if (key === "End") return MIN_HEALTH_MULT;
       return null;
     },
-    isSameValue: (a, b) => Math.abs(a - b) < 0.04,
+    isSameValue: (a, b) => Math.abs(healthToChartFrac(a) - healthToChartFrac(b)) < 0.03,
     keepOpenInside: els.applyScrubBtn,
     onApply: onApplyHealth,
     onScrub: (health) => {
@@ -217,6 +224,11 @@ function bindSpiaChartScrubs(
   });
 
   return { clearIncomePin: incomeScrub.clearPin, clearLongevityPin: longevityScrub.clearPin };
+}
+
+function scrollToSimulator(root: HTMLElement): void {
+  const sim = document.getElementById("spia-simulator") ?? root;
+  sim.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
 }
 
 function initSpiaLab(): void {
@@ -243,11 +255,8 @@ function initSpiaLab(): void {
 
   const announce = createDebouncedAnnouncer(els.liveStatus, 350);
   const urlSync = createHistoryUrlSync({ delayMs: 150 });
-
-  const buildCurrentUrl = (): string => {
-    const query = serializeSpiaUrlState(state, activePreset, defaultPreset.id);
-    return `${window.location.pathname}${query}${window.location.hash}`;
-  };
+  const buildCurrentUrl = (): string =>
+    `${window.location.pathname}${serializeSpiaUrlState(state, activePreset, defaultPreset.id)}${window.location.hash}`;
 
   const syncUrlAndReset = (immediate = false): void => {
     const nextUrl = buildCurrentUrl();
@@ -261,7 +270,8 @@ function initSpiaLab(): void {
   const render = (
     shouldAnnounce = false,
     syncMode: "debounced" | "immediate" | "none" = "debounced",
-    reuseSweep = false
+    reuseSweep = false,
+    announceLabel?: string
   ): void => {
     const out = renderSpiaState(
       els,
@@ -276,26 +286,31 @@ function initSpiaLab(): void {
     chartCtx.longevityGeom = out.longevityGeom;
     chartCtx.cachedSweep = out.longevityGeom.points;
     if (syncMode !== "none") syncUrlAndReset(syncMode === "immediate");
-    if (shouldAnnounce) announce(formatAnnouncement(activePreset, out.ev));
+    if (shouldAnnounce) {
+      const label = announceLabel ?? formatSpiaPresetName(activePreset.id, activePreset.short_name);
+      announce(formatAnnouncement(label, out.ev));
+    }
   };
 
-  const loadPreset = (presetId: string, scrollToLab = false): void => {
-    const target = presets.find((p) => p.id === presetId);
-    if (!target) return;
-    activePreset = target;
-    activePresetId = target.id;
-    Object.assign(state, spiaPresetToParams(target));
+  const resetScrubs = (): void => {
     chartCtx.scrubAge = null;
     chartCtx.scrubHealth = null;
     clearIncomePin();
     clearLongevityPin();
-    setActivePresetChip(target.id);
+  };
+
+  const loadPreset = (presetId: string, scrollToLab = false): void => {
+    const isRiskNeutral = presetId === "risk_neutral";
+    const target = isRiskNeutral ? defaultPreset : presets.find((p) => p.id === presetId);
+    if (!target) return;
+    activePreset = target;
+    activePresetId = isRiskNeutral ? null : target.id;
+    Object.assign(state, spiaPresetToParams(target), isRiskNeutral ? { riskAversion: 0 } : {});
+    resetScrubs();
+    setActivePresetChip(activePresetId);
     syncSpiaControls(els, state);
-    render(true, "immediate", false);
-    if (scrollToLab) {
-      const sim = document.getElementById("spia-simulator") ?? root;
-      sim.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
-    }
+    render(true, "immediate", false, isRiskNeutral ? "Risk-neutral (100% stocks)" : undefined);
+    if (scrollToLab) scrollToSimulator(root);
   };
 
   const setActivePresetChip = createPresetChipSetter(root, (id) => loadPreset(id, false));
@@ -312,11 +327,8 @@ function initSpiaLab(): void {
 
   bindSpiaControls(els, state, (apply, sweepInvalidated) => {
     apply();
-    chartCtx.scrubAge = null;
-    chartCtx.scrubHealth = null;
+    resetScrubs();
     activePresetId = null;
-    clearIncomePin();
-    clearLongevityPin();
     setActivePresetChip(null);
     render(true, "debounced", !sweepInvalidated);
   });

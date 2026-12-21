@@ -13,9 +13,10 @@ interface Props {
 }
 
 const { params, evaluation } = Astro.props;
-const age95Pt =
+const ageRefPt =
   evaluation.trajectory.find((pt) => pt.age === params.planningAge) ??
   evaluation.trajectory[evaluation.trajectory.length - 1];
+const hasBridge = evaluation.earlyBridge !== null;
 ---
 
 <div class="space-y-8 lg:col-span-7">
@@ -30,7 +31,7 @@ const age95Pt =
         </span>
         <span class="inline-flex items-center gap-1.5">
           <span class="spia-swatch-tips inline-block h-0.5 w-3.5" aria-hidden="true" />
-          Bond ladder
+          <span id="spia-legend-comp-label">{hasBridge ? "Bridge + stocks" : "Bond ladder"}</span>
         </span>
         <span class="inline-flex items-center gap-1.5">
           <span class="spia-swatch-full inline-block h-0.5 w-3.5" aria-hidden="true" />
@@ -59,14 +60,14 @@ const age95Pt =
       tabindex="0"
       class="block h-auto w-full touch-pan-y rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       role="img"
-      aria-label="Annual real retirement income and buyer survival probability from purchase age through age 100. Use left and right arrow keys to inspect each age."
+      aria-label="Annual real retirement income and buyer survival probability from retirement age through age 100. Use left and right arrow keys to inspect each age."
       aria-describedby="spia-income-readout"
     />
     <noscript>
       <p class="mt-2 text-xs text-muted">
         {
-          age95Pt &&
-            `At age ${age95Pt.age}, ${Math.round(age95Pt.survivalBuyer * 100)}% remain alive with ${formatCompactDollars(age95Pt.incomeOptimalSpia)}/yr under the suggested split vs. ${formatCompactDollars(age95Pt.incomeTipsLadder)}/yr from the bond ladder.`
+          ageRefPt &&
+            `At age ${ageRefPt.age}, ${Math.round(ageRefPt.survivalBuyer * 100)}% remain alive with ${formatCompactDollars(ageRefPt.incomeOptimalSpia)}/yr under the suggested split vs. ${formatCompactDollars(ageRefPt.incomePreSsBridge ?? ageRefPt.incomeTipsLadder)}/yr under the ${hasBridge ? "pre-Social Security bridge" : "bond ladder"}.`
         }
       </p>
     </noscript>

@@ -1,23 +1,24 @@
 import type {
-  ColaMode,
+  EarlyRetirementBridge,
   HealthSweepPoint,
   SpiaEvaluation,
   SpiaParams,
+  StrategyId,
   StrategySummary,
   TrajectoryPoint,
 } from "./types";
+import { RISK_NEUTRAL_EPS } from "./utility";
 
 export const DEFAULT_SPIA_PRESET_ID = "healthy_retiree_65";
 
-export const LONGEVITY_SLIDER_SUM = 2.25;
-
 const PRESET_DISPLAY_NAMES: Record<string, string> = {
   healthy_retiree_65: "Healthy 65-year-old",
+  early_retiree_50: "Early retiree (age 50)",
   social_security_bridge: "Delay Social Security first",
   adverse_selection_avg: "Average health",
   high_longevity_female: "Long-lived woman",
   inflation_shock: "High-inflation fixed check",
-  bequest_and_liquidity: "Heirs & care reserve",
+  bequest_and_liquidity: "Heirs & high care risk",
 };
 
 export function formatSpiaPresetName(id: string, fallback: string): string {
@@ -48,6 +49,11 @@ export function formatValuePerDollar(mwr: number): string {
   return `$${mwr.toFixed(2)}`;
 }
 
+export function formatSpendingSummary(spending: number, wealth: number): string {
+  const ratePct = wealth > 0 ? (spending / wealth) * 100 : 0;
+  return `${formatDollars(spending)}/yr · ${ratePct.toFixed(1)}% of net worth`;
+}
+
 export function formatHealthSummary(
   purchaseAge: number,
   lifeExpBuyer: number,
@@ -72,29 +78,36 @@ export function formatBequestLabel(strength: number): string {
 }
 
 export function formatSafetyLabel(gamma: number): string {
+  if (gamma < RISK_NEUTRAL_EPS) return "Risk-neutral";
+  if (gamma <= 1) return "Growth-tilted";
   if (gamma <= 2) return "Balanced";
   if (gamma <= 2.5) return "Moderate";
   if (gamma <= 3.5) return "Cautious";
-  return "High safety";
+  if (gamma <= 4.5) return "High safety";
+  return "Safety-first";
 }
 
-function formatColaPhrase(mode: ColaMode): string {
-  if (mode === "real_cpi") return "an inflation-adjusted";
-  if (mode === "fixed_3pct") return "a 3% annual step-up";
-  return "a fixed-dollar";
+export function findWinnerStrategyId(strategies: readonly StrategySummary[]): StrategyId {
+  let winnerId: StrategyId = "optimal_partial_spia";
+  let bestAew = Number.NEGATIVE_INFINITY;
+  for (const row of strategies) {
+    if (row.aew > bestAew) {
+      bestAew = row.aew;
+      winnerId = row.strategyId;
+    }
+  }
+  return winnerId;
 }
 
-function formatRateComparison(rateBoost: number, planningAge: number): string {
-  const pts = Math.abs(rateBoost * 100);
-  const rounded = pts.toFixed(1);
-  const unit = rounded === "1.0" ? "percentage point" : "percentage points";
-  if (rateBoost >= 0.0005) {
-    return `beats a bond ladder to age ${planningAge} by +${rounded} ${unit}`;
-  }
-  if (rateBoost <= -0.0005) {
-    return `starts ${rounded} ${unit} below a shorter bond ladder to age ${planningAge} while never running out`;
-  }
-  return `matches a bond ladder to age ${planningAge} at the start while never running out`;
+export function formatShareKpiLabel(ev: SpiaEvaluation): string {
+  const winnerId = findWinnerStrategyId(ev.strategies);
+  const sharePct = Math.round(ev.optimal.optimalAnnuityShare * 100);
+  const gainPct = (ev.optimal.aewOptimal - 1) * 100;
+  const annuityLeads =
+    (winnerId === "optimal_partial_spia" || winnerId === "full_spia") &&
+    sharePct >= 5 &&
+    gainPct >= 0.4;
+  return annuityLeads ? "Suggested annuity slice" : "Best bond-only annuity slice";
 }
 
 export function formatShareBreakdown(params: SpiaParams, ev: SpiaEvaluation): string {
@@ -130,13 +143,15 @@ export function formatStrategySubline(row: StrategySummary, purchaseAge: number)
     return `${start} · ends age ${row.shortfallAge}`;
   }
   if (
-    row.strategyId === "self_insure_60_40" &&
+    (row.strategyId === "equities_100" ||
+      row.strategyId === "self_insure_60_40" ||
+      row.strategyId === "pre_ss_bridge") &&
     row.shortfallAge !== null &&
     row.shortfallAge < 100
   ) {
-    return `${start} · runs dry age ${row.shortfallAge}`;
+    return `${start} · shortfall age ${row.shortfallAge}`;
   }
-  if (row.strategyId === "full_spia") {
+  if (row.strategyId === "full_spia" || row.annuityShare > 0.99) {
     return `${start} · $0 liquid`;
   }
   if (purchaseAge >= 80) {
@@ -147,148 +162,44 @@ export function formatStrategySubline(row: StrategySummary, purchaseAge: number)
   return `${start} · ${formatCompactDollars(row.liquidityAtAge80)} at 80`;
 }
 
-interface VerdictContext {
-  readonly sharePct: number;
-  readonly gainFrac: number;
-  readonly colaPhrase: string;
-  readonly rateComparison: string;
-  readonly isFullAnnuity: boolean;
-  readonly annuityAmt: number;
-  readonly liquidAmt: number;
-  readonly annuityPaycheck: number;
-  readonly ssClause: string;
-  readonly portfolioWins: boolean;
+export interface BridgeCalloutCopy {
+  readonly heading: string;
+  readonly tipsValue: string;
+  readonly tipsNote: string;
+  readonly certainValue: string;
+  readonly certainNote: string;
+  readonly tempValue: string;
+  readonly tempNote: string;
 }
 
-function buildSkipVerdict(
-  params: SpiaParams,
-  ctx: VerdictContext
-): { headline: string; summary: string } | null {
-  if (ctx.sharePct <= 0) {
-    if (ctx.portfolioWins) {
-      return {
-        headline: "Skip the annuity and keep your savings invested and liquid.",
-        summary: `A 60/40 portfolio leads on lifetime value here, and even among safe-bond plans, keeping all ${formatCompactDollars(params.wealth)} liquid beats locking into ${ctx.colaPhrase} contract.`,
-      };
-    }
-    return {
-      headline: "Skip the annuity and keep your savings liquid.",
-      summary: `With insurer pricing built for longer-lived buyers and your current estate or care-reserve goals, drawing down liquid bonds beats locking into ${ctx.colaPhrase} contract.`,
-    };
-  }
-
-  if (ctx.sharePct < 5 || ctx.gainFrac * 100 < 0.4) {
-    const edgeText = formatSignedPct(ctx.gainFrac);
-    if (ctx.portfolioWins) {
-      return {
-        headline: "Skip the annuity and keep your savings invested and liquid.",
-        summary: `A 60/40 portfolio leads on lifetime value here, and even among safe-bond plans, the tiny ${edgeText} modeled edge from a ${ctx.sharePct}% slice is too thin to justify giving up liquidity.`,
-      };
-    }
-    return {
-      headline: "Skip the annuity; the modeled gain is too thin to give up liquidity.",
-      summary: `Putting ${ctx.sharePct}% (${formatCompactDollars(ctx.annuityAmt)}) into ${ctx.colaPhrase} contract adds only ${edgeText} over bond drawdown, too small an edge to justify locking up cash permanently.`,
-    };
-  }
-
-  return null;
-}
-
-function buildModerateSliceSummary(ev: SpiaEvaluation, ctx: VerdictContext): string {
-  const healthNote =
-    ev.pricing.healthSelectionEdge >= 0.03
-      ? "Above-average longevity offsets most of the pricing gap"
-      : ev.pricing.healthSelectionEdge <= -0.02
-        ? "Shorter expected lifespan lowers expected payout per dollar, yet a small slice still guards against outliving savings"
-        : "Insurer pricing for longer-lived buyers trims expected return for an average-health buyer";
-
-  return `${healthNote}. Putting ${formatCompactDollars(ctx.annuityAmt)} into ${ctx.colaPhrase} contract starts at ${formatDollars(ctx.annuityPaycheck)}/yr for life while leaving ${formatCompactDollars(ctx.liquidAmt)} liquid for heirs and unexpected care costs.`;
-}
-
-function buildVerdictContext(params: SpiaParams, ev: SpiaEvaluation): VerdictContext {
-  const sharePct = Math.round(ev.optimal.optimalAnnuityShare * 100);
-  const isFullAnnuity = sharePct >= 100;
-  const annuityAmt = isFullAnnuity ? params.wealth : params.wealth * ev.optimal.optimalAnnuityShare;
-  const portRow = ev.strategies.find((row) => row.strategyId === "self_insure_60_40");
-  return {
-    sharePct,
-    gainFrac: ev.optimal.aewOptimal - 1,
-    colaPhrase: formatColaPhrase(params.colaMode),
-    rateComparison: formatRateComparison(ev.pricing.mortalityCreditRateBoost, params.planningAge),
-    isFullAnnuity,
-    annuityAmt,
-    liquidAmt: isFullAnnuity ? 0 : params.wealth * (1 - ev.optimal.optimalAnnuityShare),
-    annuityPaycheck: annuityAmt * ev.pricing.marketPayoutRate,
-    ssClause:
-      params.ssAnnualReal >= 500
-        ? ` on top of ${formatDollars(params.ssAnnualReal)}/yr in Social Security`
-        : "",
-    portfolioWins: portRow !== undefined && portRow.aew > ev.optimal.aewOptimal + 1e-4,
-  };
-}
-
-function buildStrongBuyVerdict(
-  ev: SpiaEvaluation,
-  ctx: VerdictContext
-): { headline: string; summary: string } {
-  if (ctx.isFullAnnuity || ctx.sharePct >= 99) {
-    const scope = ctx.isFullAnnuity ? "all" : "nearly all";
-    const lead = ctx.isFullAnnuity ? "Putting all" : "Putting";
-    return {
-      headline: `Yes, an immediate annuity fits ${scope} of these savings.`,
-      summary: `${lead} ${formatCompactDollars(ctx.annuityAmt)} into ${ctx.colaPhrase} contract pays ${formatDollars(ctx.annuityPaycheck)}/yr for life${ctx.ssClause}, which ${ctx.rateComparison}.`,
-    };
-  }
-
-  const breakEvenPhrase =
-    ev.pricing.mwrBuyer >= 1
-      ? "push personal value above break-even"
-      : "pull personal value close to break-even";
-  const longevityTail =
-    ev.pricing.mwrBuyer >= 0.9 && ev.pricing.probSurvive90 >= 0.35
-      ? ` Strong odds of living past 90 (${Math.round(ev.pricing.probSurvive90 * 100)}%) ${breakEvenPhrase}.`
-      : "";
-  return {
-    headline: `Yes, put about ${ctx.sharePct}% into an immediate annuity and keep a cash buffer.`,
-    summary: `Putting ${formatCompactDollars(ctx.annuityAmt)} into ${ctx.colaPhrase} contract pays ${formatDollars(ctx.annuityPaycheck)}/yr for life${ctx.ssClause}, ${ctx.rateComparison}, and keeps ${formatCompactDollars(ctx.liquidAmt)} liquid.${longevityTail}`,
-  };
-}
-
-export function buildSpiaVerdictCopy(
-  params: SpiaParams,
-  ev: SpiaEvaluation,
-  activePresetId: string | null = null
-): { headline: string; summary: string } {
-  const ctx = buildVerdictContext(params, ev);
-  const skip = buildSkipVerdict(params, ctx);
-  if (skip) return skip;
-
-  if (ctx.portfolioWins) {
-    return {
-      headline: `Skip a private annuity if you can handle stock swings; among safe-bond plans, a ${ctx.sharePct}% slice still helps.`,
-      summary: `Strong estate or emergency-cash goals favor a liquid 60/40 portfolio. If you prefer bond-like safety instead of stock volatility, putting ${formatCompactDollars(ctx.annuityAmt)} into ${ctx.colaPhrase} contract starts at ${formatDollars(ctx.annuityPaycheck)}/yr for life and ${ctx.rateComparison}.`,
-    };
-  }
-
-  if (activePresetId === "social_security_bridge" && params.purchaseAge <= 69) {
-    return {
-      headline: `Delay Social Security to 70 first, then consider a ${ctx.sharePct}% private annuity.`,
-      summary: `Bridging to age 70 earns a higher inflation-adjusted return than any private insurer offers. After securing that public floor, putting ${formatCompactDollars(ctx.annuityAmt)} into ${ctx.colaPhrase} contract adds ${formatDollars(ctx.annuityPaycheck)}/yr for life while keeping ${formatCompactDollars(ctx.liquidAmt)} liquid.`,
-    };
-  }
-
-  if (params.colaMode === "nominal" && params.inflationRate >= 0.035 && ctx.sharePct < 85) {
-    return {
-      headline: `Only buy a partial slice (about ${ctx.sharePct}%), because ${(params.inflationRate * 100).toFixed(1)}% inflation erodes a fixed check.`,
-      summary: `A fixed-dollar payment loses purchasing power every year, so capping the annuity at ${formatCompactDollars(ctx.annuityAmt)} (${formatDollars(ctx.annuityPaycheck)}/yr to start) and keeping ${formatCompactDollars(ctx.liquidAmt)} in inflation-protected bonds preserves late-life spending.`,
-    };
-  }
-
-  if (ctx.sharePct >= 50) return buildStrongBuyVerdict(ev, ctx);
+export function formatBridgeCallout(
+  bridge: EarlyRetirementBridge,
+  wealth: number
+): BridgeCalloutCopy {
+  const diffAbs = Math.abs(bridge.periodCertainCostDiff);
+  const diffNote =
+    diffAbs < 500
+      ? "similar cost"
+      : bridge.periodCertainCostDiff < 0
+        ? `${formatCompactDollars(diffAbs)} less upfront`
+        : `${formatCompactDollars(diffAbs)} more upfront`;
+  const tempCreditPct = (bridge.tempLifeMortalityCreditBps / 100).toFixed(2);
+  const tempNetPct = (bridge.tempLifeNetPayoutRate * 100).toFixed(1);
+  const tipsPct = (bridge.tipsBridgePayoutRate * 100).toFixed(1);
+  const diePct = (bridge.tempLifeCumMortalityProb * 100).toFixed(1);
+  const tipsNote =
+    bridge.tipsBridgeCost > wealth
+      ? `Exceeds ${formatCompactDollars(wealth)} net worth`
+      : `${Math.round(bridge.bridgeShareOfWealth * 100)}% of net worth · ${formatCompactDollars(bridge.remainingInvestableWealth)} stays invested`;
 
   return {
-    headline: `Consider a smaller annuity slice (about ${ctx.sharePct}%) and keep most savings liquid.`,
-    summary: buildModerateSliceSummary(ev, ctx),
+    heading: `Pre-Social Security bridge (ages ${bridge.purchaseAge} to ${bridge.ssStartAge} · ${formatDollars(bridge.bridgeAnnualReal)}/yr gap)`,
+    tipsValue: formatCompactDollars(bridge.tipsBridgeCost),
+    tipsNote,
+    certainValue: formatCompactDollars(bridge.periodCertainSpiaCost),
+    certainNote: `$0 mortality credit · ${diffNote} · illiquid, no inflation link`,
+    tempValue: `+${tempCreditPct}%`,
+    tempNote: `gross credit (${diePct}% die before ${bridge.ssStartAge}) · ${tempNetPct}% net vs. ${tipsPct}% Treasuries`,
   };
 }
 
@@ -298,9 +209,11 @@ export const IDLE_LONGEVITY_READOUT =
 
 export function formatIncomeReadout(pt: TrajectoryPoint): string {
   const alivePct = Math.round(pt.survivalBuyer * 100);
-  return `Age ${pt.age} · ${alivePct}% alive · Suggested ${formatCompactDollars(pt.incomeOptimalSpia)}/yr · Bonds ${formatCompactDollars(pt.incomeTipsLadder)}/yr · Full ${formatCompactDollars(pt.incomeFullSpia)}/yr`;
+  const compLabel = pt.incomePreSsBridge !== null ? "Bridge + stocks" : "Bonds";
+  const compVal = pt.incomePreSsBridge ?? pt.incomeTipsLadder;
+  return `Age ${pt.age} · ${alivePct}% alive · Annuity plan ${formatCompactDollars(pt.incomeOptimalSpia)}/yr · ${compLabel} ${formatCompactDollars(compVal)}/yr · Full ${formatCompactDollars(pt.incomeFullSpia)}/yr`;
 }
 
 export function formatLongevityReadout(pt: HealthSweepPoint): string {
-  return `Exp. age ${pt.expectedAge.toFixed(1)} · ${formatValuePerDollar(pt.mwrBuyer)} per $1 · Suggested ${Math.round(pt.optimalAnnuityShare * 100)}% · ${formatSignedPct(pt.aewOptimal - 1)} wealth`;
+  return `Exp. age ${pt.expectedAge.toFixed(1)} · ${formatValuePerDollar(pt.mwrBuyer)} per $1 · Bond-only slice ${Math.round(pt.optimalAnnuityShare * 100)}% · ${formatSignedPct(pt.aewOptimal - 1)} wealth`;
 }

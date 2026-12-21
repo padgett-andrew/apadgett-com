@@ -1,10 +1,10 @@
 import { SPIA_RUNTIME_DATA } from "./runtime-data";
 import type { MortalityAnchors, MortalityBasis, Sex, SurvivalCurve } from "./types";
 
-export const MIN_TABLE_AGE = 55;
+export const MIN_TABLE_AGE = 40;
 export const MAX_PURCHASE_AGE = 80;
-export const MIN_HEALTH_MULT = 0.65;
-export const MAX_HEALTH_MULT = 1.6;
+export const MIN_HEALTH_MULT = 0.25;
+export const MAX_HEALTH_MULT = 3.5;
 
 export const DEFAULT_MORTALITY_ANCHORS: MortalityAnchors =
   SPIA_RUNTIME_DATA.mortality_table_anchors;

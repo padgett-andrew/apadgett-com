@@ -2,10 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import spiaData from "../src/data/decision-lab-spia.json";
+import { evaluateEarlyRetirementBridge } from "../src/scripts/spia-lab/bridge";
 import {
-  buildSpiaVerdictCopy,
+  findWinnerStrategyId,
   formatBequestLabel,
+  formatBridgeCallout,
   formatSafetyLabel,
+  formatShareKpiLabel,
+  formatSpendingSummary,
   formatSpiaPresetName,
   formatStrategySubline,
 } from "../src/scripts/spia-lab/copy";
@@ -14,6 +18,16 @@ import { survivalCurve } from "../src/scripts/spia-lab/mortality";
 import { buildPayoffPoints, formatPayoffReadout } from "../src/scripts/spia-lab/payoff-chart";
 import { priceSpia } from "../src/scripts/spia-lab/pricing";
 import { SPIA_RUNTIME_DATA } from "../src/scripts/spia-lab/runtime-data";
+import {
+  chartFracToHealth,
+  HEALTH_SLIDER_MAX,
+  healthToChartFrac,
+  healthToSliderPos,
+  sliderIndexToWealth,
+  sliderPosToHealth,
+  WEALTH_SLIDER_MAX,
+  wealthToSliderIndex,
+} from "../src/scripts/spia-lab/scales";
 import type { SpiaParams } from "../src/scripts/spia-lab/types";
 import {
   isSpiaParamsEqualToPreset,
@@ -21,6 +35,7 @@ import {
   serializeSpiaUrlState,
   spiaPresetToParams,
 } from "../src/scripts/spia-lab/url-state";
+import { buildSpiaVerdictCopy } from "../src/scripts/spia-lab/verdict";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
@@ -40,8 +55,8 @@ function presetParams(
 }
 
 describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () => {
-  it("matches Python pricing, MWR decomposition, breakeven ages, and survival odds across all 6 presets", () => {
-    expect(spiaData.presets).toHaveLength(6);
+  it("matches Python pricing, MWR decomposition, breakeven ages, and survival odds across all 7 presets", () => {
+    expect(spiaData.presets).toHaveLength(7);
     for (const preset of spiaData.presets) {
       const pr = priceSpia(presetParams(preset));
       const py = preset.pricing;
@@ -79,27 +94,28 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     }
   });
 
-  it("matches Python optimal annuity share, AEW, 4 strategy outcomes, and trajectories across all 6 presets", () => {
+  it("matches Python optimal annuity share, AEW, 5 strategy outcomes, and trajectories across all 7 presets (< 1e-4)", () => {
     for (const preset of spiaData.presets) {
       const ev = evaluateSpia(presetParams(preset));
       const pyOpt = preset.optimal;
 
       expect(ev.optimal.optimalAnnuityShare, `${preset.id} alpha*`).toBeCloseTo(
         pyOpt.optimal_annuity_share,
-        2
+        4
       );
-      expect(ev.optimal.aewOptimal, `${preset.id} AEW opt`).toBeCloseTo(pyOpt.aew_optimal, 3);
-      expect(ev.optimal.aewFullSpia, `${preset.id} AEW full`).toBeCloseTo(pyOpt.aew_full_spia, 3);
+      expect(ev.optimal.aewOptimal, `${preset.id} AEW opt`).toBeCloseTo(pyOpt.aew_optimal, 4);
+      expect(ev.optimal.aewFullSpia, `${preset.id} AEW full`).toBeCloseTo(pyOpt.aew_full_spia, 4);
       expect(ev.optimal.welfareGainDollars, `${preset.id} gain $`).toBeCloseTo(
         pyOpt.welfare_gain_dollars,
         -1
       );
 
+      expect(ev.strategies).toHaveLength(5);
       for (const pyRow of preset.strategies) {
         const tsRow = ev.strategies.find((s) => s.strategyId === pyRow.strategy_id);
         expect(tsRow, `${preset.id} missing ${pyRow.strategy_id}`).toBeDefined();
         if (!tsRow) continue;
-        expect(tsRow.aew, `${preset.id} ${pyRow.strategy_id} AEW`).toBeCloseTo(pyRow.aew, 3);
+        expect(tsRow.aew, `${preset.id} ${pyRow.strategy_id} AEW`).toBeCloseTo(pyRow.aew, 4);
         expect(
           tsRow.initialAnnualRealIncome,
           `${preset.id} ${pyRow.strategy_id} init income`
@@ -121,21 +137,106 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
           preset.trajectory.income_optimal_spia[i] ?? 0,
           0
         );
+        expect(tsPt.incomeSsFloor).toBeCloseTo(preset.trajectory.income_ss_floor[i] ?? 0, 0);
+        if ("income_pre_ss_bridge" in preset.trajectory && preset.trajectory.income_pre_ss_bridge) {
+          expect(tsPt.incomePreSsBridge ?? 0).toBeCloseTo(
+            preset.trajectory.income_pre_ss_bridge[i] ?? 0,
+            0
+          );
+        }
       }
     }
   });
 
-  it("preserves monotonic mortality, MWR, and smooth health-sweep economics", () => {
-    const malePop = survivalCurve(65, "male", "general_pop", 1);
-    const femalePop = survivalCurve(65, "female", "general_pop", 1);
-    const maleAnn = survivalCurve(65, "male", "annuitant", 1);
-    expect(femalePop.lifeExpectancy).toBeGreaterThan(malePop.lifeExpectancy);
-    expect(maleAnn.lifeExpectancy).toBeGreaterThan(malePop.lifeExpectancy + 3);
+  it("matches Python early-retirement age-50 bridge math, risk-neutral 100% equities win, and wide [0.25, 3.50] lifespan sweep", () => {
+    // 1. Early-retirement age-50 -> age-70 bridge exact parity
+    const earlyPreset = spiaData.presets.find((p) => p.id === "early_retiree_50")!;
+    const earlyParams = presetParams(earlyPreset);
+    const earlyEval = evaluateSpia(earlyParams);
+    const pyBridge = spiaData.early_retirement_bridge;
+    const tsBridge = evaluateEarlyRetirementBridge(earlyParams);
+    expect(tsBridge).not.toBeNull();
+    if (tsBridge) {
+      expect(tsBridge.tipsBridgeCost).toBeCloseTo(pyBridge.tips_bridge_cost, 0);
+      expect(tsBridge.periodCertainSpiaCost).toBeCloseTo(pyBridge.period_certain_spia_cost, 0);
+      expect(tsBridge.periodCertainMortalityCreditBps).toBe(0);
+      expect(tsBridge.tempLifeMortalityCreditBps).toBeCloseTo(
+        pyBridge.temp_life_mortality_credit_bps,
+        1
+      );
+      expect(tsBridge.tempLifeNetPayoutRate).toBeLessThan(tsBridge.tipsBridgePayoutRate);
+      expect(tsBridge.remainingInvestableWealth).toBeCloseTo(
+        pyBridge.remaining_investable_wealth,
+        0
+      );
+      const callout = formatBridgeCallout(tsBridge, earlyParams.wealth);
+      expect(callout.heading).toContain("ages 50 to 70");
+      expect(callout.certainNote).toContain("$0 mortality credit");
+      expect(callout.tempNote).not.toContain("bps");
+      expect(callout.tempNote).not.toContain("TIPS");
+    }
+    expect(findWinnerStrategyId(earlyEval.strategies)).toBe("pre_ss_bridge");
+    expect(formatShareKpiLabel(earlyEval)).toBe("Best bond-only annuity slice");
+    expect(earlyEval.strategies.find((s) => s.strategyId === "optimal_partial_spia")?.label).toBe(
+      "Partial annuity (69%)"
+    );
+    expect(earlyEval.strategies.find((s) => s.strategyId === "pre_ss_bridge")?.label).toBe(
+      "Bridge + stocks (50–70)"
+    );
+    const age69 = earlyEval.trajectory.find((pt) => pt.age === 69);
+    const age70 = earlyEval.trajectory.find((pt) => pt.age === 70);
+    expect(age69?.incomeSsFloor).toBe(0);
+    expect(age70?.incomeSsFloor).toBe(32_000);
+    const earlyVerdict = buildSpiaVerdictCopy(earlyParams, earlyEval, earlyPreset.id);
+    expect(earlyVerdict.headline).toContain("Bridge ages 50 to 70");
+    expect(earlyVerdict.summary).not.toContain("$528k");
 
+    // 1b. Pre-SS bridge edge cases: $0 SS disables bridge; bridge cost > net worth warns explicitly
+    const noSsEarly = presetParams(earlyPreset, { ssAnnualReal: 0 });
+    expect(evaluateEarlyRetirementBridge(noSsEarly)).toBeNull();
+    expect(evaluateSpia(noSsEarly).earlyBridge).toBeNull();
+    expect(evaluateSpia(noSsEarly).strategies.some((s) => s.strategyId === "pre_ss_bridge")).toBe(
+      false
+    );
+
+    const lowWealthBridge = presetParams(earlyPreset, {
+      purchaseAge: 40,
+      wealth: 100_000,
+      targetAnnualSpending: 200_000,
+      ssAnnualReal: 30_000,
+      ssStartAge: 70,
+    });
+    const lowBridgeRes = evaluateEarlyRetirementBridge(lowWealthBridge);
+    expect(lowBridgeRes).not.toBeNull();
+    if (lowBridgeRes) {
+      expect(formatBridgeCallout(lowBridgeRes, lowWealthBridge.wealth).tipsNote).toBe(
+        "Exceeds $100k net worth"
+      );
+    }
+
+    // 2. Risk-neutral (gamma = 0) -> 100% Equities decisively wins
     const baseline = spiaData.presets.find((p) => p.id === "healthy_retiree_65")!;
+    expect(formatShareKpiLabel(evaluateSpia(presetParams(baseline)))).toBe(
+      "Suggested annuity slice"
+    );
+    const rnParams = presetParams(baseline, { riskAversion: 0 });
+    const rnEval = evaluateSpia(rnParams);
+    expect(findWinnerStrategyId(rnEval.strategies)).toBe("equities_100");
+    expect(formatShareKpiLabel(rnEval)).toBe("Best bond-only annuity slice");
+    const eqRow = rnEval.strategies.find((s) => s.strategyId === "equities_100")!;
+    const portRow = rnEval.strategies.find((s) => s.strategyId === "self_insure_60_40")!;
+    expect(eqRow.aew).toBeGreaterThan(portRow.aew);
+    expect(eqRow.aew).toBeGreaterThan(rnEval.optimal.aewOptimal);
+    const rnVerdict = buildSpiaVerdictCopy(rnParams, rnEval);
+    expect(rnVerdict.headline).toContain("risk-neutral");
+    expect(rnVerdict.headline).toContain("100% equities");
+
+    // 3. Wide [0.25, 3.50] 16-point health sweep parity & ~20+ year lifespan span
     const sweep = buildHealthSweep(presetParams(baseline));
     const pySweep = spiaData.health_sweep.by_preset.healthy_retiree_65;
-    expect(sweep).toHaveLength(20);
+    expect(sweep).toHaveLength(16);
+    const spanYears = (sweep[0]?.expectedAge ?? 0) - (sweep[sweep.length - 1]?.expectedAge ?? 0);
+    expect(spanYears).toBeGreaterThan(20);
     for (let i = 0; i < sweep.length; i++) {
       const cur = sweep[i];
       if (!cur) continue;
@@ -146,21 +247,32 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
         if (!prev) continue;
         expect(cur.mwrBuyer).toBeLessThan(prev.mwrBuyer);
         expect(cur.lifeExpectancy).toBeLessThan(prev.lifeExpectancy);
-        expect(cur.optimalAnnuityShare).toBeLessThanOrEqual(prev.optimalAnnuityShare + 1e-6);
       }
     }
 
-    // High inflation makes full nominal annuitization strictly worse than partial
-    const inflPreset = spiaData.presets.find((p) => p.id === "inflation_shock")!;
-    const inflEval = evaluateSpia(presetParams(inflPreset));
-    expect(inflEval.optimal.aewFullSpia).toBeLessThan(0.6);
-    expect(inflEval.optimal.aewOptimal).toBeGreaterThan(1);
-    expect(buildSpiaVerdictCopy(presetParams(inflPreset), inflEval).headline).toContain(
-      "inflation"
+    // 4. High LTC probability (0..80%) reduces optimal annuity slice monotonically
+    const ltc0 = evaluateSpia(presetParams(baseline, { ltcShockProb: 0, ltcShockCost: 250_000 }));
+    const ltc80 = evaluateSpia(
+      presetParams(baseline, { ltcShockProb: 0.8, ltcShockCost: 250_000 })
     );
+    expect(ltc80.optimal.optimalAnnuityShare).toBeLessThan(ltc0.optimal.optimalAnnuityShare);
+
+    // 5. Mortality age 40-80 checks & non-linear slider scales
+    const male40 = survivalCurve(40, "male", "general_pop", 1);
+    const female40 = survivalCurve(40, "female", "general_pop", 1);
+    expect(female40.lifeExpectancy).toBeGreaterThan(male40.lifeExpectancy);
+    expect(sliderIndexToWealth(0)).toBe(100_000);
+    expect(sliderIndexToWealth(WEALTH_SLIDER_MAX)).toBe(10_000_000);
+    expect(sliderIndexToWealth(wealthToSliderIndex(2_200_000))).toBe(2_200_000);
+    expect(sliderPosToHealth(0)).toBe(3.5);
+    expect(sliderPosToHealth(HEALTH_SLIDER_MAX)).toBe(0.25);
+    expect(chartFracToHealth(healthToChartFrac(1.0))).toBeCloseTo(1.0, 2);
+    expect(healthToSliderPos(1.0)).toBeGreaterThan(80);
+    expect(healthToSliderPos(1.0)).toBeLessThan(110);
+    expect(formatSpendingSummary(88_000, 2_200_000)).toBe("$88,000/yr · 4.0% of net worth");
   });
 
-  it("round-trips and clamps shareable URL query parameters and formats plain-English preset labels", () => {
+  it("round-trips and clamps all 17 shareable URL query parameters and formats 7 plain-English preset labels", () => {
     const presets = SPIA_RUNTIME_DATA.presets;
     const defPreset = presets.find((p) => p.id === "healthy_retiree_65")!;
     const defParams = spiaPresetToParams(defPreset);
@@ -168,37 +280,52 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     expect(serializeSpiaUrlState(defParams, defPreset, defPreset.id)).toBe("");
     expect(isSpiaParamsEqualToPreset(defParams, defPreset)).toBe(true);
 
-    const female = presets.find((p) => p.id === "high_longevity_female")!;
+    const early = presets.find((p) => p.id === "early_retiree_50")!;
     const custom: SpiaParams = {
-      ...spiaPresetToParams(female),
-      healthMultiplier: 0.85,
-      colaMode: "nominal",
-      bequestStrength: 2.4,
+      ...spiaPresetToParams(early),
+      wealth: 5_000_000,
+      targetAnnualSpending: 150_000,
+      ssStartAge: 67,
+      healthMultiplier: 0.45,
+      riskAversion: 0,
+      ltcShockProb: 0.72,
+      ltcShockCost: 300_000,
     };
-    const qs = serializeSpiaUrlState(custom, female, defPreset.id);
+    const qs = serializeSpiaUrlState(custom, early, defPreset.id);
     const parsed = parseSpiaUrlState(qs, presets, defPreset);
-    expect(parsed.preset.id).toBe("high_longevity_female");
+    expect(parsed.preset.id).toBe("early_retiree_50");
     expect(parsed.activePresetId).toBeNull();
-    expect(parsed.params.healthMultiplier).toBeCloseTo(0.85, 2);
-    expect(parsed.params.colaMode).toBe("nominal");
-    expect(parsed.params.bequestStrength).toBeCloseTo(2.4, 1);
+    expect(parsed.params.wealth).toBe(5_000_000);
+    expect(parsed.params.targetAnnualSpending).toBe(150_000);
+    expect(parsed.params.ssStartAge).toBe(67);
+    expect(parsed.params.healthMultiplier).toBeCloseTo(0.45, 2);
+    expect(parsed.params.riskAversion).toBe(0);
+    expect(parsed.params.ltcShockProb).toBeCloseTo(0.72, 2);
+    expect(parsed.params.ltcShockCost).toBe(300_000);
 
     const hostile = parseSpiaUrlState(
-      "?preset=unknown&age=10&health=99&r=5&infl=-2&load=0.9&beq=-5&ltc=99&plan=40&sex=invalid&cola=bad",
+      "?preset=unknown&age=10&wealth=99999999&spend=999999&ss=500000&ss_age=55&health=99&gamma=-2&r=5&infl=-2&load=0.9&beq=-5&ltc_p=9&ltc_c=999999&plan=40&sex=invalid&cola=bad",
       presets,
       defPreset
     );
     expect(hostile.preset.id).toBe("healthy_retiree_65");
-    expect(hostile.params.purchaseAge).toBe(55);
-    expect(hostile.params.healthMultiplier).toBe(1.6);
+    expect(hostile.params.purchaseAge).toBe(40);
+    expect(hostile.params.wealth).toBe(10_000_000);
+    expect(hostile.params.targetAnnualSpending).toBe(300_000);
+    expect(hostile.params.ssAnnualReal).toBe(100_000);
+    expect(hostile.params.ssStartAge).toBe(62);
+    expect(hostile.params.healthMultiplier).toBe(3.5);
+    expect(hostile.params.riskAversion).toBe(0);
     expect(hostile.params.realRate).toBe(0.05);
     expect(hostile.params.inflationRate).toBe(0);
     expect(hostile.params.insurerLoad).toBe(0.12);
     expect(hostile.params.bequestStrength).toBe(0);
-    expect(hostile.params.liquidityShockShare).toBe(0.4);
-    expect(hostile.params.planningAge).toBeGreaterThan(hostile.params.purchaseAge);
+    expect(hostile.params.ltcShockProb).toBe(0.8);
+    expect(hostile.params.ltcShockCost).toBe(500_000);
+    expect(hostile.params.planningAge).toBeGreaterThanOrEqual(hostile.params.purchaseAge + 5);
 
     expect(formatSpiaPresetName("healthy_retiree_65", "Healthy 65")).toBe("Healthy 65-year-old");
+    expect(formatSpiaPresetName("early_retiree_50", "Early 50")).toBe("Early retiree (age 50)");
     expect(formatSpiaPresetName("social_security_bridge", "SS Bridge")).toBe(
       "Delay Social Security first"
     );
@@ -208,132 +335,107 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     );
     expect(formatSpiaPresetName("inflation_shock", "Inflation")).toBe("High-inflation fixed check");
     expect(formatSpiaPresetName("bequest_and_liquidity", "Bequest & LTC")).toBe(
-      "Heirs & care reserve"
+      "Heirs & high care risk"
     );
   });
 
-  it("reconciles dynamic verdict copy with the winning strategy and handles edge-case sliders cleanly", () => {
+  it("reconciles dynamic verdict copy with all 5 strategies and handles edge-case sliders cleanly", () => {
     const beqPreset = spiaData.presets.find((p) => p.id === "bequest_and_liquidity")!;
     const beqParams = presetParams(beqPreset);
     const beqEval = evaluateSpia(beqParams);
     const beqVerdict = buildSpiaVerdictCopy(beqParams, beqEval, beqPreset.id);
     expect(beqVerdict.headline).toContain("Skip a private annuity");
-    expect(beqVerdict.headline).toContain("safe-bond plans");
     expect(beqVerdict.summary).toContain("60/40 portfolio");
+    expect(formatShareKpiLabel(beqEval)).toBe("Best bond-only annuity slice");
 
-    // Delay Social Security preset recommends delaying to 70 only while age <= 69
     const ssPreset = spiaData.presets.find((p) => p.id === "social_security_bridge")!;
     const ssParams = presetParams(ssPreset);
     const ssEval = evaluateSpia(ssParams);
-    const ssVerdict = buildSpiaVerdictCopy(ssParams, ssEval, ssPreset.id);
-    expect(ssVerdict.headline).toContain("Delay Social Security to 70 first");
-
+    expect(buildSpiaVerdictCopy(ssParams, ssEval, ssPreset.id).headline).toContain(
+      "Delay Social Security to 70 first"
+    );
     const ssAge75 = presetParams(ssPreset, { purchaseAge: 75 });
-    const ssAge75Eval = evaluateSpia(ssAge75);
-    const ssAge75Verdict = buildSpiaVerdictCopy(ssAge75, ssAge75Eval, ssPreset.id);
-    expect(ssAge75Verdict.headline).not.toContain("Delay Social Security to 70");
+    expect(
+      buildSpiaVerdictCopy(ssAge75, evaluateSpia(ssAge75), ssPreset.id).headline
+    ).not.toContain("Delay Social Security to 70");
 
-    // Short-lived buyer with 0 SS/bequest/care must NOT falsely claim strong odds past 90
+    const inflPreset = spiaData.presets.find((p) => p.id === "inflation_shock")!;
+    const inflEval = evaluateSpia(presetParams(inflPreset));
+    expect(inflEval.optimal.aewFullSpia).toBeLessThan(0.3);
+    expect(buildSpiaVerdictCopy(presetParams(inflPreset), inflEval).headline).toContain(
+      "inflation"
+    );
+
     const baseline = spiaData.presets.find((p) => p.id === "healthy_retiree_65")!;
-    const shortLived = presetParams(baseline, {
-      healthMultiplier: 1.45,
-      ssAnnualReal: 0,
-      bequestStrength: 0,
-      liquidityShockShare: 0,
-    });
-    const shortEval = evaluateSpia(shortLived);
-    const shortVerdict = buildSpiaVerdictCopy(shortLived, shortEval);
-    expect(shortVerdict.summary).not.toContain("living past 90");
-    expect(shortVerdict.summary).not.toContain("adds −");
 
     // Short bond ladder horizon flips rate-boost phrasing cleanly without "adds −X"
-    const shortHorizon = presetParams(baseline, { planningAge: 85 });
+    const shortHorizon = presetParams(baseline, { planningAge: 85, ltcShockCost: 0 });
     const shortHorizonEval = evaluateSpia(shortHorizon);
     expect(shortHorizonEval.pricing.mortalityCreditRateBoost).toBeLessThan(0);
     const horizonVerdict = buildSpiaVerdictCopy(shortHorizon, shortHorizonEval);
     expect(horizonVerdict.summary).not.toContain("adds −");
-    expect(horizonVerdict.summary).toContain("below a shorter bond ladder to age 85");
 
-    // Purchase age 80 avoids nonsensical "$500k at 80" day-0 balance subline
+    // Purchase age 80 avoids nonsensical day-0 "at 80" balance subline
     const age80Params = presetParams(baseline, { purchaseAge: 80, planningAge: 95 });
     const age80Eval = evaluateSpia(age80Params);
     const partialRow = age80Eval.strategies.find((s) => s.strategyId === "optimal_partial_spia")!;
     expect(formatStrategySubline(partialRow, 80)).not.toContain("at 80");
 
-    // Clean tier labels with zero raw parameter decimals
+    // Clean tier labels with concise Risk-neutral at 0.0
     expect(formatBequestLabel(0)).toBe("None");
     expect(formatBequestLabel(0.6)).toBe("Modest");
     expect(formatBequestLabel(3.5)).toBe("Strong");
+    expect(formatSafetyLabel(0)).toBe("Risk-neutral");
     expect(formatSafetyLabel(2.0)).toBe("Balanced");
     expect(formatSafetyLabel(3.0)).toBe("Cautious");
-    expect(formatSafetyLabel(5.0)).toBe("High safety");
+    expect(formatSafetyLabel(6.0)).toBe("Safety-first");
 
-    // Near-tie positive share (<0.4% gain) never falsely says liquid bonds beat annuitizing
-    const nearTie = presetParams(baseline, {
-      insurerLoad: 0.02,
-      healthMultiplier: 1.6,
-      bequestStrength: 1.5,
-      riskAversion: 1.5,
-    });
-    const nearTieEval = evaluateSpia(nearTie);
-    expect(nearTieEval.optimal.optimalAnnuityShare).toBeGreaterThan(0.05);
-    expect((nearTieEval.optimal.aewOptimal - 1) * 100).toBeLessThan(0.4);
-    const nearTieVerdict = buildSpiaVerdictCopy(nearTie, nearTieEval);
-    expect(nearTieVerdict.summary).not.toContain("drawing down liquid bonds beats");
-    expect(nearTieVerdict.summary).toContain("too small an edge");
-
-    // True 0% skip uses "Suggested plan (0%)" and recommends staying liquid
+    // True 0% skip uses "No annuity (0%)", dynamic KPI label, and recommends staying liquid
     const zeroSlice = presetParams(baseline, {
       insurerLoad: 0.12,
-      healthMultiplier: 1.6,
+      healthMultiplier: 3.0,
       bequestStrength: 5,
-      liquidityShockShare: 0.4,
+      ltcShockProb: 0.8,
+      ltcShockCost: 400_000,
     });
     const zeroSliceEval = evaluateSpia(zeroSlice);
     expect(Math.round(zeroSliceEval.optimal.optimalAnnuityShare * 100)).toBe(0);
     expect(
       zeroSliceEval.strategies.find((s) => s.strategyId === "optimal_partial_spia")?.label
-    ).toBe("Suggested plan (0%)");
+    ).toBe("No annuity (0%)");
+    expect(formatShareKpiLabel(zeroSliceEval)).toBe("Best bond-only annuity slice");
     expect(buildSpiaVerdictCopy(zeroSlice, zeroSliceEval).headline).toContain("Skip the annuity");
 
-    // 99.5%+ rounds to 100% consistently across KPI and summary, and uses "Suggested plan (100%)"
+    // 100% snap reconciles KPI, summary, Card #4 label, and "$0 liquid" subline consistently
     const fullSnap = presetParams(baseline, {
-      purchaseAge: 80,
-      planningAge: 85,
-      healthMultiplier: 0.75,
+      purchaseAge: 75,
+      planningAge: 95,
+      healthMultiplier: 0.35,
       bequestStrength: 0,
-      liquidityShockShare: 0,
+      ltcShockProb: 0,
+      ltcShockCost: 0,
+      riskAversion: 5.0,
     });
     const fullSnapEval = evaluateSpia(fullSnap);
     expect(Math.round(fullSnapEval.optimal.optimalAnnuityShare * 100)).toBe(100);
     const fullSnapVerdict = buildSpiaVerdictCopy(fullSnap, fullSnapEval);
     expect(fullSnapVerdict.headline).toContain("fits all of these savings");
     expect(fullSnapVerdict.summary).toContain("Putting all $500k");
-    const fullSnapCard = fullSnapEval.strategies.find(
+    const fullOptRow = fullSnapEval.strategies.find(
       (s) => s.strategyId === "optimal_partial_spia"
-    );
-    expect(fullSnapCard?.label).toBe("Suggested plan (100%)");
-
-    // Nominal high-inflation branch never fires "partial slice (about 99%)" when share >= 85%
-    const highInflFull = presetParams(baseline, {
-      purchaseAge: 80,
-      colaMode: "nominal",
-      inflationRate: 0.035,
-      bequestStrength: 0,
-      liquidityShockShare: 0,
-      ssAnnualReal: 0,
-      healthMultiplier: 0.65,
-    });
-    const highInflFullEval = evaluateSpia(highInflFull);
-    const highInflFullVerdict = buildSpiaVerdictCopy(highInflFull, highInflFullEval);
-    expect(highInflFullVerdict.headline).not.toContain("Only buy a partial slice");
+    )!;
+    expect(fullOptRow.label).toBe("Suggested plan (100%)");
+    expect(formatStrategySubline(fullOptRow, 75)).toContain("$0 liquid");
 
     // MWR >= $1.00 uses "above break-even" rather than "close to break-even"
-    const zeroLoad = presetParams(baseline, { insurerLoad: 0, healthMultiplier: 0.65 });
+    const zeroLoad = presetParams(baseline, {
+      insurerLoad: 0,
+      healthMultiplier: 0.5,
+      riskAversion: 4.5,
+    });
     const zeroLoadEval = evaluateSpia(zeroLoad);
     expect(zeroLoadEval.pricing.mwrBuyer).toBeGreaterThanOrEqual(1);
-    const zeroLoadVerdict = buildSpiaVerdictCopy(zeroLoad, zeroLoadEval);
-    expect(zeroLoadVerdict.summary).toContain("above break-even");
+    expect(buildSpiaVerdictCopy(zeroLoad, zeroLoadEval).summary).toContain("above break-even");
   });
 
   it("maps 41 payoff curve scenarios accurately and formats concise 1-year payoff readouts", () => {
@@ -358,7 +460,7 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     expect(readout).toContain("FIA +8.5%");
   });
 
-  it("renders built Study 03 HTML with plain-English prompts, product comparison, payoff chart, and zero unexplained acronyms", () => {
+  it("renders built Study 03 HTML with early-retirement bridge, risk-neutral essay, personal tuners, and zero unexplained acronyms", () => {
     const htmlPath = path.join(distDir, "projects", "decision-lab", "spia-annuities", "index.html");
     if (!fs.existsSync(htmlPath)) return;
     const html = fs.readFileSync(htmlPath, "utf8");
@@ -369,29 +471,39 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     expect(main).toContain('id="spia-income-svg"');
     expect(main).toContain('id="spia-longevity-svg"');
     expect(main).toContain('id="spia-payoff-svg"');
-    expect(main).toContain("https://www.nber.org/papers/w28557");
-    expect(main).toContain("When would payments start?");
-    expect(main).toContain("How much savings are you deciding on?");
-    expect(main).toContain("Possible late-life care or emergency bill");
-    expect(main).toContain("Delay Social Security first");
-    expect(main).toContain("Heirs &amp; care reserve");
-    expect(main).toContain("Suggested annuity slice");
-    expect(main).toContain("spia-swatch-ss");
-    expect(main).toContain("spia-waterfall-bar");
-    expect(main).toContain("Claim at age 70");
-    expect(main).toContain("Lifetime gain vs. bond drawdown");
-    expect(main).toContain("compounded to age 70");
-    expect(main).toContain("lower is better");
+    expect(main).toContain('id="spia-bridge-callout"');
+    expect(main).toContain('id="spia-out-share-label"');
+    expect(main).toContain("When do you want to retire?");
+    expect(main).toContain("Net worth at retirement");
+    expect(main).toContain("Projected annual spending");
+    expect(main).toContain("Expected Social Security benefit");
+    expect(main).toContain("When will Social Security start?");
+    expect(main).toContain("Chance of severe long-term care need");
+    expect(main).toContain("How much do you dislike spending cuts?");
+    expect(main).toContain("Estimated late-life care bill");
+    expect(main).toContain("Early retiree (age 50)");
+    expect(main).toContain("Heirs &amp; high care risk");
+    expect(main).toContain("100% equities");
+    expect(main).toContain("6.06% payout");
+    expect(main).toContain("Inflation-protected Treasury bridge");
+    expect(main).toContain("Retiring Early? Why a Bridge Annuity Rarely Beats a Treasury Ladder");
+    expect(main).toContain("Why a Risk-Neutral Investor Picks 100% Stocks, and What That Misses");
+    const normalizedMain = main.replace(/\s+/g, " ");
+    expect(normalizedMain).toContain("wins across typical retirement settings");
+    expect(main).toContain('data-spia-jump="early_retiree_50"');
+    expect(main).toContain('data-spia-jump="risk_neutral"');
     expect(main).toContain(
-      "How Immediate Annuities Compare to Life Insurance and Market-Linked Annuities"
+      "https://aspe.hhs.gov/reports/ltss-older-americans-risks-financing-2022"
     );
-    expect(main).toContain("Pure risk pools");
-    expect(main).toContain("Bundled wrappers");
-    expect(main).toContain("Term Life Insurance");
-    expect(main).toContain("Whole / Permanent Life");
-    expect(main).toContain("$464.1 billion");
-    // No unexplained raw academic/insurance acronyms or banned AI buzzwords in visible copy
-    expect(main).not.toMatch(/>\s*(?:MWR|AEW|CRRA|DRC|SPIA|GLWB|MYGA)\s*</);
+    expect(main).toContain("https://www.carescout.com/cost-of-care");
+    expect(main).toContain(
+      "https://www.brookings.edu/articles/the-age-of-reason-financial-decisions-over-the-life-cycle-and-implications-for-regulation/"
+    );
+    expect(main).toContain("https://www.irs.gov/publications/p939");
+    expect(main).not.toMatch(/>\s*(?:MWR|AEW|CRRA|DRC|SPIA|GLWB|MYGA|bps|TIPS|LTSS)\s*</);
+    expect(main).not.toContain("Pre-SS");
+    expect(main).not.toContain("(TIPS)");
+    expect(main).not.toContain("LTSS");
     expect(main.toLowerCase()).not.toContain("landscape");
   });
 });

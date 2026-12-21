@@ -7,6 +7,7 @@ import { addSvgText, clearSvg, measureSvgWidth, svgEl } from "../lib/svg";
 import { formatValuePerDollar } from "./copy";
 import { buildHealthSweep, evaluateHealthPoint } from "./math";
 import { MAX_HEALTH_MULT, MIN_HEALTH_MULT } from "./mortality";
+import { chartFracToHealth, healthToChartFrac } from "./scales";
 import type { HealthSweepPoint, SpiaEvaluation, SpiaParams } from "./types";
 
 interface LongevityLayout {
@@ -35,11 +36,9 @@ export interface LongevityChartRenderState {
   readonly plotW: number;
 }
 
-/** Map [0, 1] left-to-right plot fraction to health multiplier (left = shorter life 1.60x, right = longer life 0.65x). */
+/** Map [0, 1] left-to-right plot fraction to health multiplier on log scale (left = 3.50x, right = 0.25x). */
 export function fracToHealthMultiplier(frac: number): number {
-  const clamped = Math.max(0, Math.min(1, frac));
-  const raw = MAX_HEALTH_MULT - clamped * (MAX_HEALTH_MULT - MIN_HEALTH_MULT);
-  return Math.round(raw * 100) / 100;
+  return chartFracToHealth(frac);
 }
 
 function renderLongevityAxes(
@@ -276,22 +275,22 @@ export function renderLongevityChart(
   const isCompact = W < 440;
   const H = isCompact ? 245 : 275;
 
-  // Sweep ordered from shorter lifespan (1.60x) on left to longer lifespan (0.65x) on right
+  // Sweep ordered from shorter lifespan (3.50x) on left to longer lifespan (0.25x) on right
   const rawSweep = precomputedSweep ?? buildHealthSweep(params, undefined, undefined, false);
   const ordered = [...rawSweep].sort((a, b) => b.healthMultiplier - a.healthMultiplier);
 
-  let highestMwr = 1.05;
-  let lowestMwr = 0.6;
+  let highestMwr = 1.08;
+  let lowestMwr = 0.5;
   for (const pt of ordered) {
     if (pt.mwrBuyer > highestMwr) highestMwr = pt.mwrBuyer;
     if (pt.mwrBuyer < lowestMwr) lowestMwr = pt.mwrBuyer;
   }
-  const minMwr = Math.max(0.4, Math.floor(lowestMwr * 10) / 10);
-  const maxMwr = Math.min(1.4, Math.ceil((highestMwr + 0.04) * 10) / 10);
+  const minMwr = Math.max(0.2, Math.floor(lowestMwr * 10) / 10);
+  const maxMwr = Math.min(1.6, Math.ceil((highestMwr + 0.04) * 10) / 10);
   const mwrSpan = Math.max(0.2, maxMwr - minMwr);
 
   const mwrTicks: number[] = [];
-  const tickStep = mwrSpan <= 0.45 ? 0.1 : 0.2;
+  const tickStep = mwrSpan <= 0.45 ? 0.1 : mwrSpan <= 0.9 ? 0.2 : 0.25;
   for (let v = minMwr; v <= maxMwr + 1e-6; v += tickStep) {
     mwrTicks.push(Number(v.toFixed(2)));
   }
@@ -306,11 +305,7 @@ export function renderLongevityChart(
   const plotW = Math.max(120, W - padL - padR);
   const plotH = H - padT - padB;
 
-  const xOfHealth = (h: number) => {
-    const clamped = Math.max(MIN_HEALTH_MULT, Math.min(MAX_HEALTH_MULT, h));
-    const frac = (MAX_HEALTH_MULT - clamped) / (MAX_HEALTH_MULT - MIN_HEALTH_MULT);
-    return padL + frac * plotW;
-  };
+  const xOfHealth = (h: number) => padL + healthToChartFrac(h) * plotW;
   const yOfMwr = (mwr: number) =>
     padT + (1 - Math.max(0, Math.min(1, (mwr - minMwr) / mwrSpan))) * plotH;
   const yOfShare = (share: number) => padT + (1 - Math.max(0, Math.min(1, share))) * plotH;
