@@ -230,6 +230,13 @@ describe("Anti-clutter & editorial hygiene", () => {
     expect(scrMain).toContain('data-screening-preset="whole_body_mri"');
     expect(visibleText(scrMain)).not.toContain("[object Object]");
 
+    const spiaMain = mainOf("projects/decision-lab/spia-annuities/index.html");
+    expect(spiaMain.match(/data-spia-preset="[^"]+"[^>]*class="[^"]*\blab-chip\b/g)?.length).toBe(
+      6
+    );
+    expect(spiaMain).toContain('data-spia-preset="healthy_retiree_65"');
+    expect(visibleText(spiaMain)).not.toContain("[object Object]");
+
     const cvHtml = readDist("cv/index.html");
     expect(extractHead(cvHtml)).toMatch(
       /<meta\s+name="description"\s+content="Curriculum Vitae for Andrew Padgett[^"]*"/i
@@ -239,7 +246,7 @@ describe("Anti-clutter & editorial hygiene", () => {
     );
   });
 
-  it("navigates all 16 built pages, checks route landmarks, and verifies every internal link resolves in dist/", () => {
+  it("navigates all 17 built pages, checks route landmarks, and verifies every internal link resolves in dist/", () => {
     expect(
       collectFiles(distDir, [".html"])
         .map((f) => path.relative(distDir, f))
@@ -297,6 +304,7 @@ describe("Anti-clutter & editorial hygiene", () => {
     expect(mainOf("projects/decision-lab/screening-thresholds/index.html")).toContain(
       'id="screening-lab"'
     );
+    expect(mainOf("projects/decision-lab/spia-annuities/index.html")).toContain('id="spia-lab"');
     expect(visibleText(mainOf("404.html"))).toContain("Page not found");
   });
 });

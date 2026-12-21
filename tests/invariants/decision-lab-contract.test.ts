@@ -4,6 +4,7 @@ import { Ajv2020, type AnySchemaObject } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import nflBundle from "../../src/data/decision-lab-nfl.json";
 import screeningBundle from "../../src/data/decision-lab-screening.json";
+import spiaBundle from "../../src/data/decision-lab-spia.json";
 
 const rootDir = path.resolve(import.meta.dirname, "..", "..");
 const schemasDir = path.join(rootDir, "schemas", "decision-lab");
@@ -24,11 +25,13 @@ describe("Decision Lab cross-repo JSON Schema v1 contracts", () => {
   const ajv = createValidator();
   const nflSchema = loadSchema("nfl-fourth-down.v1.schema.json");
   const screeningSchema = loadSchema("screening-thresholds.v1.schema.json");
+  const spiaSchema = loadSchema("spia-annuities.v1.schema.json");
 
   const validateNfl = ajv.compile(nflSchema);
   const validateScreening = ajv.compile(screeningSchema);
+  const validateSpia = ajv.compile(spiaSchema);
 
-  it("pins Draft 2020-12 schema metadata for both Decision Lab studies", () => {
+  it("pins Draft 2020-12 schema metadata for all three Decision Lab studies", () => {
     expect(nflSchema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
     expect(nflSchema.$id).toBe(
       "https://apadgett.com/schemas/decision-lab/nfl-fourth-down.v1.schema.json"
@@ -42,6 +45,13 @@ describe("Decision Lab cross-repo JSON Schema v1 contracts", () => {
     );
     expect(screeningSchema["x-schema-version"]).toBe("1.0.0");
     expect(screeningSchema["x-study-slug"]).toBe("screening_thresholds");
+
+    expect(spiaSchema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
+    expect(spiaSchema.$id).toBe(
+      "https://apadgett.com/schemas/decision-lab/spia-annuities.v1.schema.json"
+    );
+    expect(spiaSchema["x-schema-version"]).toBe("1.0.0");
+    expect(spiaSchema["x-study-slug"]).toBe("spia_annuities");
   });
 
   it("validates src/data/decision-lab-nfl.json against nfl-fourth-down.v1.schema.json", () => {
@@ -56,26 +66,30 @@ describe("Decision Lab cross-repo JSON Schema v1 contracts", () => {
     expect(valid, ajv.errorsText(validateScreening.errors)).toBe(true);
   });
 
-  it("rejects schema drift (unknown properties or wrong schema_version) in both contracts", () => {
-    const driftedNfl = structuredClone(nflBundle) as Record<string, unknown>;
-    driftedNfl.unexpected_field = true;
-    expect(validateNfl(driftedNfl)).toBe(false);
+  it("validates src/data/decision-lab-spia.json against spia-annuities.v1.schema.json", () => {
+    expect(spiaBundle.meta.schema_version).toBe("1.0.0");
+    const valid = validateSpia(spiaBundle);
+    expect(valid, ajv.errorsText(validateSpia.errors)).toBe(true);
+  });
 
-    const wrongVersionNfl = structuredClone(nflBundle) as {
-      meta: Record<string, unknown>;
-    };
-    wrongVersionNfl.meta.schema_version = "2.0.0";
-    expect(validateNfl(wrongVersionNfl)).toBe(false);
+  it("rejects schema drift (unknown properties or wrong schema_version) in all three contracts", () => {
+    const cases = [
+      { bundle: nflBundle, validate: validateNfl },
+      { bundle: screeningBundle, validate: validateScreening },
+      { bundle: spiaBundle, validate: validateSpia },
+    ] as const;
 
-    const driftedScreening = structuredClone(screeningBundle) as Record<string, unknown>;
-    driftedScreening.unexpected_field = true;
-    expect(validateScreening(driftedScreening)).toBe(false);
+    for (const { bundle, validate } of cases) {
+      const drifted = structuredClone(bundle) as Record<string, unknown>;
+      drifted.unexpected_field = true;
+      expect(validate(drifted)).toBe(false);
 
-    const wrongVersionScreening = structuredClone(screeningBundle) as {
-      meta: Record<string, unknown>;
-    };
-    wrongVersionScreening.meta.schema_version = "2.0.0";
-    expect(validateScreening(wrongVersionScreening)).toBe(false);
+      const wrongVersion = structuredClone(bundle) as {
+        meta: Record<string, unknown>;
+      };
+      wrongVersion.meta.schema_version = "2.0.0";
+      expect(validate(wrongVersion)).toBe(false);
+    }
   });
 
   it("strips unused Decision Lab bundle sections from client JS chunks in dist/_astro", () => {
@@ -91,5 +105,11 @@ describe("Decision Lab cross-repo JSON Schema v1 contracts", () => {
     expect(combinedJs).not.toContain('"rho_attenuation"');
     expect(combinedJs).not.toContain('"coaching_precedent"');
     expect(combinedJs).not.toContain('"smack_50plus_2026"');
+    expect(combinedJs).not.toContain('"puzzle_waterfall"');
+    expect(combinedJs).not.toContain('"bridge_67_to_70"');
+    expect(combinedJs).not.toContain('"claiming_options"');
+    expect(combinedJs).not.toContain('"health_sweep"');
+    expect(combinedJs).not.toContain('"survival_calibration"');
+    expect(combinedJs).not.toContain('"shortfall_calibration"');
   });
 });

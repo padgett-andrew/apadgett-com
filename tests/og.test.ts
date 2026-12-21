@@ -180,6 +180,6 @@ describe("Build-time OpenGraph PNG generator", () => {
       }
     }
 
-    expect(verifiedImages.size).toBe(15);
+    expect(verifiedImages.size).toBe(16);
   });
 });

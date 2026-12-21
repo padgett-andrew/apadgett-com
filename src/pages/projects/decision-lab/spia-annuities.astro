@@ -1,0 +1,65 @@
+---
+import SpiaLab from "../../../components/decision-lab/SpiaLab.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Why Almost Nobody Buys Annuities — Decision Lab"
+  description="Interactive actuarial and lifecycle study explaining how mortality credits, adverse selection, inflation risk, and Social Security shape immediate annuity decisions."
+  ogImage="/og/projects/decision-lab/spia-annuities.png"
+  ogImageAlt="Why Almost Nobody Buys Annuities — Decision Lab study by Andrew Padgett"
+>
+  <article>
+    <a
+      href="/projects/decision-lab"
+      class="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-text sm:min-h-0"
+    >
+      <span aria-hidden="true">&larr;</span>
+      Decision Lab
+    </a>
+
+    <header class="mt-5 max-w-3xl">
+      <h1 class="font-display text-3xl font-medium tracking-tight text-text sm:text-5xl">
+        Why Almost Nobody Buys Annuities
+      </h1>
+      <p class="mt-3 text-base leading-relaxed text-text-secondary sm:text-lg">
+        Guaranteed lifetime income stretches retirement savings further than safe bonds, yet almost
+        no older U.S. households buy an immediate annuity.
+      </p>
+
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        <a
+          href="https://github.com/padgett-andrew/decision-lab"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-secondary"
+        >
+          GitHub &nearr;
+        </a>
+      </div>
+    </header>
+
+    <div class="mt-10">
+      <SpiaLab />
+    </div>
+
+    <footer class="mt-12 border-t border-border/60 pt-6 text-sm no-print">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <a
+          href="/projects/decision-lab"
+          class="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-text-secondary transition-colors hover:text-text sm:min-h-0"
+        >
+          <span aria-hidden="true">&larr;</span>
+          Decision Lab
+        </a>
+        <a
+          href="/projects/decision-lab/nfl-fourth-down"
+          class="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+        >
+          Next study: NFL 4th Downs
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </footer>
+  </article>
+</BaseLayout>

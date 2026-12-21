@@ -1,0 +1,315 @@
+---
+import spiaData from "../../data/decision-lab-spia.json";
+import { formatCompactDollars, formatDollars, formatValuePerDollar } from "../../scripts/spia-lab/copy";
+
+const byId = new Map(spiaData.presets.map((p) => [p.id, p]));
+function requirePreset(id: string) {
+  const preset = byId.get(id);
+  if (!preset) {
+    throw new Error(`Missing required SPIA preset "${id}" in decision-lab-spia.json`);
+  }
+  return preset;
+}
+
+const baseline = requirePreset("healthy_retiree_65");
+const adverse = requirePreset("adverse_selection_avg");
+const female = requirePreset("high_longevity_female");
+const inflation = requirePreset("inflation_shock");
+
+const waterfall = spiaData.puzzle_waterfall;
+const rationalEnd = waterfall.find((s) => s.step_id === "plus_liquidity_ltc_buffer");
+const observedStep = waterfall.find((s) => s.step_id === "observed_market_uptake");
+const bridge = spiaData.social_security_bridge;
+const bridgeMetrics = bridge.bridge_67_to_70;
+
+const waterfallLabels: Record<string, { title: string; detail: string }> = {
+  yaari_benchmark: {
+    title: "Textbook fair-annuity world",
+    detail: "No fees, no Social Security, no estate goal, and full inflation protection",
+  },
+  plus_social_security: {
+    title: "Add existing Social Security floor",
+    detail: "$28,000/yr of indexed public income trims the uninsured welfare stake",
+  },
+  plus_adverse_selection_load: {
+    title: "Add adverse selection and 5% insurer fee",
+    detail: "Pricing for longer-lived buyers cuts average value to $0.84 per dollar",
+  },
+  plus_nominal_and_bequest: {
+    title: "Switch to fixed dollars and add estate priority",
+    detail: "Standard U.S. contracts lack inflation protection and leave nothing to heirs",
+  },
+  plus_liquidity_ltc_buffer: {
+    title: "Hold cash for late-life care shocks",
+    detail: "Irreversible annuities cannot be tapped for lump-sum medical or care bills",
+  },
+  observed_market_uptake: {
+    title: "Observed U.S. ownership (household survey)",
+    detail: "Remaining gap points to loss aversion and framing annuities as a gamble",
+  },
+};
+
+const barW = 200;
+const barH = 10;
+---
+
+<div class="border-t border-border/50 pt-10 sm:pt-12">
+  <div class="prose-editorial">
+    <h2 class="mt-0">How Mortality Pooling Outpays Safe Bonds</h2>
+    <p>
+      When a retiree self-insures with inflation-protected Treasury bonds through age 95, large
+      balances have to sit untouched just in case life stretches three full decades. In a{" "}
+      <a
+        href="https://academic.oup.com/restud/article-abstract/32/2/137/1555438"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        foundational 1965 lifecycle paper
+      </a>, Menahem Yaari showed that pooling longevity risk changes that math completely. An
+      insurer combines thousands of retirees and redirects the remaining balances of people who die
+      early to pay higher income to everyone still alive. On a $500,000 portfolio at age 65, that
+      mortality credit lifts inflation-adjusted payouts from{" "}
+      <span class="num">{(baseline.pricing.tips_ladder_payout_rate * 100).toFixed(2)}%</span> to{" "}
+      <span class="num">{(baseline.pricing.market_payout_rate * 100).toFixed(2)}%</span>, or{" "}
+      <strong class="num">+{formatDollars(baseline.pricing.mortality_credit_annual_dollars)}/yr</strong>{" "}
+      for life. For a healthy 65-year-old woman with a{" "}
+      <span class="num">{(female.pricing.prob_survive_90 * 100).toFixed(1)}%</span> chance of
+      reaching age 90, the lifetime gain equals{" "}
+      <strong class="num">+{((female.optimal.aew_optimal - 1) * 100).toFixed(1)}%</strong> in
+      extra retirement wealth.
+    </p>
+  </div>
+
+  <div class="mt-4">
+    <button type="button" class="lab-load-btn" data-spia-jump="high_longevity_female">
+      Load high-longevity woman &uarr;
+    </button>
+  </div>
+
+  <div class="prose-editorial mt-9">
+    <h2>Why Adverse Selection Shrinks the Market</h2>
+    <p>
+      Private annuity markets suffer from classic asymmetric information documented by{" "}
+      <a
+        href="https://www.aeaweb.org/articles?id=10.1257/aer.89.5.1299"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Mitchell, Poterba, Warshawsky, and Brown
+      </a>{" "}
+      and{" "}
+      <a
+        href="https://economics.mit.edu/sites/default/files/publications/379936.pdf"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Finkelstein and Poterba
+      </a>. People who expect a long retirement buy immediate annuities; people in poor health stay
+      away. Comparing{" "}
+      <a
+        href="https://www.ssa.gov/oact/STATS/table4c6.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Social Security population life tables
+      </a>{" "}
+      against{" "}
+      <a
+        href="https://www.soa.org/resources/experience-studies/2011/2012-ind-annuity-reserving-rpt/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        voluntary annuitant mortality experience
+      </a>, the typical male annuity buyer at 65 lives{" "}
+      <span class="num">
+        {(adverse.pricing.life_expectancy_annuitant - adverse.pricing.life_expectancy_general_pop).toFixed(1)}
+      </span>{" "}
+      years longer than the average American man. Insurers have to price for that healthier pool,
+      shaving{" "}
+      <strong class="num">
+        {Math.abs(adverse.pricing.adverse_selection_wedge * 100).toFixed(1)} cents
+      </strong>{" "}
+      off every dollar for an average-health buyer on top of a 5% insurer fee. Add{" "}
+      <span class="num">{(inflation.parameters.inflation_rate * 100).toFixed(1)}%</span> inflation
+      to a fixed-dollar contract, and full annuitization destroys purchasing power in a
+      retiree&rsquo;s 80s and 90s.
+    </p>
+  </div>
+
+  <div class="mt-4 flex flex-wrap gap-2.5">
+    <button type="button" class="lab-load-btn" data-spia-jump="adverse_selection_avg">
+      Load average-health male &uarr;
+    </button>
+    <button type="button" class="lab-load-btn" data-spia-jump="inflation_shock">
+      Load 4.5% inflation scenario &uarr;
+    </button>
+  </div>
+
+  <div class="prose-editorial mt-9">
+    <h2>From 100% in Theory to 3.5% in Practice</h2>
+    <p>
+      Real-world frictions explain most of the drop from Yaari&rsquo;s 100% benchmark without
+      calling retirees irrational. Adding Social Security, adverse selection, fixed-dollar
+      inflation risk, estate goals, and a reserve for late-life care lowers the optimal annuity
+      slice to{" "}
+      <strong class="num">
+        {Math.round((rationalEnd?.optimal_annuity_share ?? 0.32) * 100)}%
+      </strong>. Yet actual ownership sits near{" "}
+      <strong class="num">
+        {((observedStep?.optimal_annuity_share ?? 0.035) * 100).toFixed(1)}%
+      </strong>. As{" "}
+      <a
+        href="https://www.nber.org/papers/w13537"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Jeffrey Brown&rsquo;s behavioral research
+      </a>{" "}
+      shows, framing drives that final gap. Buyers picture handing over a lump sum and losing it on
+      an early death, rather than locking in a permanent monthly paycheck.
+    </p>
+  </div>
+
+  <!-- Build-time Static Waterfall Breakdown -->
+  <div class="tonal-panel mt-5 p-5 sm:p-6">
+    <p class="text-xs font-medium text-muted">
+      Recommended annuity share as each real-world friction enters
+    </p>
+    <ul class="mt-3 divide-y divide-border/50">
+      {
+        waterfall.map((step) => {
+          const copy = waterfallLabels[step.step_id] ?? {
+            title: step.label,
+            detail: step.friction_added,
+          };
+          const pct = step.optimal_annuity_share * 100;
+          const pctText = step.is_empirical_benchmark ? `${pct.toFixed(1)}%` : `${Math.round(pct)}%`;
+          const filledW = Math.max(4, Math.round(step.optimal_annuity_share * barW));
+          return (
+            <li class="py-3 first:pt-1 last:pb-0">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <div class="min-w-0 sm:flex-1">
+                  <p class="text-sm font-medium text-text">{copy.title}</p>
+                  <p class="mt-0.5 text-xs leading-relaxed text-muted">{copy.detail}</p>
+                </div>
+                <div class="flex shrink-0 items-center gap-3 sm:w-56">
+                  <svg
+                    viewBox={`0 0 ${barW} ${barH}`}
+                    class="block h-2.5 flex-1"
+                    aria-hidden="true"
+                  >
+                    <rect x="0" y="0" width={barW} height={barH} rx="5" class="spia-waterfall-track" />
+                    <rect
+                      x="0"
+                      y="0"
+                      width={filledW}
+                      height={barH}
+                      rx="5"
+                      class={step.is_empirical_benchmark ? "spia-waterfall-observed" : "spia-waterfall-bar"}
+                    />
+                  </svg>
+                  <span
+                    class={
+                      step.is_empirical_benchmark
+                        ? "num w-11 text-right font-mono text-xs font-semibold text-amber"
+                        : "num w-11 text-right font-mono text-xs font-semibold text-text"
+                    }
+                  >
+                    {pctText}
+                  </span>
+                </div>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+
+  <div class="mt-4">
+    <button type="button" class="lab-load-btn" data-spia-jump="bequest_and_liquidity">
+      Load bequest and care-buffer scenario &uarr;
+    </button>
+  </div>
+
+  <div class="prose-editorial mt-9">
+    <h2>The Best Immediate Annuity Is Already Public</h2>
+    <p>
+      In{" "}
+      <a
+        href="https://ocw.mit.edu/courses/14-41-public-finance-and-public-policy-fall-2024/pages/lecture-10-social-insurance-theory/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        public-finance theory on social insurance
+      </a>, mandatory participation solves adverse selection by putting healthy and unhealthy
+      households into the same pool with negligible sales overhead. Under{" "}
+      <a
+        href="https://www.ssa.gov/benefits/retirement/planner/delayret.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Social Security&rsquo;s delayed retirement rules
+      </a>, waiting from age 67 to 70 raises inflation-indexed lifetime benefits by 8% a year
+      (+24% permanently). Spending{" "}
+      <span class="num">{formatDollars(bridgeMetrics.bridge_tips_cost_at_67)}</span> in Treasury
+      bonds to bridge those three years on a {formatDollars(bridge.pia_annual_real)} benefit buys{" "}
+      <strong class="num">+{formatDollars(bridgeMetrics.extra_annual_real_benefit)}/yr</strong> for
+      life, an implied{" "}
+      <strong class="num">
+        {(bridgeMetrics.implied_real_payout_rate_on_bridge_67 * 100).toFixed(2)}%
+      </strong>{" "}
+      real yield per age-67 bridge dollar (<span class="num">
+        {(bridgeMetrics.implied_immediate_real_payout_rate_at_70 * 100).toFixed(2)}%
+      </span>{" "}
+      compounded to age 70) versus{" "}
+      <span class="num">
+        {(bridgeMetrics.private_real_spia_payout_rate_at_70 * 100).toFixed(2)}%
+      </span>{" "}
+      from a private inflation-adjusted annuity at 70. For most retirees who can afford to wait,
+      delaying Social Security beats every private contract on the market.
+    </p>
+  </div>
+
+  <!-- Build-time Static Social Security Claiming Comparison -->
+  <div class="tonal-panel mt-5 p-5 sm:p-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <p class="text-xs font-medium text-muted">
+        Claiming a {formatDollars(bridge.pia_annual_real)} full-retirement Social Security benefit
+      </p>
+      <p class="num text-xs text-muted">
+        67&ndash;70 bridge: {formatValuePerDollar(bridgeMetrics.mwr_delay_general_pop)} avg. / {formatValuePerDollar(bridgeMetrics.mwr_delay_healthy)} healthy per $1
+      </p>
+    </div>
+
+    <div class="mt-4 grid gap-4 border-t border-border/50 pt-4 sm:grid-cols-3 sm:gap-6">
+      {
+        bridge.claiming_options.map((opt) => (
+          <div>
+            <span class="block text-xs text-muted">
+              Claim at age {opt.claim_age} ({Math.round(opt.benefit_factor * 100)}% of base)
+            </span>
+            <span
+              class={
+                opt.claim_age === 70
+                  ? "num mt-1 block font-mono text-base font-semibold text-accent-bright"
+                  : "num mt-1 block font-mono text-base font-semibold text-text"
+              }
+            >
+              {formatDollars(opt.annual_real_benefit)}/yr
+            </span>
+            <span class="num mt-0.5 block text-xs text-muted">
+              {formatCompactDollars(opt.pv_at_62_healthy)} lifetime value (healthy)
+            </span>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="mt-4">
+    <button type="button" class="lab-load-btn" data-spia-jump="social_security_bridge">
+      Load Social Security bridge &uarr;
+    </button>
+  </div>
+</div>

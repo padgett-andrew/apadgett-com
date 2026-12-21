@@ -1,0 +1,165 @@
+---
+import { formatCompactDollars, formatSafetyLabel } from "../../scripts/spia-lab/copy";
+import type { SpiaParams } from "../../scripts/spia-lab/types";
+
+interface Props {
+  params: SpiaParams;
+}
+
+const { params } = Astro.props;
+---
+
+<details class="lab-details tonal-tile">
+  <summary class="lab-summary cursor-pointer px-4 py-3.5 text-xs font-semibold text-text-secondary transition-colors hover:text-text">
+    More contract and market settings
+  </summary>
+  <div class="space-y-4 border-t border-border/50 px-4 py-4">
+    <div class="grid grid-cols-2 gap-3.5">
+      <div>
+        <div class="flex items-center justify-between text-xs">
+          <label for="spia-age" class="font-medium text-text-secondary">Purchase age</label>
+          <span id="spia-age-val" class="num font-mono text-text">Age {params.purchaseAge}</span>
+        </div>
+        <input
+          id="spia-age"
+          type="range"
+          min="55"
+          max="80"
+          step="1"
+          value={params.purchaseAge}
+          aria-valuetext={`Age ${params.purchaseAge}`}
+          class="lab-range mt-1.5 w-full"
+        />
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between text-xs">
+          <label for="spia-wealth" class="font-medium text-text-secondary">Savings</label>
+          <span id="spia-wealth-val" class="num font-mono text-text">
+            {formatCompactDollars(params.wealth)}
+          </span>
+        </div>
+        <input
+          id="spia-wealth"
+          type="range"
+          min="100"
+          max="2000"
+          step="25"
+          value={Math.round(params.wealth / 1000)}
+          aria-valuetext={formatCompactDollars(params.wealth)}
+          class="lab-range mt-1.5 w-full"
+        />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3.5">
+      <div>
+        <div class="flex items-center justify-between text-xs">
+          <label for="spia-real-rate" class="font-medium text-text-secondary">Real bond yield</label>
+          <span id="spia-real-rate-val" class="num font-mono text-text">
+            {(params.realRate * 100).toFixed(2)}%
+          </span>
+        </div>
+        <input
+          id="spia-real-rate"
+          type="range"
+          min="0"
+          max="5"
+          step="0.25"
+          value={(params.realRate * 100).toFixed(2)}
+          aria-valuetext={`${(params.realRate * 100).toFixed(2)}%`}
+          class="lab-range mt-1.5 w-full"
+        />
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between text-xs">
+          <label for="spia-inflation" class="font-medium text-text-secondary">Inflation</label>
+          <span id="spia-inflation-val" class="num font-mono text-text">
+            {(params.inflationRate * 100).toFixed(2)}%
+          </span>
+        </div>
+        <input
+          id="spia-inflation"
+          type="range"
+          min="0"
+          max="7"
+          step="0.25"
+          value={(params.inflationRate * 100).toFixed(2)}
+          aria-valuetext={`${(params.inflationRate * 100).toFixed(2)}%`}
+          class="lab-range mt-1.5 w-full"
+        />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3.5">
+      <div>
+        <div class="flex items-center justify-between text-xs">
+          <label for="spia-load" class="font-medium text-text-secondary">Insurer fee</label>
+          <span id="spia-load-val" class="num font-mono text-text">
+            {(params.insurerLoad * 100).toFixed(1)}%
+          </span>
+        </div>
+        <input
+          id="spia-load"
+          type="range"
+          min="0"
+          max="12"
+          step="0.5"
+          value={(params.insurerLoad * 100).toFixed(1)}
+          aria-valuetext={`${(params.insurerLoad * 100).toFixed(1)}%`}
+          class="lab-range mt-1.5 w-full"
+        />
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between text-xs">
+          <label for="spia-gamma" class="font-medium text-text-secondary">Income safety</label>
+          <span id="spia-gamma-val" class="num font-mono text-text">
+            {formatSafetyLabel(params.riskAversion)}
+          </span>
+        </div>
+        <input
+          id="spia-gamma"
+          type="range"
+          min="1.5"
+          max="6"
+          step="0.5"
+          value={params.riskAversion.toFixed(1)}
+          aria-valuetext={formatSafetyLabel(params.riskAversion)}
+          class="lab-range mt-1.5 w-full"
+        />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3.5">
+      <div>
+        <label for="spia-certain" class="block text-xs font-medium text-text-secondary">
+          Payment guarantee
+        </label>
+        <select id="spia-certain" class="lab-select mt-1.5 w-full">
+          <option value="0" selected={params.periodCertainYears === 0}>Life only</option>
+          <option value="10" selected={params.periodCertainYears === 10}>10-year guarantee</option>
+          <option value="20" selected={params.periodCertainYears === 20}>20-year guarantee</option>
+        </select>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between text-xs">
+          <label for="spia-plan-age" class="font-medium text-text-secondary">Bond horizon</label>
+          <span id="spia-plan-age-val" class="num font-mono text-text">Age {params.planningAge}</span>
+        </div>
+        <input
+          id="spia-plan-age"
+          type="range"
+          min="85"
+          max="105"
+          step="1"
+          value={params.planningAge}
+          aria-valuetext={`Age ${params.planningAge}`}
+          class="lab-range mt-1.5 w-full"
+        />
+      </div>
+    </div>
+  </div>
+</details>

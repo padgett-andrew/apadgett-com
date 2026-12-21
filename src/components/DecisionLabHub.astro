@@ -1,6 +1,7 @@
 ---
 import nflData from "../data/decision-lab-nfl.json";
 import screeningData from "../data/decision-lab-screening.json";
+import spiaData from "../data/decision-lab-spia.json";
 import { DECISION_LAB_STUDIES } from "../data/decision-lab-studies";
 
 const actual = nflData.flagship.actual_burn_to;
@@ -16,20 +17,33 @@ if (!mriPreset) {
 const mriSingle = mriPreset.cohort_1000.single_test;
 const mriPpvPct = mriSingle.ppv * 100;
 
+const spiaPreset =
+  spiaData.presets.find((p) => p.id === "healthy_retiree_65") ?? spiaData.presets[0];
+if (!spiaPreset) {
+  throw new Error("Missing SPIA presets in decision-lab-spia.json");
+}
+const spiaObserved = spiaData.puzzle_waterfall.find(
+  (s) => s.step_id === "observed_market_uptake"
+);
+const spiaObservedPct = (spiaObserved?.optimal_annuity_share ?? 0.035) * 100;
+const spiaOptimalPct = Math.round(spiaPreset.optimal.optimal_annuity_share * 100);
+const spiaGainPct = (spiaPreset.optimal.aew_optimal - 1) * 100;
+
 const studiesBySlug = new Map(DECISION_LAB_STUDIES.map((study) => [study.slug, study]));
 const nflStudy = studiesBySlug.get("nfl-fourth-down");
 const screeningStudy = studiesBySlug.get("screening-thresholds");
-if (!nflStudy || !screeningStudy) {
+const spiaStudy = studiesBySlug.get("spia-annuities");
+if (!nflStudy || !screeningStudy || !spiaStudy) {
   throw new Error("Missing expected Decision Lab study definitions");
 }
 ---
 
 <div id="decision-lab">
-  <div class="grid gap-6 md:grid-cols-2">
+  <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
     <!-- NFL 4th Downs -->
     <a
       href={nflStudy.path}
-      class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-6 sm:p-7"
+      class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-5 sm:p-6"
     >
       <div>
         <h2 class="font-display text-2xl font-medium leading-snug text-text">
@@ -42,22 +56,22 @@ if (!nflStudy || !screeningStudy) {
       </div>
 
       <div class="mt-6">
-        <div class="grid grid-cols-3 gap-3 border-t border-border/50 pt-4 text-left">
+        <div class="grid grid-cols-3 items-end gap-2.5 border-t border-border/50 pt-4 text-left">
           <div>
-            <span class="block text-xs text-muted">Make odds</span>
-            <span class="num mt-1 block text-base font-semibold text-text sm:text-lg">
+            <span class="block text-xs leading-tight text-muted">Make odds</span>
+            <span class="num mt-1 block text-base font-semibold text-text">
               {pMakePct.toFixed(1)}%
             </span>
           </div>
           <div>
-            <span class="block text-xs text-muted">Needed to beat punt</span>
-            <span class="num mt-1 block text-base font-semibold text-text sm:text-lg">
+            <span class="block text-xs leading-tight text-muted">Needed to beat punt</span>
+            <span class="num mt-1 block text-base font-semibold text-text">
               {beBurnPct.toFixed(1)}%
             </span>
           </div>
           <div>
-            <span class="block text-xs text-muted">Win impact</span>
-            <span class="num mt-1 block text-base font-semibold text-amber sm:text-lg">
+            <span class="block text-xs leading-tight text-muted">Win impact</span>
+            <span class="num mt-1 block text-base font-semibold text-amber">
               &minus;{winImpactPct.toFixed(1)}%
             </span>
             <span class="mt-0.5 block text-[11px] text-muted">vs. punting</span>
@@ -73,7 +87,7 @@ if (!nflStudy || !screeningStudy) {
     <!-- Why More Tests Is Bad, Actually -->
     <a
       href={screeningStudy.path}
-      class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-6 sm:p-7"
+      class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-5 sm:p-6"
     >
       <div>
         <h2 class="font-display text-2xl font-medium leading-snug text-text">
@@ -86,26 +100,72 @@ if (!nflStudy || !screeningStudy) {
       </div>
 
       <div class="mt-6">
-        <div class="grid grid-cols-3 gap-3 border-t border-border/50 pt-4 text-left">
+        <div class="grid grid-cols-3 items-end gap-2.5 border-t border-border/50 pt-4 text-left">
           <div>
-            <span class="block text-xs text-muted">Chance a flag is real</span>
-            <span class="num mt-1 block text-base font-semibold text-amber sm:text-lg">
+            <span class="block text-xs leading-tight text-muted">Flag is real</span>
+            <span class="num mt-1 block text-base font-semibold text-amber">
               {mriPpvPct.toFixed(1)}%
             </span>
           </div>
           <div>
-            <span class="block text-xs text-muted">False alarms</span>
-            <span class="num mt-1 block text-base font-semibold text-text sm:text-lg">
+            <span class="block text-xs leading-tight text-muted">False alarms</span>
+            <span class="num mt-1 block text-base font-semibold text-text">
               {Math.round(mriSingle.fp)}
             </span>
-            <span class="mt-0.5 block text-[11px] text-muted">per 1,000 scans</span>
+            <span class="mt-0.5 block text-[11px] text-muted">per 1,000</span>
           </div>
           <div>
-            <span class="block text-xs text-muted">Real catches</span>
-            <span class="num mt-1 block text-base font-semibold text-text sm:text-lg">
+            <span class="block text-xs leading-tight text-muted">Real catches</span>
+            <span class="num mt-1 block text-base font-semibold text-text">
               {Math.round(mriSingle.tp)}
             </span>
-            <span class="mt-0.5 block text-[11px] text-muted">per 1,000 scans</span>
+            <span class="mt-0.5 block text-[11px] text-muted">per 1,000</span>
+          </div>
+        </div>
+
+        <p class="mt-4 border-t border-border/40 pt-3.5 text-xs font-medium text-accent-bright">
+          Open study &rarr;
+        </p>
+      </div>
+    </a>
+
+    <!-- Why Almost Nobody Buys Annuities -->
+    <a
+      href={spiaStudy.path}
+      class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-5 sm:p-6 md:col-span-2 lg:col-span-1"
+    >
+      <div>
+        <h2 class="font-display text-2xl font-medium leading-snug text-text">
+          {spiaStudy.title}
+        </h2>
+
+        <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
+          {spiaStudy.hubDescription}
+        </p>
+      </div>
+
+      <div class="mt-6">
+        <div class="grid grid-cols-3 items-end gap-2.5 border-t border-border/50 pt-4 text-left">
+          <div>
+            <span class="block text-xs leading-tight text-muted">U.S. uptake</span>
+            <span class="num mt-1 block text-base font-semibold text-amber">
+              {spiaObservedPct.toFixed(1)}%
+            </span>
+            <span class="mt-0.5 block text-[11px] text-muted">ages 65&ndash;74</span>
+          </div>
+          <div>
+            <span class="block text-xs leading-tight text-muted">Optimal share</span>
+            <span class="num mt-1 block text-base font-semibold text-text">
+              {spiaOptimalPct}%
+            </span>
+            <span class="mt-0.5 block text-[11px] text-muted">healthy 65</span>
+          </div>
+          <div>
+            <span class="block text-xs leading-tight text-muted">Lifetime gain</span>
+            <span class="num mt-1 block text-base font-semibold text-sage">
+              +{spiaGainPct.toFixed(1)}%
+            </span>
+            <span class="mt-0.5 block text-[11px] text-muted">vs. bonds</span>
           </div>
         </div>
 
