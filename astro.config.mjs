@@ -6,6 +6,7 @@ import { defineConfig } from "astro/config";
 const ROOT_DIR = path.resolve(import.meta.dirname);
 const NFL_JSON_PATH = path.join(ROOT_DIR, "src/data/decision-lab-nfl.json");
 const SCREENING_JSON_PATH = path.join(ROOT_DIR, "src/data/decision-lab-screening.json");
+const SPIA_JSON_PATH = path.join(ROOT_DIR, "src/data/decision-lab-spia.json");
 
 function slimDecisionLabRuntimePlugin() {
   return {
@@ -13,6 +14,19 @@ function slimDecisionLabRuntimePlugin() {
     enforce: "pre",
     load(id) {
       const cleanId = id.split("?")[0].replaceAll("\\", "/");
+      if (cleanId.endsWith("/src/scripts/spia-lab/runtime-data.ts")) {
+        this.addWatchFile(SPIA_JSON_PATH);
+        const full = JSON.parse(fs.readFileSync(SPIA_JSON_PATH, "utf8"));
+        const slim = {
+          mortality_table_anchors: full.meta.mortality_table_anchors,
+          presets: full.presets.map((p) => ({
+            id: p.id,
+            short_name: p.short_name,
+            parameters: p.parameters,
+          })),
+        };
+        return `export const SPIA_RUNTIME_DATA = ${JSON.stringify(slim)};`;
+      }
       if (cleanId.endsWith("/src/scripts/screening-lab/runtime-data.ts")) {
         this.addWatchFile(SCREENING_JSON_PATH);
         const full = JSON.parse(fs.readFileSync(SCREENING_JSON_PATH, "utf8"));

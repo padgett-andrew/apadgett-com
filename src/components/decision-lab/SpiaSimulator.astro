@@ -1,0 +1,321 @@
+---
+import spiaData from "../../data/decision-lab-spia.json";
+import {
+  buildSpiaVerdictCopy,
+  DEFAULT_SPIA_PRESET_ID,
+  formatBequestLabel,
+  formatCompactDollars,
+  formatDollars,
+  formatGainNote,
+  formatHealthSummary,
+  formatMwrNote,
+  formatShareBreakdown,
+  formatSignedPct,
+  formatSpiaPresetName,
+  formatStrategySubline,
+  formatValuePerDollar,
+  LONGEVITY_SLIDER_SUM,
+} from "../../scripts/spia-lab/copy";
+import { evaluateSpia } from "../../scripts/spia-lab/math";
+import { spiaPresetToParams } from "../../scripts/spia-lab/url-state";
+import SpiaAdvancedControls from "./SpiaAdvancedControls.astro";
+import SpiaCharts from "./SpiaCharts.astro";
+
+const defaultPreset =
+  spiaData.presets.find((p) => p.id === DEFAULT_SPIA_PRESET_ID) ?? spiaData.presets[0];
+if (!defaultPreset) {
+  throw new Error("Missing presets in decision-lab-spia.json");
+}
+
+const defaultParams = spiaPresetToParams(defaultPreset);
+const defaultEval = evaluateSpia(defaultParams);
+const defaultVerdict = buildSpiaVerdictCopy(defaultParams, defaultEval);
+const defaultHealthText = formatHealthSummary(
+  defaultParams.purchaseAge,
+  defaultEval.pricing.lifeExpectancyBuyer,
+  defaultEval.pricing.lifeExpectancyGeneralPop,
+  defaultParams.healthMultiplier
+);
+const defaultMwrClass = defaultEval.pricing.mwrBuyer >= 0.9 ? "text-sage" : "text-amber";
+const defaultGainFrac = defaultEval.optimal.aewOptimal - 1;
+const defaultGainClass = defaultGainFrac >= 0.02 ? "text-sage" : "text-amber";
+
+const strategyById = new Map(defaultEval.strategies.map((row) => [row.strategyId, row]));
+let winnerStrategyId = "optimal_partial_spia";
+let highestAew = Number.NEGATIVE_INFINITY;
+for (const row of defaultEval.strategies) {
+  if (row.aew > highestAew) {
+    highestAew = row.aew;
+    winnerStrategyId = row.strategyId;
+  }
+}
+
+const strategyCards = [
+  {
+    id: "self_insure_60_40",
+    cardId: "spia-card-6040",
+    labelId: undefined,
+    valId: "spia-val-6040",
+    subId: "spia-sub-6040",
+  },
+  {
+    id: "tips_ladder",
+    cardId: "spia-card-tips",
+    labelId: "spia-label-tips",
+    valId: "spia-val-tips",
+    subId: "spia-sub-tips",
+  },
+  {
+    id: "optimal_partial_spia",
+    cardId: "spia-card-partial",
+    labelId: "spia-label-partial",
+    valId: "spia-val-partial",
+    subId: "spia-sub-partial",
+  },
+  {
+    id: "full_spia",
+    cardId: "spia-card-full",
+    labelId: undefined,
+    valId: "spia-val-full",
+    subId: "spia-sub-full",
+  },
+] as const;
+---
+
+<div id="spia-simulator" class="space-y-8">
+  <!-- Scenario Preset Strip + Share/Reset Actions -->
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="scroll-strip" role="group" aria-label="Annuity scenarios">
+      {
+        spiaData.presets.map((preset) => (
+          <button
+            type="button"
+            data-spia-preset={preset.id}
+            class={preset.id === defaultPreset.id ? "lab-chip lab-chip-active" : "lab-chip"}
+            aria-pressed={preset.id === defaultPreset.id ? "true" : "false"}
+          >
+            {formatSpiaPresetName(preset.id, preset.short_name)}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <button type="button" id="spia-reset-btn" class="lab-chip hidden">
+        Reset
+      </button>
+      <button type="button" id="spia-copy-link" class="lab-chip">
+        Copy link
+      </button>
+    </div>
+  </div>
+
+  <p id="spia-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+
+  <!-- Live Plain-English Decision Readout -->
+  <div class="tonal-panel p-5 sm:p-7">
+    <h2
+      id="spia-verdict-headline"
+      class="font-display text-xl font-medium leading-snug text-text sm:text-2xl"
+    >
+      {defaultVerdict.headline}
+    </h2>
+    <p id="spia-verdict-summary" class="mt-2 text-sm leading-relaxed text-text-secondary">
+      {defaultVerdict.summary}
+    </p>
+
+    <div class="mt-5 grid grid-cols-1 gap-4 border-t border-border/50 pt-5 sm:grid-cols-3 sm:gap-6">
+      <div>
+        <p class="text-xs font-medium text-muted">Recommended annuity share</p>
+        <p id="spia-out-share" class="num mt-1 text-2xl font-semibold text-accent-bright sm:text-3xl">
+          {Math.round(defaultEval.optimal.optimalAnnuityShare * 100)}%
+        </p>
+        <p id="spia-out-share-note" class="num mt-0.5 text-xs text-muted">
+          {formatShareBreakdown(defaultParams, defaultEval)}
+        </p>
+      </div>
+
+      <div>
+        <p class="text-xs font-medium text-muted">Value per dollar</p>
+        <p id="spia-out-mwr" class={`num mt-1 text-2xl font-semibold sm:text-3xl ${defaultMwrClass}`}>
+          {formatValuePerDollar(defaultEval.pricing.mwrBuyer)}
+        </p>
+        <p id="spia-out-mwr-note" class="num mt-0.5 text-xs text-muted">
+          {formatMwrNote(defaultEval)}
+        </p>
+      </div>
+
+      <div>
+        <p class="text-xs font-medium text-muted">Lifetime gain vs. bond drawdown</p>
+        <p id="spia-out-gain" class={`num mt-1 text-2xl font-semibold sm:text-3xl ${defaultGainClass}`}>
+          {formatSignedPct(defaultGainFrac)}
+        </p>
+        <p id="spia-out-gain-note" class="num mt-0.5 text-xs text-muted">
+          {formatGainNote(defaultEval)}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Levers + Open-Canvas Visualizations -->
+  <div class="grid gap-8 lg:grid-cols-12 lg:gap-10">
+    <!-- Controls Column -->
+    <div class="space-y-5 lg:col-span-5">
+      <div class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
+            <label for="spia-health" class="font-semibold text-text">Personal longevity</label>
+            <span id="spia-health-val" class="num font-mono text-text">
+              {defaultHealthText}
+            </span>
+          </div>
+          <input
+            id="spia-health"
+            type="range"
+            min="0.65"
+            max="1.60"
+            step="0.01"
+            value={(LONGEVITY_SLIDER_SUM - defaultParams.healthMultiplier).toFixed(2)}
+            aria-valuetext={defaultHealthText}
+            class="lab-range mt-1.5 w-full"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div>
+            <label for="spia-cola" class="block text-xs font-semibold text-text sm:text-[13px]">
+              Inflation adjustment
+            </label>
+            <select id="spia-cola" class="lab-select mt-1.5 w-full">
+              <option value="real_cpi" selected={defaultParams.colaMode === "real_cpi"}>
+                Matches inflation
+              </option>
+              <option value="nominal" selected={defaultParams.colaMode === "nominal"}>
+                Fixed dollar
+              </option>
+              <option value="fixed_3pct" selected={defaultParams.colaMode === "fixed_3pct"}>
+                3% annual step-up
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label for="spia-sex" class="block text-xs font-semibold text-text sm:text-[13px]">
+              Life-table baseline
+            </label>
+            <select id="spia-sex" class="lab-select mt-1.5 w-full">
+              <option value="unisex" selected={defaultParams.sex === "unisex"}>
+                Unisex average
+              </option>
+              <option value="male" selected={defaultParams.sex === "male"}>
+                Male
+              </option>
+              <option value="female" selected={defaultParams.sex === "female"}>
+                Female
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
+            <label for="spia-ss" class="font-semibold text-text">Social Security income</label>
+            <span id="spia-ss-val" class="num font-mono text-text">
+              {formatDollars(defaultParams.ssAnnualReal)}/yr
+            </span>
+          </div>
+          <input
+            id="spia-ss"
+            type="range"
+            min="0"
+            max="60000"
+            step="1000"
+            value={Math.round(defaultParams.ssAnnualReal)}
+            aria-valuetext={`${formatDollars(defaultParams.ssAnnualReal)} per year`}
+            class="lab-range mt-1.5 w-full"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-1 text-xs sm:text-[13px]">
+              <label for="spia-bequest" class="font-semibold text-text">Estate priority</label>
+              <span id="spia-bequest-val" class="num font-mono text-text">
+                {formatBequestLabel(defaultParams.bequestStrength)}
+              </span>
+            </div>
+            <input
+              id="spia-bequest"
+              type="range"
+              min="0"
+              max="5"
+              step="0.1"
+              value={defaultParams.bequestStrength.toFixed(1)}
+              aria-valuetext={formatBequestLabel(defaultParams.bequestStrength)}
+              class="lab-range mt-1.5 w-full"
+            />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-1 text-xs sm:text-[13px]">
+              <label for="spia-ltc" class="font-semibold text-text">Care-shock reserve</label>
+              <span id="spia-ltc-val" class="num font-mono text-text">
+                {Math.round(defaultParams.liquidityShockShare * 100)}% ({formatCompactDollars(defaultParams.liquidityShockShare * defaultParams.wealth)})
+              </span>
+            </div>
+            <input
+              id="spia-ltc"
+              type="range"
+              min="0"
+              max="40"
+              step="1"
+              value={Math.round(defaultParams.liquidityShockShare * 100)}
+              aria-valuetext={`${Math.round(defaultParams.liquidityShockShare * 100)}% (${formatCompactDollars(defaultParams.liquidityShockShare * defaultParams.wealth)})`}
+              class="lab-range mt-1.5 w-full"
+            />
+          </div>
+        </div>
+      </div>
+
+      <SpiaAdvancedControls params={defaultParams} />
+
+      <!-- 4-Strategy Comparison -->
+      <div>
+        <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
+          <p class="font-medium text-muted">Lifetime value across strategies (higher is better)</p>
+          <p class="text-muted">vs. no-annuity drawdown</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          {
+            strategyCards.map((card) => {
+              const row = strategyById.get(card.id);
+              if (!row) return null;
+              return (
+                <div
+                  id={card.cardId}
+                  class={
+                    winnerStrategyId === card.id
+                      ? "tonal-tile lab-option-winner px-3 py-2.5"
+                      : "tonal-tile px-3 py-2.5"
+                  }
+                >
+                  <span id={card.labelId} class="block text-muted">
+                    {row.label}
+                  </span>
+                  <span id={card.valId} class="num mt-0.5 block font-mono text-sm font-semibold text-text">
+                    {formatSignedPct(row.aew - 1)}
+                  </span>
+                  <span id={card.subId} class="num mt-0.5 block text-[11px] text-muted">
+                    {formatStrategySubline(row, defaultParams.purchaseAge)}
+                  </span>
+                </div>
+              );
+            })
+          }
+        </div>
+      </div>
+    </div>
+
+    <SpiaCharts params={defaultParams} evaluation={defaultEval} />
+  </div>
+</div>

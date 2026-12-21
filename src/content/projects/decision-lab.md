@@ -1,7 +1,7 @@
 ---
 title: "Decision Lab"
 subtitle: "Interactive studies in statistical modeling and decisions under uncertainty"
-summary: "Interactive models for high-stakes decisions under uncertainty, from NFL fourth-down kicks to when medical screening causes more harm than good."
+summary: "Interactive models for high-stakes decisions under uncertainty, from NFL fourth-down kicks and medical screening to immediate annuities in retirement."
 accent: "plum"
 featured: true
 order: 3
@@ -10,16 +10,16 @@ repoUrl: "https://github.com/padgett-andrew/decision-lab"
 
 ## How I Structure Each Study
 
-Every study in Decision Lab starts from a concrete decision under uncertainty where raw intuition or a single headline accuracy metric misleads. Instead of wrapping a black-box score in false precision, each model follows three principles.
+Every study in Decision Lab starts from a concrete decision under uncertainty where raw intuition or a single headline metric misleads. Instead of wrapping a black-box score in false precision, each model follows three principles.
 
 ### Explicit counterfactuals and cost asymmetry
-Probabilities mean very little without the payoff matrix attached to them. [NFL 4th Downs](/projects/decision-lab/nfl-fourth-down) asks whether a kick's make odds clear the exact win-probability breakeven against punting, while [Why More Tests Is Bad, Actually](/projects/decision-lab/screening-thresholds) shows how a highly accurate test can still cause net harm when a condition is rare and false alarms carry real cost.
+Probabilities mean very little without the payoff structure attached to them. [NFL 4th Downs](/projects/decision-lab/nfl-fourth-down) asks whether a kick's make odds clear the exact win-probability breakeven against punting, [Why More Tests Is Bad, Actually](/projects/decision-lab/screening-thresholds) shows how a highly accurate test can still cause net harm when a condition is rare and false alarms carry real cost, and [Why Almost Nobody Buys Annuities](/projects/decision-lab/spia-annuities) weighs lifetime mortality credits against adverse selection, inflation risk, and keeping liquid reserves for heirs and late-life care.
 
 ### Reproducible pipelines and static simulators
 All inference, simulation, and validation run inside a reproducible Python pipeline that exports compact static data. Each interactive simulator then runs directly in the browser with no server round-trip.
 
 ### Honest uncertainty and out-of-sample checks
-Every study reports uncertainty ranges instead of false point estimates and tests its predictions out of sample. The kicking model pairs nflverse play-by-play data with hourly Iowa Environmental Mesonet airport weather observations to separate kicker skill from cold air and wind, while the screening study uses exact Bayes' theorem and proper scoring rules to show how rare base rates and correlated errors warp decision thresholds.
+Every study reports uncertainty ranges instead of false point estimates and tests its predictions out of sample. The kicking model pairs play-by-play records with hourly airport weather observations to separate kicker skill from cold air and wind, the screening study uses exact Bayes' theorem and proper scoring rules to show how rare base rates and correlated errors warp decision thresholds, and the annuity study calibrates population and voluntary-buyer mortality tables alongside joint market-and-longevity simulations.
 
 ## Where Modeling Fits vs. Human Judgment
 

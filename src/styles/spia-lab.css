@@ -1,0 +1,170 @@
+/* Interactive Study 03 (Immediate Annuities & The Annuity Puzzle) SVG charts & controls */
+
+@layer components {
+  .spia-ss-area {
+    fill: var(--color-track);
+    fill-opacity: 0.55;
+  }
+
+  .spia-curve-partial {
+    fill: none;
+    stroke: var(--color-accent-bright);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spia-curve-tips {
+    fill: none;
+    stroke: var(--color-teal);
+    stroke-width: 2.2;
+    stroke-dasharray: 6 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spia-curve-full {
+    fill: none;
+    stroke: var(--color-amber);
+    stroke-width: 1.9;
+    stroke-dasharray: 2.5 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spia-curve-survival {
+    fill: none;
+    stroke: var(--color-sage);
+    stroke-width: 1.8;
+    stroke-opacity: 0.85;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spia-curve-mwr {
+    fill: none;
+    stroke: var(--color-accent-bright);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spia-curve-share {
+    fill: none;
+    stroke: var(--color-sage);
+    stroke-width: 2.2;
+    stroke-dasharray: 6 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spia-fair-line {
+    stroke: var(--color-amber);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+  }
+
+  .spia-avg-health-line {
+    stroke: var(--color-chart-crosshair);
+    stroke-width: 1.25;
+    stroke-dasharray: 3 3;
+  }
+
+  .spia-scrub-line {
+    stroke: var(--color-chart-crosshair);
+    stroke-width: 1.4;
+  }
+
+  .spia-dot-accent {
+    fill: var(--color-accent-bright);
+    stroke: var(--color-chart-dot-stroke);
+    stroke-width: 2;
+  }
+
+  .spia-dot-teal {
+    fill: var(--color-teal);
+    stroke: var(--color-chart-dot-stroke);
+    stroke-width: 2;
+  }
+
+  .spia-dot-amber {
+    fill: var(--color-amber);
+    stroke: var(--color-chart-dot-stroke);
+    stroke-width: 2;
+  }
+
+  .spia-dot-sage {
+    fill: var(--color-sage);
+    stroke: var(--color-chart-dot-stroke);
+    stroke-width: 2;
+  }
+
+  .spia-regime-label {
+    fill: var(--color-chart-axis);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .spia-callout-bg {
+    fill: var(--color-bg);
+    fill-opacity: 0.92;
+  }
+
+  .spia-halo-label {
+    fill: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    paint-order: stroke fill;
+    stroke: var(--color-bg);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+
+  .spia-axis-label-right {
+    fill: var(--color-sage);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .spia-readout-row {
+    min-height: 2.75rem;
+  }
+
+  .spia-swatch-partial {
+    background: var(--color-accent-bright);
+  }
+
+  .spia-swatch-tips {
+    border-top: 2px dashed var(--color-teal);
+  }
+
+  .spia-swatch-full {
+    border-top: 2px dotted var(--color-amber);
+  }
+
+  .spia-swatch-ss {
+    background: var(--color-track);
+  }
+
+  .spia-swatch-survival {
+    background: var(--color-sage);
+  }
+
+  .spia-swatch-share {
+    border-top: 2px dashed var(--color-sage);
+  }
+
+  .spia-waterfall-track {
+    fill: var(--color-track);
+  }
+
+  .spia-waterfall-bar {
+    fill: var(--color-accent);
+  }
+
+  .spia-waterfall-observed {
+    fill: var(--color-amber);
+  }
+}
