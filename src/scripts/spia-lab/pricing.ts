@@ -5,6 +5,19 @@ export const HALF_YEAR = 0.5;
 const FIXED_COLA_3PCT = 0.03;
 const UNIT_PREMIUM = 100_000;
 
+export function ssFlowSchedule(
+  purchaseAge: number,
+  ssStartAge: number,
+  ssAnnualReal: number,
+  nYears: number
+): number[] {
+  const out: number[] = [];
+  for (let t = 0; t < nYears; t++) {
+    out.push(purchaseAge + t >= ssStartAge ? ssAnnualReal : 0);
+  }
+  return out;
+}
+
 function effectiveColaRate(colaMode: ColaMode, inflationRate: number): number {
   if (colaMode === "real_cpi") return inflationRate;
   if (colaMode === "fixed_3pct") return FIXED_COLA_3PCT;

@@ -1,0 +1,163 @@
+---
+import spiaData from "../../data/decision-lab-spia.json";
+import { formatCompactDollars, formatDollars, formatSignedPct } from "../../scripts/spia-lab/copy";
+
+const earlyBridge = spiaData.early_retirement_bridge;
+const earlyPreset = spiaData.presets.find((p) => p.id === "early_retiree_50");
+const earlyBridgeStrat = earlyPreset?.strategies.find((s) => s.strategy_id === "pre_ss_bridge");
+const earlySpiaStrat = earlyPreset?.strategies.find(
+  (s) => s.strategy_id === "optimal_partial_spia"
+);
+
+const citationsById = new Map(spiaData.meta.citations.map((c) => [c.id, c]));
+function citationUrl(id: string): string {
+  const url = citationsById.get(id)?.url;
+  if (!url) throw new Error(`Missing citation URL for "${id}" in decision-lab-spia.json`);
+  return url;
+}
+
+const tempCreditPct = (earlyBridge.temp_life_mortality_credit_bps / 100).toFixed(2);
+const tempNetPct = (earlyBridge.temp_life_net_payout_rate * 100).toFixed(2);
+const tipsBridgePct = (earlyBridge.tips_bridge_payout_rate * 100).toFixed(2);
+const dieBeforeSsPct = (earlyBridge.temp_life_cum_mortality_prob * 100).toFixed(1);
+---
+
+<div class="border-t border-border/50 pt-10 sm:pt-12">
+  <div class="prose-editorial">
+    <h2 class="mt-0">Retiring Early? Why a Bridge Annuity Rarely Beats a Treasury Ladder</h2>
+    <p>
+      Retiring at {earlyBridge.purchase_age} leaves a {earlyBridge.bridge_years}-year income gap
+      before Social Security starts at {earlyBridge.ss_start_age}, which raises a tempting idea.
+      Why not buy a short-term annuity that pays only during those bridge years and stops once
+      public benefits begin?
+    </p>
+    <p>
+      The catch is that retail bridge annuities are sold as period-certain contracts that keep
+      paying beneficiaries if you die early, which removes mortality pooling completely. With zero
+      mortality credits, a period-certain annuity is just an illiquid corporate bond ladder minus
+      the insurer&rsquo;s spread and fee, usually paid in fixed nominal dollars rather than linked
+      to consumer prices. Under{" "}
+      <a href={citationUrl("irs_pub_939")} target="_blank" rel="noopener noreferrer">
+        IRS immediate-annuity tax rules
+      </a>, a non-qualified contract starting within one year avoids the 10% early-withdrawal
+      penalty before age 59.5 and spreads taxable interest across each check, yet you still trade
+      away liquidity, state-tax exemption, and inflation protection to get it.
+    </p>
+    <p>
+      Even if insurers widely offered a temporary life-contingent contract from{" "}
+      {earlyBridge.purchase_age} to {earlyBridge.ss_start_age} that forfeited principal on early
+      death, the survival math barely moves the needle. On voluntary annuitant tables, only{" "}
+      <span class="num">{dieBeforeSsPct}%</span> of {earlyBridge.purchase_age}-year-olds die before{" "}
+      {earlyBridge.ss_start_age}, so the gross mortality credit is tiny enough that a standard 5%
+      insurer fee wipes it out completely. An early retiree gets far more mileage from building a
+      flexible inflation-protected Treasury bond bridge while letting remaining savings compound in
+      stocks, then revisiting longevity pooling in their late 60s or 70s when mortality credits
+      actually grow substantial.
+    </p>
+  </div>
+
+  <!-- Build-time Age-50 Pre-Social Security Bridge Comparison -->
+  <div class="tonal-panel mt-5 p-5 sm:p-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <p class="text-xs font-medium text-muted">
+        Bridging {formatDollars(earlyBridge.bridge_annual_real)}/yr from age{" "}
+        {earlyBridge.purchase_age} to {earlyBridge.ss_start_age} on{" "}
+        {formatCompactDollars(earlyPreset?.parameters.wealth ?? 2_200_000)}
+      </p>
+      {
+        earlyBridgeStrat && earlySpiaStrat && (
+          <p class="num text-xs text-muted">
+            Bridge + stocks {formatSignedPct(earlyBridgeStrat.aew - 1)} vs. age-50 annuity{" "}
+            {formatSignedPct(earlySpiaStrat.aew - 1)}
+          </p>
+        )
+      }
+    </div>
+
+    <div class="mt-4 grid gap-4 border-t border-border/50 pt-4 sm:grid-cols-3 sm:gap-6">
+      <div>
+        <span class="block text-xs text-muted">Inflation-protected Treasury bridge</span>
+        <span class="num mt-1 block font-mono text-base font-semibold text-accent-bright">
+          {formatCompactDollars(earlyBridge.tips_bridge_cost)} ({tipsBridgePct}% payout)
+        </span>
+        <span class="num mt-0.5 block text-xs text-muted">
+          {Math.round(earlyBridge.bridge_share_of_wealth * 100)}% of net worth ·{" "}
+          {formatCompactDollars(earlyBridge.remaining_investable_wealth)} stays in equities
+        </span>
+      </div>
+      <div>
+        <span class="block text-xs text-muted">Period-certain bridge annuity</span>
+        <span class="num mt-1 block font-mono text-base font-semibold text-text">
+          {formatCompactDollars(earlyBridge.period_certain_spia_cost)}
+        </span>
+        <span class="num mt-0.5 block text-xs text-muted">
+          $0 mortality credit · illiquid, fixed nominal check
+        </span>
+      </div>
+      <div>
+        <span class="block text-xs text-muted">Hypothetical life-only bridge</span>
+        <span class="num mt-1 block font-mono text-base font-semibold text-amber">
+          {tempNetPct}% net (+{tempCreditPct}% gross credit)
+        </span>
+        <span class="num mt-0.5 block text-xs text-muted">
+          Trails Treasury bridge after fees · 100% lost on early death
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4">
+    <button type="button" class="lab-load-btn" data-spia-jump="early_retiree_50">
+      Load early retiree (age 50) &uarr;
+    </button>
+  </div>
+
+  <div class="prose-editorial mt-10">
+    <h2>Why a Risk-Neutral Investor Picks 100% Stocks, and What That Misses</h2>
+    <p>
+      Drag the spending-cut slider above all the way left to risk-neutral, and 100% equities wins
+      across typical retirement settings. That result is completely honest. If a retiree cares only
+      about maximizing expected lifetime dollars and treats a 40% spending cut as no worse per
+      dollar than a 40% windfall, the historical equity risk premium overwhelms bond yields and
+      mortality credits alike.
+    </p>
+    <p>
+      Real retirements rarely work like a risk-neutral spreadsheet, though, and guaranteed lifetime
+      income creates value in four ways that expected-wealth math leaves out. First, household
+      utility bends sharply around essential bills; cutting housing or healthcare hurts far more
+      than an extra luxury vacation helps. Second, covering baseline expenses with a permanent
+      income floor shields a retiree from sequence-of-returns crashes, removing the pressure to
+      sell depressed stocks and making it easier to keep remaining liquid savings tilted toward
+      equities.
+    </p>
+    <p>
+      Third, guaranteed paychecks change how people actually live in retirement. In a{" "}
+      <a href={citationUrl("blanchett_finke_2024")} target="_blank" rel="noopener noreferrer">
+        2024 study on lifetime income and spending
+      </a>{" "}
+      using Health and Retirement Study households, David Blanchett and Michael Finke found that
+      retirees spend roughly twice as much per dollar held in guaranteed lifetime income as they do
+      from equal non-annuitized savings, and nearly six in ten surveyed adults felt freer funding
+      discretionary lifestyle spending from a $10,000 lifetime check than from an equivalent
+      $140,000 lump sum. Even keeping in mind that the research was industry-sponsored and largely
+      observes Social Security and pensions, the behavioral friction against drawing down principal
+      is hard to miss.
+    </p>
+    <p>
+      Fourth, a do-it-yourself stock portfolio demands steady judgment for thirty or forty years.{" "}
+      <a href={citationUrl("agarwal_et_al_2009")} target="_blank" rel="noopener noreferrer">
+        Lifecycle research from the Brookings Institution
+      </a>{" "}
+      found that financial decision-making peaks around age 53, while cognitive impairment affects
+      roughly half of adults in their 80s and three-quarters past age 90. Locking in a reliable
+      base paycheck through Social Security and, where the math works, a simple immediate annuity
+      puts essential cash flow on autopilot right when managing volatile accounts becomes hardest.
+    </p>
+  </div>
+
+  <div class="mt-4">
+    <button type="button" class="lab-load-btn" data-spia-jump="risk_neutral">
+      Load risk-neutral (100% stocks) &uarr;
+    </button>
+  </div>
+</div>

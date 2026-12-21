@@ -4,57 +4,38 @@ import {
   HALF_YEAR,
   realPayoutPathPerDollar,
   remainingGuaranteePvs,
-  tipsLadderPvFactor,
+  ssFlowSchedule,
 } from "./pricing";
-import type {
-  MortalityAnchors,
-  OptimalResult,
-  SpiaParams,
-  SpiaPricing,
-  SurvivalCurve,
-} from "./types";
+import type { MortalityAnchors, OptimalResult, SpiaParams, SpiaPricing } from "./types";
+import {
+  type LifecycleContext,
+  type PathResult,
+  SHORTFALL_GAMMA_MULT,
+  SUBSISTENCE_MIN,
+  SUBSISTENCE_SS_SHARE,
+  SURPLUS_GAMMA_MULT,
+  scoreLifecyclePath,
+} from "./utility";
 
-const CRRA_SCALE = 50_000;
-const BEQ_YEARS = 10;
+const MIN_EULER_GAMMA = 0.5;
 const BEQ_FLOOR_MIN = 15_000;
 const BEQ_FLOOR_SHARE = 0.35;
-const BEQ_TILT_SCALE = 4;
-const SUBSISTENCE_MIN = 6_000;
-const SUBSISTENCE_SS_SHARE = 0.25;
-const LTC_PROB = 0.35;
-const LTC_SPREAD = 3;
+const LTC_SHOCK_MIN_AGE = 82;
+const LTC_SHOCK_OFFSET = 17;
+const LTC_SHOCK_MAX_AGE = 92;
 const INFL_WEIGHTS: readonly number[] = [0.25, 0.5, 0.25];
 const ALPHA_COARSE_STEPS = 20;
 const ALPHA_FINE_STEPS = 10;
-const RESERVE_GRID_STEPS = 10;
-const BISECT_ITERS = 18;
-
-export interface PathResult {
-  utility: number;
-  consumption: number[];
-  liquidWealth: number[];
-  expectedBequest: number;
-  depletionAge: number | null;
-}
-
-export interface LifecycleContext {
-  params: SpiaParams;
-  pricing: SpiaPricing;
-  curve: SurvivalCurve;
-  discFactors: number[];
-  betaPows: number[];
-  tilts: number[];
-  unitSpia: number[];
-  unitSpiaInflRegimes: number[][];
-  bequestRef: number;
-  shockIdx: number;
-}
-
-function crraUtility(amount: number, gamma: number): number {
-  const scaled = Math.max(amount, 1) / CRRA_SCALE;
-  if (Math.abs(gamma - 1) < 1e-6) return Math.log(scaled);
-  return scaled ** (1 - gamma) / (1 - gamma);
-}
+const RESERVE_GRID_STEPS = 5;
+const BISECT_ITERS = 14;
+const AEW_BISECT_ITERS = 14;
+const AEW_MAX_FACTOR = 3.5;
+const AEW_UPPER_CAP = 10;
+const AEW_LOWER_FLOOR = 0.005;
+const ZERO_WEALTH_EPS = 1e-6;
+const UTILITY_TOL = 1e-11;
+const EULER_ZERO_EPS = 1e-12;
+const AGE_85 = 85;
 
 function buildLifecycleContext(
   params: SpiaParams,
@@ -71,29 +52,44 @@ function buildLifecycleContext(
   const n = curve.midYearSurvival.length;
   const disc = 1 + params.realRate;
   const beta = 1 / disc;
-  const invGamma = 1 / params.riskAversion;
-  const wBeq = params.bequestStrength / (params.bequestStrength + BEQ_TILT_SCALE);
+  const effG = Math.max(params.riskAversion, MIN_EULER_GAMMA);
+  const invUp = 1 / (effG * SURPLUS_GAMMA_MULT);
+  const invDown = 1 / (effG * SHORTFALL_GAMMA_MULT);
+  const sEff = curve.midYearSurvival.map((s) => Math.max(s, 0));
   const unitSpia = realPayoutPathPerDollar(
     n,
     pricing.marketPayoutRate,
     params.colaMode,
     params.inflationRate
   );
-  const tipsYears = Math.max(1, params.planningAge - params.purchaseAge);
-  const baseSpend =
-    params.ssAnnualReal + params.wealth / tipsLadderPvFactor(tipsYears, params.realRate);
-  const shockAge = Math.min(params.purchaseAge + 17, 92);
+  const ssFlows = ssFlowSchedule(params.purchaseAge, params.ssStartAge, params.ssAnnualReal, n);
+  const shockAge = Math.min(
+    Math.max(LTC_SHOCK_MIN_AGE, params.purchaseAge + LTC_SHOCK_OFFSET),
+    LTC_SHOCK_MAX_AGE
+  );
+  const target = params.targetAnnualSpending;
+  const discFactors = Array.from({ length: n }, (_, t) => disc ** -(t + HALF_YEAR));
+  let dfSum = 0;
+  for (let t = 0; t < n; t++) {
+    dfSum += (discFactors[t] ?? 0) * (sEff[t] ?? 0);
+  }
 
   return {
     params,
     pricing,
     curve,
-    discFactors: Array.from({ length: n }, (_, t) => disc ** -(t + HALF_YEAR)),
+    ssFlows,
+    discFactors,
     betaPows: Array.from({ length: n }, (_, t) => beta ** t),
-    tilts: curve.midYearSurvival.map((s) => ((1 - wBeq) * Math.max(s, 0) + wBeq) ** invGamma),
+    sEff,
+    tiltsUp: sEff.map((s) => (s > EULER_ZERO_EPS ? target * s ** invUp : 0)),
+    tiltsDown: sEff.map((s) => (s > EULER_ZERO_EPS ? target * s ** invDown : 0)),
+    invGUp: invUp,
+    invGDown: invDown,
+    dfSum,
     unitSpia,
     unitSpiaInflRegimes: buildInflRegimeSpiaPaths(params, pricing.marketPayoutRate, n),
-    bequestRef: Math.max(BEQ_FLOOR_MIN, BEQ_FLOOR_SHARE * baseSpend),
+    bequestRef: Math.max(BEQ_FLOOR_MIN, BEQ_FLOOR_SHARE * target),
     shockIdx: Math.max(0, Math.min(n - 1, shockAge - params.purchaseAge)),
   };
 }
@@ -104,24 +100,33 @@ function solveYaariDrawdown(
   yFloor: readonly number[]
 ): { cons: number[]; bal: number[]; depletionOffset: number | null } {
   const n = yFloor.length;
-  if (drawdownWealth <= 1e-6) {
+  if (drawdownWealth <= ZERO_WEALTH_EPS) {
     return { cons: [...yFloor], bal: new Array<number>(n).fill(0), depletionOffset: null };
   }
 
   const disc = 1 + ctx.params.realRate;
   const discHalf = disc ** -HALF_YEAR;
-  const { discFactors: df, tilts } = ctx;
-  const maxFloor = Math.max(0, ...yFloor);
-  let lo = 0;
-  let hi = maxFloor + drawdownWealth * (ctx.params.realRate + 0.25) + 10_000;
-  const pvNeeded = (c0: number): number => {
-    let sum = 0;
+  const { discFactors: df, sEff, tiltsUp, tiltsDown, invGUp, invGDown } = ctx;
+
+  const pvNeeded = (mult: number): number => {
+    if (mult <= EULER_ZERO_EPS) return 0;
+    const sU = mult ** invGUp;
+    const sD = mult ** invGDown;
+    let total = 0;
     for (let t = 0; t < n; t++) {
-      const w = c0 * (tilts[t] ?? 0) - (yFloor[t] ?? 0);
-      if (w > 0) sum += w * (df[t] ?? 0);
+      const cT = mult * (sEff[t] ?? 0) >= 1 ? sU * (tiltsUp[t] ?? 0) : sD * (tiltsDown[t] ?? 0);
+      const floorT = yFloor[t] ?? 0;
+      if (cT > floorT) total += (cT - floorT) * (df[t] ?? 0);
     }
-    return sum;
+    return total;
   };
+
+  const estRatio = Math.max(
+    1,
+    drawdownWealth / Math.max(ctx.dfSum * ctx.params.targetAnnualSpending, 1) + 1
+  );
+  let lo = 0;
+  let hi = Math.max(2, estRatio ** (1 / invGUp));
   while (pvNeeded(hi) < drawdownWealth) hi *= 2;
   for (let i = 0; i < BISECT_ITERS; i++) {
     const mid = 0.5 * (lo + hi);
@@ -129,8 +134,13 @@ function solveYaariDrawdown(
     else hi = mid;
   }
 
-  const c0 = 0.5 * (lo + hi);
-  const cons = yFloor.map((f, t) => Math.max(f, c0 * (tilts[t] ?? 0)));
+  const m0 = 0.5 * (lo + hi);
+  const sU = m0 > EULER_ZERO_EPS ? m0 ** invGUp : 0;
+  const sD = m0 > EULER_ZERO_EPS ? m0 ** invGDown : 0;
+  const cons = yFloor.map((f, t) =>
+    Math.max(f, m0 * (sEff[t] ?? 0) >= 1 ? sU * (tiltsUp[t] ?? 0) : sD * (tiltsDown[t] ?? 0))
+  );
+
   const bal = new Array<number>(n).fill(0);
   let bNext = 0;
   for (let t = n - 1; t >= 0; t--) {
@@ -139,76 +149,6 @@ function solveYaariDrawdown(
   }
   const depIdx = bal.findIndex((b) => b <= 1);
   return { cons, bal, depletionOffset: depIdx >= 0 ? depIdx : null };
-}
-
-function branchExpectedUtility(
-  ctx: LifecycleContext,
-  cArr: readonly number[],
-  bArr: readonly number[],
-  guarPvs: readonly number[]
-): { utility: number; expBequest: number } {
-  const { riskAversion: gamma, bequestStrength: kappa } = ctx.params;
-  const { midYearSurvival: sMid, deathProbs: deaths } = ctx.curve;
-  let uTot = 0;
-  let expBeq = 0;
-  for (let t = 0; t < cArr.length; t++) {
-    const bp = ctx.betaPows[t] ?? 0;
-    const d = deaths[t] ?? 0;
-    uTot += bp * (sMid[t] ?? 0) * crraUtility(cArr[t] ?? 1, gamma);
-    const estate = (bArr[t] ?? 0) + (guarPvs[t] ?? 0);
-    expBeq += d * estate;
-    if (kappa > 0) {
-      uTot += bp * d * kappa * crraUtility(estate / BEQ_YEARS + ctx.bequestRef, gamma);
-    }
-  }
-  return { utility: uTot, expBequest: expBeq };
-}
-
-export function scoreLifecyclePath(
-  ctx: LifecycleContext,
-  cons: readonly number[],
-  bDraw: readonly number[],
-  reserveWealth: number,
-  guarPvs: readonly number[],
-  spiaFlows?: readonly number[]
-): { utility: number; expBequest: number } {
-  const baseB = bDraw.map((v) => reserveWealth + v);
-  const base = branchExpectedUtility(ctx, cons, baseB, guarPvs);
-  if (ctx.params.liquidityShockShare <= 0) return base;
-
-  const tS = ctx.shockIdx;
-  const shockCost = ctx.params.liquidityShockShare * ctx.params.wealth;
-  const cMin = Math.max(SUBSISTENCE_MIN, SUBSISTENCE_SS_SHARE * ctx.params.ssAnnualReal);
-  const cShock = [...cons];
-  const bShock = [...baseB];
-  const avail = baseB[tS] ?? 0;
-
-  if (avail >= shockCost) {
-    const remRes = Math.max(0, reserveWealth - shockCost);
-    const resUsed = reserveWealth - remRes;
-    const bTs = bDraw[tS] ?? 0;
-    const drawScale = bTs > 1 ? Math.max(0, (bTs - (shockCost - resUsed)) / bTs) : 1;
-    for (let t = tS; t < cons.length; t++) {
-      const guarT = ctx.params.ssAnnualReal + (spiaFlows?.[t] ?? 0);
-      const drawT = Math.max(0, (cons[t] ?? 0) - (guarT + ctx.params.realRate * reserveWealth));
-      bShock[t] = remRes + (bDraw[t] ?? 0) * drawScale;
-      cShock[t] = Math.max(cMin, guarT + ctx.params.realRate * remRes + drawScale * drawT);
-    }
-  } else {
-    const annualHit = (shockCost - avail) / LTC_SPREAD;
-    for (let t = tS; t < cons.length; t++) {
-      const guarT = ctx.params.ssAnnualReal + (spiaFlows?.[t] ?? 0);
-      bShock[t] = 0;
-      const extra = t < tS + LTC_SPREAD ? annualHit : 0;
-      cShock[t] = Math.max(cMin, guarT - extra);
-    }
-  }
-
-  const shock = branchExpectedUtility(ctx, cShock, bShock, guarPvs);
-  return {
-    utility: (1 - LTC_PROB) * base.utility + LTC_PROB * shock.utility,
-    expBequest: (1 - LTC_PROB) * base.expBequest + LTC_PROB * shock.expBequest,
-  };
 }
 
 function evaluateAllocation(
@@ -222,7 +162,7 @@ function evaluateAllocation(
   const reserveW = reserveShare * w;
   const drawdownW = Math.max(0, (1 - alpha - reserveShare) * w);
   const resInc = ctx.params.realRate * reserveW;
-  const yFloor = spiaFlows.map((flow) => ctx.params.ssAnnualReal + flow + resInc);
+  const yFloor = spiaFlows.map((flow, t) => (ctx.ssFlows[t] ?? 0) + flow + resInc);
 
   const { cons, bal: bDraw, depletionOffset } = solveYaariDrawdown(ctx, drawdownW, yFloor);
   const guarPvs = remainingGuaranteePvs(
@@ -234,12 +174,15 @@ function evaluateAllocation(
   let utility = 0;
   let expBequest = 0;
   if (alpha > 0 && ctx.unitSpiaInflRegimes.length > 0) {
-    const cMin = Math.max(SUBSISTENCE_MIN, SUBSISTENCE_SS_SHARE * ctx.params.ssAnnualReal);
     ctx.unitSpiaInflRegimes.forEach((regimeUnit, idx) => {
       const weight = INFL_WEIGHTS[idx] ?? 0;
       const regSpia = regimeUnit.map((v) => alpha * w * v);
       const regCons = cons.map((ct, t) =>
-        Math.max(cMin, ct + ((regSpia[t] ?? 0) - (spiaFlows[t] ?? 0)))
+        Math.max(
+          SUBSISTENCE_MIN,
+          SUBSISTENCE_SS_SHARE * (ctx.ssFlows[t] ?? 0),
+          ct + ((regSpia[t] ?? 0) - (spiaFlows[t] ?? 0))
+        )
       );
       const scored = scoreLifecyclePath(ctx, regCons, bDraw, reserveW, guarPvs, regSpia);
       utility += weight * scored.utility;
@@ -269,7 +212,8 @@ function bestReserveForAlpha(
   const maxRes = Math.max(0, 1 - alpha);
   let bestR = 0;
   let bestRes = evaluateAllocation(ctx, alpha, 0, w);
-  if (maxRes <= 1e-6 || (ctx.params.bequestStrength <= 0 && ctx.params.liquidityShockShare <= 0)) {
+  const hasLtc = ctx.params.ltcShockProb > 0 && ctx.params.ltcShockCost > 0;
+  if (maxRes <= ZERO_WEALTH_EPS || (ctx.params.bequestStrength <= 0 && !hasLtc)) {
     return { reserveShare: bestR, path: bestRes };
   }
 
@@ -277,7 +221,7 @@ function bestReserveForAlpha(
     { length: RESERVE_GRID_STEPS },
     (_, i) => maxRes * ((i + 1) / RESERVE_GRID_STEPS)
   );
-  const targetRes = (ctx.params.liquidityShockShare * ctx.params.wealth) / w;
+  const targetRes = hasLtc ? ctx.params.ltcShockCost / w : 0;
   if (targetRes > 0 && targetRes < maxRes) candidates.push(targetRes);
 
   for (const rShare of candidates) {
@@ -295,7 +239,7 @@ export function solveAew(
   targetUtility: number,
   baselineUtility: number
 ): number {
-  if (Math.abs(targetUtility - baselineUtility) <= 1e-11) return 1;
+  if (Math.abs(targetUtility - baselineUtility) <= UTILITY_TOL) return 1;
   const noAnnuityU = (scale: number): number =>
     bestReserveForAlpha(ctx, 0, scale * ctx.params.wealth).path.utility;
 
@@ -303,15 +247,15 @@ export function solveAew(
   let hi: number;
   if (targetUtility > baselineUtility) {
     lo = 1;
-    hi = 3.5;
-    while (noAnnuityU(hi) < targetUtility && hi < 10) hi *= 1.5;
+    hi = AEW_MAX_FACTOR;
+    while (noAnnuityU(hi) < targetUtility && hi < AEW_UPPER_CAP) hi *= 1.5;
   } else {
     lo = 0.05;
     hi = 1;
-    while (noAnnuityU(lo) > targetUtility && lo > 0.005) lo *= 0.5;
+    while (noAnnuityU(lo) > targetUtility && lo > AEW_LOWER_FLOOR) lo *= 0.5;
   }
 
-  for (let i = 0; i < BISECT_ITERS; i++) {
+  for (let i = 0; i < AEW_BISECT_ITERS; i++) {
     const mid = 0.5 * (lo + hi);
     if (noAnnuityU(mid) < targetUtility) lo = mid;
     else hi = mid;
@@ -333,9 +277,10 @@ export function optimizeAnnuitization(
   ctx: LifecycleContext;
 } {
   const ctx = buildLifecycleContext(params, pricing, anchors);
-  const { path: basePath } = bestReserveForAlpha(ctx, 0);
+  const baseCand = bestReserveForAlpha(ctx, 0);
+  const basePath = baseCand.path;
   let bestAlpha = 0;
-  let bestReserve = 0;
+  let bestReserve = baseCand.reserveShare;
   let bestPath = basePath;
   const tested = new Set<number>([0]);
 
@@ -352,8 +297,10 @@ export function optimizeAnnuitization(
   };
 
   for (let i = 1; i <= ALPHA_COARSE_STEPS; i++) tryAlpha(i / ALPHA_COARSE_STEPS);
-  const liqBoundary = Math.max(0, 1 - params.liquidityShockShare);
-  if (liqBoundary > 0 && liqBoundary < 1) tryAlpha(liqBoundary);
+  if (params.ltcShockProb > 0 && params.ltcShockCost > 0) {
+    const liqBoundary = Math.max(0, 1 - params.ltcShockCost / params.wealth);
+    if (liqBoundary > 0 && liqBoundary < 1) tryAlpha(liqBoundary);
+  }
 
   const loA = Math.max(0, bestAlpha - 0.05);
   const hiA = Math.min(1, bestAlpha + 0.05);
@@ -365,8 +312,8 @@ export function optimizeAnnuitization(
   const aewOpt = computeAew ? Math.max(1, solveAew(ctx, bestPath.utility, basePath.utility)) : 1;
   const aewFull =
     computeAew && computeFullAew ? solveAew(ctx, fullPath.utility, basePath.utility) : aewOpt;
-  const idx85 = Math.max(0, Math.min(bestPath.consumption.length - 1, 85 - params.purchaseAge));
-  const guar85 = params.ssAnnualReal + bestAlpha * params.wealth * (ctx.unitSpia[idx85] ?? 0);
+  const idx85 = Math.max(0, Math.min(bestPath.consumption.length - 1, AGE_85 - params.purchaseAge));
+  const guar85 = (ctx.ssFlows[idx85] ?? 0) + bestAlpha * params.wealth * (ctx.unitSpia[idx85] ?? 0);
 
   return {
     optimal: {

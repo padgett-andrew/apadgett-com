@@ -41,7 +41,7 @@ const waterfallLabels: Record<string, { title: string; detail: string }> = {
   },
   plus_liquidity_ltc_buffer: {
     title: "Hold cash for late-life care shocks",
-    detail: "Irreversible annuities cannot be tapped for lump-sum medical or care bills",
+    detail: "Irreversible annuities cannot be tapped for a $250k late-life care bill",
   },
   observed_market_uptake: {
     title: "Observed U.S. ownership (household survey)",
@@ -153,8 +153,25 @@ const barH = 10;
       inflation risk, estate goals, and a reserve for late-life care lowers the suggested annuity
       slice to{" "}
       <strong class="num">
-        {Math.round((rationalEnd?.optimal_annuity_share ?? 0.32) * 100)}%
-      </strong>. Yet actual ownership sits near{" "}
+        {Math.round((rationalEnd?.optimal_annuity_share ?? 0.47) * 100)}%
+      </strong>. Long-term care risk alone keeps liquidity valuable. According to{" "}
+      <a
+        href="https://aspe.hhs.gov/reports/ltss-older-americans-risks-financing-2022"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        federal long-term care projections
+      </a>, 56% of 65-year-olds develop severe care needs and 42% in the top income quintile pay
+      out of pocket, while{" "}
+      <a
+        href="https://www.carescout.com/cost-of-care"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        CareScout&rsquo;s 2025 cost survey
+      </a>{" "}
+      places median nursing-home rooms at $115,000 to $130,000 a year. Yet actual annuity ownership
+      sits near{" "}
       <strong class="num">
         {((observedStep?.optimal_annuity_share ?? 0.035) * 100).toFixed(1)}%
       </strong>. As{" "}

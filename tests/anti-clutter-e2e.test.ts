@@ -232,9 +232,10 @@ describe("Anti-clutter & editorial hygiene", () => {
 
     const spiaMain = mainOf("projects/decision-lab/spia-annuities/index.html");
     expect(spiaMain.match(/data-spia-preset="[^"]+"[^>]*class="[^"]*\blab-chip\b/g)?.length).toBe(
-      6
+      7
     );
     expect(spiaMain).toContain('data-spia-preset="healthy_retiree_65"');
+    expect(spiaMain).toContain('data-spia-preset="early_retiree_50"');
     expect(visibleText(spiaMain)).not.toContain("[object Object]");
 
     const cvHtml = readDist("cv/index.html");

@@ -1,5 +1,4 @@
 import {
-  buildChartAreaPath,
   buildChartLinePath,
   computeChartLeftPad,
   computeXTickIndices,
@@ -39,12 +38,14 @@ export interface IncomeChartRenderState {
 
 function niceIncomeCeiling(maxVal: number): number {
   const safe = Math.max(20_000, maxVal * 1.12);
-  const step = safe <= 60_000 ? 10_000 : safe <= 150_000 ? 20_000 : 50_000;
+  const step =
+    safe <= 60_000 ? 10_000 : safe <= 150_000 ? 20_000 : safe <= 400_000 ? 50_000 : 100_000;
   return Math.ceil(safe / step) * step;
 }
 
 function formatAxisDollars(val: number): string {
   if (val === 0) return "$0";
+  if (val >= 1_000_000) return `$${(val / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
   return `$${Math.round(val / 1_000)}k`;
 }
 
@@ -123,11 +124,13 @@ function renderIncomeFocus(
   const pt = trajectory.find((item) => item.age === targetAge) ?? trajectory[trajectory.length - 1];
   if (!pt) return;
 
+  const compIncome = pt.incomePreSsBridge ?? pt.incomeTipsLadder;
   const mx = layout.xOfAge(pt.age);
   const yPartial = layout.yOfIncome(pt.incomeOptimalSpia);
-  const yTips = layout.yOfIncome(pt.incomeTipsLadder);
+  const yComp = layout.yOfIncome(compIncome);
   const yFull = layout.yOfIncome(pt.incomeFullSpia);
   const ySurv = layout.yOfSurvival(pt.survivalBuyer);
+  const yTarget = layout.yOfIncome(params.targetAnnualSpending);
 
   layer.appendChild(
     svgEl("line", {
@@ -139,23 +142,15 @@ function renderIncomeFocus(
     })
   );
 
-  layer.appendChild(
-    svgEl("circle", { cx: mx.toFixed(1), cy: ySurv.toFixed(1), r: 4, class: "spia-dot-sage" })
-  );
-  layer.appendChild(
-    svgEl("circle", { cx: mx.toFixed(1), cy: yFull.toFixed(1), r: 4.5, class: "spia-dot-amber" })
-  );
-  layer.appendChild(
-    svgEl("circle", { cx: mx.toFixed(1), cy: yTips.toFixed(1), r: 4.5, class: "spia-dot-teal" })
-  );
-  layer.appendChild(
-    svgEl("circle", {
-      cx: mx.toFixed(1),
-      cy: yPartial.toFixed(1),
-      r: scrubAge === null ? 5 : 6,
-      class: "spia-dot-accent",
-    })
-  );
+  const dots: ReadonlyArray<readonly [number, number, string]> = [
+    [ySurv, 4, "spia-dot-sage"],
+    [yFull, 4.5, "spia-dot-amber"],
+    [yComp, 4.5, "spia-dot-teal"],
+    [yPartial, scrubAge === null ? 5 : 6, "spia-dot-accent"],
+  ];
+  for (const [cy, r, cls] of dots) {
+    layer.appendChild(svgEl("circle", { cx: mx.toFixed(1), cy: cy.toFixed(1), r, class: cls }));
+  }
 
   const alivePct = Math.round(pt.survivalBuyer * 100);
   const label =
@@ -170,7 +165,7 @@ function renderIncomeFocus(
     ? Math.max(minLeft + estW, Math.min(maxRight, mx - 10))
     : Math.max(minLeft, Math.min(maxRight - estW, mx + 10));
 
-  const curves = [yPartial, yTips, yFull, ySurv];
+  const curves = [yPartial, yComp, yFull, ySurv, yTarget];
   const topBound = layout.padT + 14;
   const bottomBound = layout.padT + layout.plotH - 8;
   const candidates = [
@@ -217,6 +212,109 @@ export function updateIncomeChartFocus(
   renderIncomeFocus(state.focusLayer, state.trajectory, params, scrubAge, state.layout);
 }
 
+function renderSsOverlay(layer: Element, params: SpiaParams, layout: IncomeLayout): void {
+  if (params.ssAnnualReal <= 0 || params.ssStartAge > layout.maxAge) return;
+  const x0 = layout.xOfAge(Math.max(layout.minAge, params.ssStartAge));
+  const w = Math.max(0, layout.xOfAge(layout.maxAge) - x0);
+  const y = layout.yOfIncome(params.ssAnnualReal);
+  const h = Math.max(0, layout.padT + layout.plotH - y);
+  if (w <= 0 || h <= 0) return;
+  layer.appendChild(
+    svgEl("rect", {
+      x: x0.toFixed(1),
+      y: y.toFixed(1),
+      width: w.toFixed(1),
+      height: h.toFixed(1),
+      class: "spia-ss-area",
+    })
+  );
+  if (params.purchaseAge >= params.ssStartAge) return;
+  layer.appendChild(
+    svgEl("line", {
+      x1: x0.toFixed(1),
+      y1: layout.padT,
+      x2: x0.toFixed(1),
+      y2: layout.padT + layout.plotH,
+      class: "spia-avg-health-line",
+    })
+  );
+  addSvgText(layer, `Social Security ${params.ssStartAge}`, {
+    x: x0.toFixed(1),
+    y: (layout.padT - 8).toFixed(1),
+    "text-anchor": "middle",
+    class: "spia-regime-label",
+  });
+}
+
+function renderTargetLine(
+  layer: Element,
+  trajectory: readonly TrajectoryPoint[],
+  params: SpiaParams,
+  layout: IncomeLayout
+): void {
+  const yT = layout.yOfIncome(params.targetAnnualSpending);
+  layer.appendChild(
+    svgEl("line", {
+      x1: layout.padL,
+      y1: yT.toFixed(1),
+      x2: layout.padL + layout.plotW,
+      y2: yT.toFixed(1),
+      class: "spia-target-line",
+    })
+  );
+  const text = `Target ${formatCompactDollars(params.targetAnnualSpending)}`;
+  const near = trajectory.slice(0, Math.min(6, trajectory.length));
+  const ys = near.flatMap((pt) => [
+    layout.yOfIncome(pt.incomeOptimalSpia),
+    layout.yOfIncome(pt.incomePreSsBridge ?? pt.incomeTipsLadder),
+    layout.yOfIncome(pt.incomeFullSpia),
+  ]);
+  const aboveY = Math.max(layout.padT + 14, yT - 7);
+  const belowY = Math.min(layout.padT + layout.plotH - 6, yT + 16);
+  const dAbove = ys.length ? Math.min(...ys.map((cy) => Math.abs(aboveY - 4 - cy))) : 100;
+  const dBelow = ys.length ? Math.min(...ys.map((cy) => Math.abs(belowY - 4 - cy))) : 100;
+  const labelY = yT < layout.padT + 22 ? belowY : dBelow > dAbove + 2 ? belowY : aboveY;
+  const labelX = layout.padL + 6;
+  layer.appendChild(
+    svgEl("rect", {
+      x: (labelX - 3).toFixed(1),
+      y: (labelY - 12).toFixed(1),
+      width: (text.length * 7.2 + 8).toFixed(1),
+      height: 15,
+      rx: 3,
+      class: "spia-callout-bg",
+    })
+  );
+  addSvgText(layer, text, {
+    x: labelX.toFixed(1),
+    y: labelY.toFixed(1),
+    "text-anchor": "start",
+    class: "spia-target-label",
+  });
+}
+
+function renderIncomeSeries(
+  layer: Element,
+  trajectory: readonly TrajectoryPoint[],
+  layout: IncomeLayout
+): void {
+  const xAt = (i: number) => layout.xOfAge(trajectory[i]?.age ?? layout.minAge);
+  const series: ReadonlyArray<readonly [number[], (v: number) => number, string]> = [
+    [trajectory.map((pt) => pt.survivalBuyer), layout.yOfSurvival, "spia-curve-survival"],
+    [trajectory.map((pt) => pt.incomeFullSpia), layout.yOfIncome, "spia-curve-full"],
+    [
+      trajectory.map((pt) => pt.incomePreSsBridge ?? pt.incomeTipsLadder),
+      layout.yOfIncome,
+      "spia-curve-tips",
+    ],
+    [trajectory.map((pt) => pt.incomeOptimalSpia), layout.yOfIncome, "spia-curve-partial"],
+  ];
+  for (const [vals, yFn, cls] of series) {
+    const d = buildChartLinePath(vals, xAt, yFn);
+    if (d) layer.appendChild(svgEl("path", { d, class: cls }));
+  }
+}
+
 export function renderIncomeChart(
   svg: SVGSVGElement,
   trajectory: readonly TrajectoryPoint[],
@@ -226,12 +324,12 @@ export function renderIncomeChart(
   const W = measureSvgWidth(svg, 240, 680, 340);
   const isCompact = W < 440;
   const H = isCompact ? 245 : 275;
-
-  let maxRaw = 20_000;
+  let maxRaw = Math.max(20_000, params.targetAnnualSpending);
   for (const pt of trajectory) {
     maxRaw = Math.max(
       maxRaw,
       pt.incomeTipsLadder,
+      pt.incomePreSsBridge ?? 0,
       pt.incomeOptimalSpia,
       pt.incomeFullSpia,
       pt.incomeSsFloor
@@ -244,20 +342,13 @@ export function renderIncomeChart(
     44
   );
   const padR = isCompact ? 38 : 44;
-  const padT = 22;
+  const padT = 24;
   const padB = 32;
   const plotW = Math.max(120, W - padL - padR);
   const plotH = H - padT - padB;
-
   const minAge = trajectory[0]?.age ?? params.purchaseAge;
   const maxAge = trajectory[trajectory.length - 1]?.age ?? 100;
   const ageSpan = Math.max(1, maxAge - minAge);
-  const xOfAge = (age: number) =>
-    padL + (Math.max(0, Math.min(ageSpan, age - minAge)) / ageSpan) * plotW;
-  const yOfIncome = (dollars: number) =>
-    padT + (1 - Math.max(0, Math.min(1, dollars / maxIncome))) * plotH;
-  const yOfSurvival = (prob: number) => padT + (1 - Math.max(0, Math.min(1, prob))) * plotH;
-
   const layout: IncomeLayout = {
     W,
     H,
@@ -271,69 +362,33 @@ export function renderIncomeChart(
     minAge,
     maxAge,
     maxIncome,
-    xOfAge,
-    yOfIncome,
-    yOfSurvival,
+    xOfAge: (age) => padL + (Math.max(0, Math.min(ageSpan, age - minAge)) / ageSpan) * plotW,
+    yOfIncome: (dollars) => padT + (1 - Math.max(0, Math.min(1, dollars / maxIncome))) * plotH,
+    yOfSurvival: (prob) => padT + (1 - Math.max(0, Math.min(1, prob))) * plotH,
   };
 
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   clearSvg(svg);
-
   const baseLayer = svgEl("g", { "data-layer": "base" });
   renderIncomeAxes(baseLayer, trajectory, yTicks, layout);
-
-  const xAt = (i: number) => xOfAge(trajectory[i]?.age ?? minAge);
-  const ssArea = buildChartAreaPath(
-    trajectory.map((pt) => pt.incomeSsFloor),
-    xAt,
-    yOfIncome,
-    padT + plotH
-  );
-  if (ssArea) {
-    baseLayer.appendChild(svgEl("path", { d: ssArea, class: "spia-ss-area" }));
-  }
-
-  const survPath = buildChartLinePath(
-    trajectory.map((pt) => pt.survivalBuyer),
-    xAt,
-    yOfSurvival
-  );
-  const fullPath = buildChartLinePath(
-    trajectory.map((pt) => pt.incomeFullSpia),
-    xAt,
-    yOfIncome
-  );
-  const tipsPath = buildChartLinePath(
-    trajectory.map((pt) => pt.incomeTipsLadder),
-    xAt,
-    yOfIncome
-  );
-  const partialPath = buildChartLinePath(
-    trajectory.map((pt) => pt.incomeOptimalSpia),
-    xAt,
-    yOfIncome
-  );
-
-  if (survPath) baseLayer.appendChild(svgEl("path", { d: survPath, class: "spia-curve-survival" }));
-  if (fullPath) baseLayer.appendChild(svgEl("path", { d: fullPath, class: "spia-curve-full" }));
-  if (tipsPath) baseLayer.appendChild(svgEl("path", { d: tipsPath, class: "spia-curve-tips" }));
-  if (partialPath) {
-    baseLayer.appendChild(svgEl("path", { d: partialPath, class: "spia-curve-partial" }));
-  }
+  renderSsOverlay(baseLayer, params, layout);
+  renderTargetLine(baseLayer, trajectory, params, layout);
+  renderIncomeSeries(baseLayer, trajectory, layout);
   svg.appendChild(baseLayer);
 
   const focusLayer = svgEl("g", { "data-layer": "focus" }) as SVGGElement;
   svg.appendChild(focusLayer);
   renderIncomeFocus(focusLayer, trajectory, params, scrubAge, layout);
 
-  const age95Pt =
+  const ageRefPt =
     trajectory.find((pt) => pt.age === params.planningAge) ?? trajectory[trajectory.length - 1];
-  if (age95Pt) {
+  if (ageRefPt) {
+    const compName = ageRefPt.incomePreSsBridge !== null ? "bridge plus stocks" : "bond ladder";
+    const compVal = ageRefPt.incomePreSsBridge ?? ageRefPt.incomeTipsLadder;
     svg.setAttribute(
       "aria-label",
-      `Annual real income and survival probability from age ${minAge} to ${maxAge}. At age ${age95Pt.age}, ${Math.round(age95Pt.survivalBuyer * 100)}% remain alive with ${formatCompactDollars(age95Pt.incomeOptimalSpia)} per year under the partial annuity versus ${formatCompactDollars(age95Pt.incomeTipsLadder)} under the bond ladder. Use left and right arrow keys to inspect each age.`
+      `Annual real income and survival probability from age ${minAge} to ${maxAge}, against a ${formatCompactDollars(params.targetAnnualSpending)} spending target. At age ${ageRefPt.age}, ${Math.round(ageRefPt.survivalBuyer * 100)}% remain alive with ${formatCompactDollars(ageRefPt.incomeOptimalSpia)} per year under the partial annuity plan versus ${formatCompactDollars(compVal)} under the ${compName}. Use left and right arrow keys to inspect each age.`
     );
   }
-
   return { trajectory, layout, focusLayer, W, padL, plotW, minAge, maxAge };
 }
