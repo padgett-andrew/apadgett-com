@@ -1,12 +1,19 @@
 import {
+  DEFAULT_MORTALITY_ANCHORS,
+  evaluateQuickAnnuityDollars,
+  MAX_PURCHASE_AGE,
+  type MortalityAnchors,
+  RISK_NEUTRAL_EPS,
+  type SpiaEvaluation,
+  type SpiaParams,
+  totalWealth,
+} from "@apadgett/decision-engine";
+import {
   formatCompactDollars,
   formatDollars,
   formatValuePerDollar,
   isAnnuityRecommended,
 } from "./copy";
-import { findAnnuityCrossoverAge } from "./math";
-import { RISK_NEUTRAL_EPS } from "./tax";
-import type { SpiaEvaluation, SpiaParams } from "./types";
 
 function joinReasons(items: readonly string[]): string {
   if (items.length === 0) return "";
@@ -243,6 +250,49 @@ function buildBuyVerdict(
     summary: `Funds from Traditional first, then taxable, then Roth to add ${formatDollars(spiaNet)}/yr after tax for life while keeping ${formatCompactDollars(liqTotal)} liquid.`,
     mobileShort: `Buy ${formatCompactDollars(annTotal)} annuity`,
   };
+}
+
+/** Earliest integer purchase age (above current age, up to 80) where buying an annuity turns positive. */
+export function findAnnuityCrossoverAge(
+  params: SpiaParams,
+  anchors: MortalityAnchors = DEFAULT_MORTALITY_ANCHORS
+): number | null {
+  if (
+    totalWealth(params) < 10_000 ||
+    params.purchaseAge >= MAX_PURCHASE_AGE ||
+    params.riskAversion < RISK_NEUTRAL_EPS
+  ) {
+    return null;
+  }
+
+  const buysAt = (age: number): boolean => {
+    const minPlan = Math.min(110, Math.max(80, age + 5));
+    const candidate: SpiaParams = {
+      ...params,
+      purchaseAge: age,
+      planningAge: Math.max(params.planningAge, minPlan),
+    };
+    return evaluateQuickAnnuityDollars(candidate, anchors) >= 1_000;
+  };
+
+  let hitAge: number | null = null;
+  let prevAge = params.purchaseAge;
+  for (let age = params.purchaseAge + 3; age <= MAX_PURCHASE_AGE; age += 3) {
+    if (buysAt(age)) {
+      hitAge = age;
+      break;
+    }
+    prevAge = age;
+  }
+  if (hitAge === null && prevAge < MAX_PURCHASE_AGE && buysAt(MAX_PURCHASE_AGE)) {
+    hitAge = MAX_PURCHASE_AGE;
+  }
+  if (hitAge === null) return null;
+
+  for (let age = prevAge + 1; age < hitAge; age++) {
+    if (buysAt(age)) return age;
+  }
+  return hitAge;
 }
 
 export function buildSpiaVerdictCopy(

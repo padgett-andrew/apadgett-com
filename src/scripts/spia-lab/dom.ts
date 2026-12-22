@@ -1,3 +1,4 @@
+import { evaluateSpia, type SpiaEvaluation, type SpiaParams } from "@apadgett/decision-engine";
 import { queryByIds } from "../lib/svg";
 import { computeAllocationSegments, renderAllocationBar } from "./allocation-bar";
 import {
@@ -13,7 +14,6 @@ import {
   isAnnuityRecommended,
   recommendedAnnuityDollars,
 } from "./copy";
-import { evaluateSpia, findAnnuityCrossoverAge } from "./math";
 import { accountBalanceToSliderIndex, healthToSliderPos } from "./scales";
 import {
   buildSparklineSeries,
@@ -21,8 +21,8 @@ import {
   renderSparklineSvg,
   SPARKLINE_KEYS,
 } from "./sparklines";
-import type { SparklineKey, SparklineSeries, SpiaEvaluation, SpiaParams } from "./types";
-import { buildSpiaVerdictCopy } from "./verdict";
+import type { SparklineKey, SparklineSeries } from "./types";
+import { buildSpiaVerdictCopy, findAnnuityCrossoverAge } from "./verdict";
 
 const HTML_IDS = [
   "spia-verdict-headline",

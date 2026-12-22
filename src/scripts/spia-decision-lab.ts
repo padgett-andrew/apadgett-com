@@ -1,3 +1,10 @@
+import {
+  type ColaMode,
+  initDecisionEngine,
+  type Sex,
+  type SpiaEvaluation,
+  type SpiaParams,
+} from "@apadgett/decision-engine";
 import { bindCopyLinkButton, createDebouncedAnnouncer } from "./lib/a11y";
 import { measureSvgWidth, observeElementWidth, prefersReducedMotion } from "./lib/svg";
 import { createHistoryUrlSync } from "./lib/url-sync";
@@ -22,7 +29,7 @@ import {
   sliderIndexToAccountBalance,
   sliderPosToHealth,
 } from "./spia-lab/scales";
-import type { ColaMode, Sex, SparklineKey, SpiaEvaluation, SpiaParams } from "./spia-lab/types";
+import type { SparklineKey } from "./spia-lab/types";
 import {
   isSpiaParamsEqualToPreset,
   parseSpiaUrlState,
@@ -189,18 +196,36 @@ function bindMobileStickyBar(
   observer.observe(verdictPanel);
 }
 
-function initSpiaLab(): void {
+/** Initialize the browser `@apadgett/decision-engine` WASM module before running calculations. */
+function ensureSpiaEngineReady(): Promise<void> {
+  return initDecisionEngine();
+}
+
+function syncSliderBounds(els: SpiaElements): void {
+  // Ensure stepped slider max bounds match runtime scales cleanly
+  els.range["spia-trad"].max = String(ACCOUNT_SLIDER_MAX);
+  els.range["spia-taxb"].max = String(ACCOUNT_SLIDER_MAX);
+  els.range["spia-roth"].max = String(ACCOUNT_SLIDER_MAX);
+  els.range["spia-health"].max = String(HEALTH_SLIDER_MAX);
+}
+
+function bindSpiaJumpButtons(onJump: (presetId: string) => void): void {
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-spia-jump]")) {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.spiaJump) onJump(btn.dataset.spiaJump);
+    });
+  }
+}
+
+async function initSpiaLab(): Promise<void> {
   const root = document.getElementById("spia-lab");
   const presets = SPIA_RUNTIME_DATA.presets;
   const defaultPreset = presets.find((p) => p.id === DEFAULT_SPIA_PRESET_ID) ?? presets[0];
   const els = querySpiaElements();
   if (!root || !defaultPreset || !els) return;
 
-  // Ensure stepped slider max bounds match runtime scales cleanly
-  els.range["spia-trad"].max = String(ACCOUNT_SLIDER_MAX);
-  els.range["spia-taxb"].max = String(ACCOUNT_SLIDER_MAX);
-  els.range["spia-roth"].max = String(ACCOUNT_SLIDER_MAX);
-  els.range["spia-health"].max = String(HEALTH_SLIDER_MAX);
+  await ensureSpiaEngineReady();
+  syncSliderBounds(els);
 
   const hydrated = parseSpiaUrlState(window.location.search, presets, defaultPreset);
   let activePreset: SpiaRuntimePreset = hydrated.preset;
@@ -304,11 +329,7 @@ function initSpiaLab(): void {
     },
     { liveRegion: els.liveStatus }
   );
-  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-spia-jump]")) {
-    btn.addEventListener("click", () => {
-      if (btn.dataset.spiaJump) loadPreset(btn.dataset.spiaJump, true);
-    });
-  }
+  bindSpiaJumpButtons((presetId) => loadPreset(presetId, true));
 
   bindMobileStickyBar(els.verdictPanel, els.mobileBar);
   window.addEventListener("pagehide", () => urlSync.flush());
@@ -324,8 +345,14 @@ function initSpiaLab(): void {
   );
 }
 
+function bootSpiaLab(): void {
+  void initSpiaLab().catch((err: unknown) => {
+    console.error("Failed to initialize SPIA simulator:", err);
+  });
+}
+
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initSpiaLab);
+  document.addEventListener("DOMContentLoaded", bootSpiaLab, { once: true });
 } else {
-  initSpiaLab();
+  bootSpiaLab();
 }

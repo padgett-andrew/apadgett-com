@@ -1,4 +1,5 @@
 ---
+import { evaluateSpia } from "@apadgett/decision-engine";
 import spiaData from "../../data/decision-lab-spia.json";
 import {
   computeAllocationSegments,
@@ -15,7 +16,6 @@ import {
   isAnnuityRecommended,
   recommendedAnnuityDollars,
 } from "../../scripts/spia-lab/copy";
-import { evaluateSpia } from "../../scripts/spia-lab/math";
 import { buildSparklineSeries, SPARKLINE_KEYS } from "../../scripts/spia-lab/sparklines";
 import type { SparklineKey, SparklineSeries } from "../../scripts/spia-lab/types";
 import { spiaPresetToParams } from "../../scripts/spia-lab/url-state";

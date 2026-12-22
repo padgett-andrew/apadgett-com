@@ -1,9 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
+import {
+  DEFAULT_MORTALITY_ANCHORS,
+  evaluateEarlyRetirementBridge,
+  evaluateQuickAnnuityDollars,
+  evaluateQuickAnnuityDollarsBatch,
+  evaluateSpia,
+  priceSpia,
+  type SpiaParams,
+  survivalCurve,
+  totalWealth,
+} from "@apadgett/decision-engine";
 import { describe, expect, it } from "vitest";
 import spiaData from "../src/data/decision-lab-spia.json";
 import { computeAllocationSegments } from "../src/scripts/spia-lab/allocation-bar";
-import { evaluateEarlyRetirementBridge } from "../src/scripts/spia-lab/bridge";
 import {
   buildAccountActionRows,
   formatBequestLabel,
@@ -15,13 +25,6 @@ import {
   isAnnuityRecommended,
   recommendedAnnuityDollars,
 } from "../src/scripts/spia-lab/copy";
-import {
-  evaluateQuickAnnuityDollars,
-  evaluateSpia,
-  findAnnuityCrossoverAge,
-} from "../src/scripts/spia-lab/math";
-import { DEFAULT_MORTALITY_ANCHORS, survivalCurve } from "../src/scripts/spia-lab/mortality";
-import { priceSpia } from "../src/scripts/spia-lab/pricing";
 import { SPIA_RUNTIME_DATA } from "../src/scripts/spia-lab/runtime-data";
 import {
   ACCOUNT_SLIDER_MAX,
@@ -38,15 +41,13 @@ import {
   computeSparklineGeometry,
   SPARKLINE_KEYS,
 } from "../src/scripts/spia-lab/sparklines";
-import { totalWealth } from "../src/scripts/spia-lab/tax";
-import type { SpiaParams } from "../src/scripts/spia-lab/types";
 import {
   isSpiaParamsEqualToPreset,
   parseSpiaUrlState,
   serializeSpiaUrlState,
   spiaPresetToParams,
 } from "../src/scripts/spia-lab/url-state";
-import { buildSpiaVerdictCopy } from "../src/scripts/spia-lab/verdict";
+import { buildSpiaVerdictCopy, findAnnuityCrossoverAge } from "../src/scripts/spia-lab/verdict";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
@@ -469,6 +470,17 @@ describe("Decision Lab Study 03 (Immediate Annuities) multi-account parity & NYT
       150_000
     );
     expect(healthSeries.refLabel).toBe("Avg");
+
+    // Batch WASM helper matches scalar evaluation
+    const batchInputs = [
+      params,
+      { ...params, traditionalBalance: 0, taxableBalance: 0, rothBalance: 0 },
+    ];
+    const batchOut = evaluateQuickAnnuityDollarsBatch(batchInputs);
+    expect(batchOut).toBeInstanceOf(Float64Array);
+    expect(batchOut).toHaveLength(2);
+    expect(batchOut[0]).toBeCloseTo(evaluateQuickAnnuityDollars(params), 2);
+    expect(batchOut[1]).toBe(0);
   });
 
   it("round-trips and clamps all 21 shareable URL query parameters including trad, taxb, and roth", () => {
@@ -603,5 +615,18 @@ describe("Decision Lab Study 03 (Immediate Annuities) multi-account parity & NYT
     const projectsHtml = fs.readFileSync(path.join(distDir, "projects", "index.html"), "utf8");
     expect(projectsHtml).toContain("vs. staying invested");
     expect(projectsHtml).not.toContain("vs. bonds");
+
+    // External WASM asset emitted cleanly in dist/_astro/ with zero inline data: URIs
+    const astroDir = path.join(distDir, "_astro");
+    const wasmFiles = fs.readdirSync(astroDir).filter((f) => f.endsWith(".wasm"));
+    expect(wasmFiles.length, "expected external .wasm asset in dist/_astro").toBeGreaterThanOrEqual(
+      1
+    );
+    const spiaJs = fs
+      .readdirSync(astroDir)
+      .filter((f) => f.endsWith(".js"))
+      .map((f) => fs.readFileSync(path.join(astroDir, f), "utf8"))
+      .join("\n");
+    expect(spiaJs).not.toContain("data:application/wasm");
   });
 });
