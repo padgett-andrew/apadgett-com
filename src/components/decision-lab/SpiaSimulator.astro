@@ -202,41 +202,41 @@ const defaultBarRects = visibleSegs.map((seg, idx) => {
         <dl class="mt-4 space-y-3 border-t border-border/50 pt-4">
           <div class="flex items-baseline justify-between gap-3">
             <dt class="text-xs font-medium text-muted">Guaranteed lifetime income</dt>
-            <div class="text-right">
-              <dd id="spia-out-paycheck" class="num font-mono text-base font-semibold text-text">
+            <dd class="text-right">
+              <span id="spia-out-paycheck" class="num block font-mono text-base font-semibold text-text">
                 {defaultPaycheck.value}
-              </dd>
-              <p id="spia-out-paycheck-note" class="num text-[11px] text-muted">
+              </span>
+              <span id="spia-out-paycheck-note" class="num block text-[11px] text-muted">
                 {defaultPaycheck.note}
-              </p>
-            </div>
+              </span>
+            </dd>
           </div>
 
           <div class="flex items-baseline justify-between gap-3">
             <dt class="text-xs font-medium text-muted">Savings kept liquid</dt>
-            <div class="text-right">
-              <dd id="spia-out-liquid" class="num font-mono text-base font-semibold text-text">
+            <dd class="text-right">
+              <span id="spia-out-liquid" class="num block font-mono text-base font-semibold text-text">
                 {defaultLiquid.value}
-              </dd>
-              <p id="spia-out-liquid-note" class="num text-[11px] text-muted">
+              </span>
+              <span id="spia-out-liquid-note" class="num block text-[11px] text-muted">
                 {defaultLiquid.note}
-              </p>
-            </div>
+              </span>
+            </dd>
           </div>
 
           <div class="flex items-baseline justify-between gap-3">
             <dt class="text-xs font-medium text-muted">Break-even age</dt>
-            <div class="text-right">
-              <dd
+            <dd class="text-right">
+              <span
                 id="spia-out-breakeven"
-                class={`num font-mono text-base font-semibold ${defaultMwrClass}`}
+                class={`num block font-mono text-base font-semibold ${defaultMwrClass}`}
               >
                 {defaultBreakeven.value}
-              </dd>
-              <p id="spia-out-breakeven-note" class="num text-[11px] text-muted">
+              </span>
+              <span id="spia-out-breakeven-note" class="num block text-[11px] text-muted">
                 {defaultBreakeven.note}
-              </p>
-            </div>
+              </span>
+            </dd>
           </div>
         </dl>
       </div>

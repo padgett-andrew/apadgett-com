@@ -536,6 +536,7 @@ describe("Decision Lab Study 03 (Immediate Annuities) multi-account parity & NYT
     expect(main).toContain("Guaranteed lifetime income");
     expect(main).toContain("Savings kept liquid");
     expect(main).toContain("Break-even age");
+    expect(main).toMatch(/<dd\b[^>]*>\s*<span\b[^>]*id="spia-out-paycheck"/);
     expect(main).toContain("Which Account Should Fund an Annuity?");
     expect(main).toContain('data-spia-jump="traditional_capped_demo"');
     expect(main).toContain('data-spia-jump="taxable_demo"');
