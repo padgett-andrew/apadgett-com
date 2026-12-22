@@ -1,4 +1,5 @@
 import { DEFAULT_MORTALITY_ANCHORS, survivalCurve, survivalProbAtAge } from "./mortality";
+import { evaluateSpiaTaxProfile } from "./tax";
 import type { ColaMode, MortalityAnchors, SpiaParams, SpiaPricing, SurvivalCurve } from "./types";
 
 export const HALF_YEAR = 0.5;
@@ -173,6 +174,29 @@ export function priceSpia(
   const mwrBuyer = marketRate * pvBuyer;
 
   const nYears = curveBuyer.midYearSurvival.length;
+  const unitSpia = realPayoutPathPerDollar(
+    nYears,
+    marketRate,
+    params.colaMode,
+    params.inflationRate
+  );
+  const taxProf = evaluateSpiaTaxProfile(
+    {
+      accountType: params.accountType,
+      marginalTaxRate: params.marginalTaxRate,
+      embeddedGainShare: params.embeddedGainShare,
+    },
+    {
+      realRate: params.realRate,
+      riskAversion: params.riskAversion,
+      marketPayoutRate: marketRate,
+      lifeExpectancyAnnuitant: curveAnn.lifeExpectancy,
+      periodCertainYears: params.periodCertainYears,
+      curveBuyer,
+      unitSpia,
+    }
+  );
+
   const beReal = breakevenAge(params, marketRate, false, nYears);
   const bePv = breakevenAge(params, marketRate, true, nYears);
   const beFloor = Math.floor(bePv);
@@ -205,5 +229,11 @@ export function priceSpia(
     probSurvive85: curveBuyer.probSurvive85,
     probSurvive90: curveBuyer.probSurvive90,
     probSurvive95: curveBuyer.probSurvive95,
+    afterTaxMwrBuyer: taxProf.afterTaxMwrBuyer,
+    exclusionRatio: taxProf.exclusionRatio,
+    basisRecoveryYears: taxProf.basisRecoveryYears,
+    upfrontTaxRate: taxProf.upfrontTaxRate,
+    ltcgRate: taxProf.ltcgRate,
+    taxSummaryNote: taxProf.taxSummaryNote,
   };
 }

@@ -21,6 +21,9 @@ const keyCitationIds = [
   "finkelstein_poterba_2004",
   "davidoff_brown_diamond_2005",
   "brown_2007",
+  "horneff_maurer_mitchell_dus_2008",
+  "horneff_maurer_stamos_2008",
+  "inkmann_lopes_michaelides_2011",
   "poterba_solomon_2025",
   "ssa_life_table_2023",
   "soa_2012_iam",
@@ -31,7 +34,14 @@ const keyCitationIds = [
   "carescout_cost_of_care_2025",
   "blanchett_finke_2024",
   "agarwal_et_al_2009",
+  "irs_pub_590b",
   "irs_pub_939",
+  "ecfr_rmd_annuities",
+  "irs_notice_2025_67",
+  "irs_notice_2026_66",
+  "irs_topic_409",
+  "irc_section_1014",
+  "irc_section_408a",
   "limra_2025_annuity_sales",
   "sec_indexed_annuities_bulletin",
   "sec_variable_annuities_guide",
@@ -59,20 +69,24 @@ const keyCitations = keyCitationIds
         through 115 using the Social Security 2023 Period Life Table and Society of Actuaries 2012
         Individual Annuity Mortality basic tables, scaling annual mortality odds proportionally
         across a wide personal longevity range (0.25x to 3.50x). Market annuity payouts price off
-        voluntary annuitant mortality minus the insurer fee, while each buyer&rsquo;s expected value
-        per dollar discounts lifetime payments using their own survival odds.
+        voluntary annuitant mortality minus the insurer fee, while each buyer&rsquo;s after-tax
+        value per dollar discounts lifetime after-tax payments using their own survival odds and
+        selected account rules.
       </p>
 
       <p>
-        Suggested annuity slices maximize expected discounted lifetime utility anchored to your
-        projected annual spending target, transitioning smoothly down to an exact risk-neutral
-        linear benchmark where 100% equities leads on expected wealth. The model incorporates
-        time-varying Social Security start ages (62 to 70), pre-Social Security Treasury bridges,
-        estate preferences, explicit federal long-term care probabilities and dollar care bills, and
-        inflation uncertainty on fixed-dollar contracts. In{" "}
-        <span class="num">{simCfg.n_draws.toLocaleString("en-US")}</span> joint longevity,
+        Suggested annuity slices maximize expected discounted after-tax lifetime utility anchored
+        to your projected annual spending target, allowing unannuitized savings to hold a
+        risk-adjusted stock-and-bond portfolio alongside liquid care reserves and transitioning
+        smoothly to an exact risk-neutral linear benchmark where 100% equities leads on expected
+        wealth. Federal tax rules distinguish Traditional pre-tax accounts (ordinary income tax,
+        zero upfront purchase tax, age-73 required distributions), taxable brokerage accounts
+        (upfront capital-gains realization on appreciated shares, return-of-principal exclusion
+        ratios, ongoing dividend and bond tax drag, and basis step-up for equities at death), and
+        Roth accounts (tax-free growth and inheritance with zero required withdrawals). In{" "}
+        <span class="num">{simCfg.n_draws.toLocaleString("en-US")}</span> paired longevity,
         stock-bond return, and inflation simulations on the baseline retiree, the suggested partial
-        annuity avoids severe income shortfalls (
+        annuity cuts severe income shortfalls (
         <span class="num">{(partialMc.shortfall_prob * 100).toFixed(1)}%</span> vs.{" "}
         <span class="num">{(portMc.shortfall_prob * 100).toFixed(1)}%</span> for a 60/40 portfolio,{" "}
         <span class="num">{(eqMc.shortfall_prob * 100).toFixed(1)}%</span> for 100% equities, and{" "}

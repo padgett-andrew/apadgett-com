@@ -80,12 +80,12 @@ const hasBridge = evaluation.earlyBridge !== null;
   <div class="bleed-mobile border-t border-border/50 px-4 pt-6 sm:px-0">
     <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5">
       <h3 class="text-sm font-semibold text-text">
-        Value per dollar and suggested slice by lifespan
+        After-tax value per dollar and suggested slice by lifespan
       </h3>
       <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
         <span class="inline-flex items-center gap-1.5">
           <span class="spia-swatch-partial inline-block h-0.5 w-4" aria-hidden="true" />
-          Value per $1
+          After-tax value per $1
         </span>
         <span class="inline-flex items-center gap-1.5">
           <span class="spia-swatch-share inline-block h-0.5 w-4" aria-hidden="true" />
@@ -109,14 +109,14 @@ const hasBridge = evaluation.earlyBridge !== null;
       tabindex="0"
       class="block h-auto w-full touch-pan-y rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       role="img"
-      aria-label="Annuity value per dollar and optimal annuity share plotted across expected personal lifespan. Use left and right arrow keys to inspect longevity assumptions and Enter to apply."
+      aria-label="After-tax annuity value per dollar and optimal annuity share plotted across expected personal lifespan. Use left and right arrow keys to inspect longevity assumptions and Enter to apply."
       aria-describedby="spia-longevity-readout"
     />
     <noscript>
       <p class="mt-2 text-xs text-muted">
         At expected age {(params.purchaseAge + evaluation.pricing.lifeExpectancyBuyer).toFixed(1)},
-        expected value is {formatValuePerDollar(evaluation.pricing.mwrBuyer)} per dollar and the
-        recommended annuity share is {Math.round(evaluation.optimal.optimalAnnuityShare * 100)}%.
+        after-tax value is {formatValuePerDollar(evaluation.pricing.afterTaxMwrBuyer)} per dollar
+        and the suggested annuity slice is {Math.round(evaluation.optimal.optimalAnnuityShare * 100)}%.
       </p>
     </noscript>
     <p class="mt-1 text-center text-xs text-muted">

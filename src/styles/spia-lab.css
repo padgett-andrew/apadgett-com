@@ -232,4 +232,36 @@
   .spia-mix-bar-spia {
     fill: var(--color-amber);
   }
+
+  .spia-alloc-annuity {
+    fill: var(--color-accent-bright);
+  }
+
+  .spia-alloc-invested {
+    fill: var(--color-teal);
+  }
+
+  .spia-alloc-bridge {
+    fill: var(--color-amber);
+  }
+
+  .spia-alloc-reserve {
+    fill: var(--color-sage);
+  }
+
+  .spia-swatch-annuity {
+    background: var(--color-accent-bright);
+  }
+
+  .spia-swatch-invested {
+    background: var(--color-teal);
+  }
+
+  .spia-swatch-bridge {
+    background: var(--color-amber);
+  }
+
+  .spia-swatch-reserve {
+    background: var(--color-sage);
+  }
 }

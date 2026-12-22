@@ -112,6 +112,7 @@ describe("Decision Lab cross-repo JSON Schema v1 contracts", () => {
     expect(combinedJs).not.toContain('"survival_calibration"');
     expect(combinedJs).not.toContain('"shortfall_calibration"');
     expect(combinedJs).not.toContain('"early_retirement_bridge"');
+    expect(combinedJs).not.toContain('"asset_location_comparison"');
     expect(combinedJs).not.toContain('"historical_backtest"');
     expect(combinedJs).not.toContain('"market_sales_mix"');
     expect(combinedJs).not.toContain('"pooling_mechanism"');

@@ -1,19 +1,25 @@
 ---
 import spiaData from "../../data/decision-lab-spia.json";
 import {
+  computeAllocationSegments,
+  formatAllocationAriaLabel,
+} from "../../scripts/spia-lab/allocation-bar";
+import {
   DEFAULT_SPIA_PRESET_ID,
   findWinnerStrategyId,
+  formatAccountHelper,
+  formatAfterTaxMwrNote,
   formatBridgeCallout,
-  formatGainNote,
+  formatGuaranteedPaycheck,
   formatHealthSummary,
-  formatMwrNote,
   formatShareBreakdown,
-  formatShareKpiLabel,
+  formatShareKpiValue,
   formatSignedPct,
   formatSpendingSummary,
   formatSpiaPresetName,
   formatStrategySubline,
   formatValuePerDollar,
+  isAnnuityRecommended,
 } from "../../scripts/spia-lab/copy";
 import { evaluateSpia } from "../../scripts/spia-lab/math";
 import { spiaPresetToParams } from "../../scripts/spia-lab/url-state";
@@ -31,6 +37,8 @@ if (!defaultPreset) {
 const defaultParams = spiaPresetToParams(defaultPreset);
 const defaultEval = evaluateSpia(defaultParams);
 const defaultVerdict = buildSpiaVerdictCopy(defaultParams, defaultEval, defaultPreset.id);
+const defaultSegments = computeAllocationSegments(defaultParams, defaultEval);
+const defaultAllocAria = formatAllocationAriaLabel(defaultSegments);
 const defaultHealthText = formatHealthSummary(
   defaultParams.purchaseAge,
   defaultEval.pricing.lifeExpectancyBuyer,
@@ -41,17 +49,29 @@ const defaultSpendingText = formatSpendingSummary(
   defaultParams.targetAnnualSpending,
   defaultParams.wealth
 );
+const defaultAccountHelper = formatAccountHelper(defaultParams, defaultEval);
+const defaultPaycheck = formatGuaranteedPaycheck(defaultParams, defaultEval);
 const defaultBridgeCopy = defaultEval.earlyBridge
   ? formatBridgeCallout(defaultEval.earlyBridge, defaultParams.wealth)
   : null;
-const defaultShareKpiLabel = formatShareKpiLabel(defaultEval);
-const defaultMwrClass = defaultEval.pricing.mwrBuyer >= 0.9 ? "text-sage" : "text-amber";
-const defaultGainFrac = defaultEval.optimal.aewOptimal - 1;
-const defaultGainClass = defaultGainFrac >= 0.02 ? "text-sage" : "text-amber";
+const defaultRecommended = isAnnuityRecommended(defaultEval);
+const defaultMwrClass = defaultEval.pricing.afterTaxMwrBuyer >= 0.9 ? "text-sage" : "text-amber";
 
 const strategyById = new Map(defaultEval.strategies.map((row) => [row.strategyId, row]));
 const winnerStrategyId = findWinnerStrategyId(defaultEval.strategies);
 const midStrategy = strategyById.get("pre_ss_bridge") ?? strategyById.get("tips_ladder");
+
+const barW = 300;
+const barH = 12;
+const visibleSegs = defaultSegments.filter((s) => s.pct > 0);
+let barCursor = 0;
+const defaultBarRects = visibleSegs.map((seg, idx) => {
+  const isLast = idx === visibleSegs.length - 1;
+  const width = isLast ? Math.max(0, barW - barCursor) : (seg.pct / 100) * barW;
+  const x = barCursor;
+  barCursor += width;
+  return { x, width, barClass: seg.barClass };
+});
 
 const strategyCards = [
   {
@@ -118,12 +138,8 @@ const strategyCards = [
       </div>
 
       <div class="flex shrink-0 items-center gap-2">
-        <button type="button" id="spia-reset-btn" class="lab-chip hidden">
-          Reset
-        </button>
-        <button type="button" id="spia-copy-link" class="lab-chip">
-          Copy link
-        </button>
+        <button type="button" id="spia-reset-btn" class="lab-chip hidden">Reset</button>
+        <button type="button" id="spia-copy-link" class="lab-chip">Copy link</button>
       </div>
     </div>
   </div>
@@ -142,13 +158,57 @@ const strategyCards = [
       {defaultVerdict.summary}
     </p>
 
+    <!-- CSP-safe Visual Allocation Bar -->
+    <div class="mt-5">
+      <svg
+        id="spia-alloc-svg"
+        viewBox={`0 0 ${barW} ${barH}`}
+        preserveAspectRatio="none"
+        class="block h-3 w-full overflow-hidden rounded-md"
+        role="img"
+        aria-label={defaultAllocAria}
+      >
+        <rect x="0" y="0" width={barW} height={barH} class="spia-waterfall-track" />
+        {
+          defaultBarRects.map((rect) => (
+            <rect
+              x={rect.x.toFixed(2)}
+              y="0"
+              width={rect.width.toFixed(2)}
+              height={barH}
+              class={rect.barClass}
+            />
+          ))
+        }
+      </svg>
+      <div
+        id="spia-alloc-legend"
+        class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted"
+      >
+        {
+          defaultSegments.map((seg) => (
+            <span class="inline-flex items-center gap-1.5">
+              <span
+                class={`inline-block h-2.5 w-2.5 shrink-0 rounded-xs ${seg.swatchClass}`}
+                aria-hidden="true"
+              />
+              <span class="num">
+                {seg.pct}% {seg.label}
+              </span>
+            </span>
+          ))
+        }
+      </div>
+    </div>
+
     <div class="mt-5 grid grid-cols-1 gap-4 border-t border-border/50 pt-5 sm:grid-cols-3 sm:gap-6">
       <div>
-        <p id="spia-out-share-label" class="text-xs font-medium text-muted">
-          {defaultShareKpiLabel}
-        </p>
-        <p id="spia-out-share" class="num mt-1 text-2xl font-semibold text-accent-bright sm:text-3xl">
-          {Math.round(defaultEval.optimal.optimalAnnuityShare * 100)}%
+        <p class="text-xs font-medium text-muted">Suggested annuity slice</p>
+        <p
+          id="spia-out-share"
+          class={`num mt-1 text-2xl font-semibold sm:text-3xl ${defaultRecommended ? "text-accent-bright" : "text-text"}`}
+        >
+          {formatShareKpiValue(defaultEval)}
         </p>
         <p id="spia-out-share-note" class="num mt-0.5 text-xs text-muted">
           {formatShareBreakdown(defaultParams, defaultEval)}
@@ -156,22 +216,22 @@ const strategyCards = [
       </div>
 
       <div>
-        <p class="text-xs font-medium text-muted">Value per dollar</p>
-        <p id="spia-out-mwr" class={`num mt-1 text-2xl font-semibold sm:text-3xl ${defaultMwrClass}`}>
-          {formatValuePerDollar(defaultEval.pricing.mwrBuyer)}
+        <p class="text-xs font-medium text-muted">Guaranteed lifetime paycheck</p>
+        <p id="spia-out-paycheck" class="num mt-1 text-2xl font-semibold text-text sm:text-3xl">
+          {defaultPaycheck.value}
         </p>
-        <p id="spia-out-mwr-note" class="num mt-0.5 text-xs text-muted">
-          {formatMwrNote(defaultEval)}
+        <p id="spia-out-paycheck-note" class="num mt-0.5 text-xs text-muted">
+          {defaultPaycheck.note}
         </p>
       </div>
 
       <div>
-        <p class="text-xs font-medium text-muted">Lifetime gain vs. bond drawdown</p>
-        <p id="spia-out-gain" class={`num mt-1 text-2xl font-semibold sm:text-3xl ${defaultGainClass}`}>
-          {formatSignedPct(defaultGainFrac)}
+        <p class="text-xs font-medium text-muted">After-tax value per $1</p>
+        <p id="spia-out-mwr" class={`num mt-1 text-2xl font-semibold sm:text-3xl ${defaultMwrClass}`}>
+          {formatValuePerDollar(defaultEval.pricing.afterTaxMwrBuyer)}
         </p>
-        <p id="spia-out-gain-note" class="num mt-0.5 text-xs text-muted">
-          {formatGainNote(defaultEval)}
+        <p id="spia-out-mwr-note" class="num mt-0.5 text-xs text-muted">
+          {formatAfterTaxMwrNote(defaultParams, defaultEval)}
         </p>
       </div>
     </div>
@@ -220,7 +280,7 @@ const strategyCards = [
   <div>
     <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
       <p class="font-medium text-muted">How five retirement plans compare (higher is better)</p>
-      <p class="text-muted">vs. no-annuity bond drawdown</p>
+      <p class="text-muted">after-tax lifetime value vs. staying invested without an annuity</p>
     </div>
     <div class="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-3 lg:grid-cols-5">
       {
@@ -259,8 +319,9 @@ const strategyCards = [
         params={defaultParams}
         healthText={defaultHealthText}
         spendingText={defaultSpendingText}
+        accountHelperText={defaultAccountHelper}
       />
-      <SpiaAdvancedControls params={defaultParams} />
+      <SpiaAdvancedControls params={defaultParams} evaluation={defaultEval} />
     </div>
 
     <SpiaCharts params={defaultParams} evaluation={defaultEval} />

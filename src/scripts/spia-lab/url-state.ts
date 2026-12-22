@@ -1,6 +1,12 @@
 import { MAX_HEALTH_MULT, MAX_PURCHASE_AGE, MIN_HEALTH_MULT, MIN_TABLE_AGE } from "./mortality";
 import type { SpiaRuntimePreset } from "./runtime-data";
-import type { ColaMode, Sex, SpiaParams } from "./types";
+import {
+  MAX_EMBEDDED_GAIN_SHARE,
+  MAX_MARGINAL_TAX_RATE,
+  MIN_EMBEDDED_GAIN_SHARE,
+  MIN_MARGINAL_TAX_RATE,
+} from "./tax";
+import type { AccountType, ColaMode, Sex, SpiaParams } from "./types";
 
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
@@ -20,6 +26,10 @@ function isSex(val: string | null): val is Sex {
 
 function isColaMode(val: string | null): val is ColaMode {
   return val === "real_cpi" || val === "nominal" || val === "fixed_3pct";
+}
+
+function isAccountType(val: string | null): val is AccountType {
+  return val === "traditional_ira" || val === "taxable" || val === "roth_ira";
 }
 
 export function spiaPresetToParams(preset: SpiaRuntimePreset): SpiaParams {
@@ -42,6 +52,9 @@ export function spiaPresetToParams(preset: SpiaRuntimePreset): SpiaParams {
     ltcShockProb: p.ltc_shock_prob,
     ltcShockCost: p.ltc_shock_cost,
     planningAge: p.planning_age,
+    accountType: p.account_type as AccountType,
+    marginalTaxRate: p.marginal_tax_rate,
+    embeddedGainShare: p.embedded_gain_share,
   };
 }
 
@@ -64,7 +77,10 @@ export function isSpiaParamsEqualToPreset(params: SpiaParams, preset: SpiaRuntim
     Math.abs(params.bequestStrength - base.bequestStrength) < 1e-3 &&
     Math.abs(params.ltcShockProb - base.ltcShockProb) < 1e-3 &&
     Math.abs(params.ltcShockCost - base.ltcShockCost) < 1 &&
-    params.planningAge === base.planningAge
+    params.planningAge === base.planningAge &&
+    params.accountType === base.accountType &&
+    Math.abs(params.marginalTaxRate - base.marginalTaxRate) < 1e-3 &&
+    Math.abs(params.embeddedGainShare - base.embeddedGainShare) < 1e-3
   );
 }
 
@@ -109,6 +125,11 @@ export function parseSpiaUrlState(
     params.colaMode = colaRaw;
     customized = true;
   }
+  const acctRaw = query.get("acct");
+  if (isAccountType(acctRaw)) {
+    params.accountType = acctRaw;
+    customized = true;
+  }
   setNum("wealth", 100_000, 10_000_000, (v) => (params.wealth = v), true);
   setNum("spend", 25_000, 300_000, (v) => (params.targetAnnualSpending = v), true);
   setNum("ss", 0, 100_000, (v) => (params.ssAnnualReal = v), true);
@@ -123,6 +144,13 @@ export function parseSpiaUrlState(
   setNum("ltc_p", 0, 0.8, (v) => (params.ltcShockProb = v));
   setNum("ltc_c", 0, 500_000, (v) => (params.ltcShockCost = v), true);
   setNum("plan", 80, 110, (v) => (params.planningAge = v), true);
+  setNum("tax", MIN_MARGINAL_TAX_RATE, MAX_MARGINAL_TAX_RATE, (v) => (params.marginalTaxRate = v));
+  setNum(
+    "gain",
+    MIN_EMBEDDED_GAIN_SHARE,
+    MAX_EMBEDDED_GAIN_SHARE,
+    (v) => (params.embeddedGainShare = v)
+  );
 
   const minPlan = Math.min(110, Math.max(80, params.purchaseAge + 5));
   if (params.planningAge < minPlan) {
@@ -143,48 +171,82 @@ export function serializeSpiaUrlState(
 ): string {
   const base = spiaPresetToParams(preset);
   const query = new URLSearchParams();
-
   if (preset.id !== defaultPresetId) query.set("preset", preset.id);
-  if (params.purchaseAge !== base.purchaseAge) query.set("age", String(params.purchaseAge));
-  if (params.sex !== base.sex) query.set("sex", params.sex);
-  if (params.colaMode !== base.colaMode) query.set("cola", params.colaMode);
-  if (Math.abs(params.wealth - base.wealth) >= 1) {
-    query.set("wealth", String(Math.round(params.wealth)));
-  }
-  if (Math.abs(params.targetAnnualSpending - base.targetAnnualSpending) >= 1) {
-    query.set("spend", String(Math.round(params.targetAnnualSpending)));
-  }
-  if (Math.abs(params.ssAnnualReal - base.ssAnnualReal) >= 1) {
-    query.set("ss", String(Math.round(params.ssAnnualReal)));
-  }
-  if (params.ssStartAge !== base.ssStartAge) query.set("ss_age", String(params.ssStartAge));
-  if (Math.abs(params.realRate - base.realRate) >= 1e-4) query.set("r", params.realRate.toFixed(4));
-  if (Math.abs(params.inflationRate - base.inflationRate) >= 1e-4) {
-    query.set("infl", params.inflationRate.toFixed(4));
-  }
-  if (Math.abs(params.insurerLoad - base.insurerLoad) >= 1e-4) {
-    query.set("load", params.insurerLoad.toFixed(3));
-  }
-  if (params.periodCertainYears !== base.periodCertainYears) {
-    query.set("certain", String(params.periodCertainYears));
-  }
-  if (Math.abs(params.healthMultiplier - base.healthMultiplier) >= 1e-3) {
-    query.set("health", params.healthMultiplier.toFixed(2));
-  }
-  if (Math.abs(params.riskAversion - base.riskAversion) >= 1e-3) {
-    query.set("gamma", params.riskAversion.toFixed(1));
-  }
-  if (Math.abs(params.bequestStrength - base.bequestStrength) >= 1e-3) {
-    query.set("beq", params.bequestStrength.toFixed(1));
-  }
-  if (Math.abs(params.ltcShockProb - base.ltcShockProb) >= 1e-3) {
-    query.set("ltc_p", params.ltcShockProb.toFixed(2));
-  }
-  if (Math.abs(params.ltcShockCost - base.ltcShockCost) >= 1) {
-    query.set("ltc_c", String(Math.round(params.ltcShockCost)));
-  }
-  if (params.planningAge !== base.planningAge) query.set("plan", String(params.planningAge));
 
+  const entries: ReadonlyArray<readonly [string, boolean, string]> = [
+    ["age", params.purchaseAge !== base.purchaseAge, String(params.purchaseAge)],
+    ["sex", params.sex !== base.sex, params.sex],
+    ["cola", params.colaMode !== base.colaMode, params.colaMode],
+    ["acct", params.accountType !== base.accountType, params.accountType],
+    ["wealth", Math.abs(params.wealth - base.wealth) >= 1, String(Math.round(params.wealth))],
+    [
+      "spend",
+      Math.abs(params.targetAnnualSpending - base.targetAnnualSpending) >= 1,
+      String(Math.round(params.targetAnnualSpending)),
+    ],
+    [
+      "ss",
+      Math.abs(params.ssAnnualReal - base.ssAnnualReal) >= 1,
+      String(Math.round(params.ssAnnualReal)),
+    ],
+    ["ss_age", params.ssStartAge !== base.ssStartAge, String(params.ssStartAge)],
+    ["r", Math.abs(params.realRate - base.realRate) >= 1e-4, params.realRate.toFixed(4)],
+    [
+      "infl",
+      Math.abs(params.inflationRate - base.inflationRate) >= 1e-4,
+      params.inflationRate.toFixed(4),
+    ],
+    [
+      "load",
+      Math.abs(params.insurerLoad - base.insurerLoad) >= 1e-4,
+      params.insurerLoad.toFixed(3),
+    ],
+    [
+      "certain",
+      params.periodCertainYears !== base.periodCertainYears,
+      String(params.periodCertainYears),
+    ],
+    [
+      "health",
+      Math.abs(params.healthMultiplier - base.healthMultiplier) >= 1e-3,
+      params.healthMultiplier.toFixed(2),
+    ],
+    [
+      "gamma",
+      Math.abs(params.riskAversion - base.riskAversion) >= 1e-3,
+      params.riskAversion.toFixed(1),
+    ],
+    [
+      "beq",
+      Math.abs(params.bequestStrength - base.bequestStrength) >= 1e-3,
+      params.bequestStrength.toFixed(1),
+    ],
+    [
+      "ltc_p",
+      Math.abs(params.ltcShockProb - base.ltcShockProb) >= 1e-3,
+      params.ltcShockProb.toFixed(2),
+    ],
+    [
+      "ltc_c",
+      Math.abs(params.ltcShockCost - base.ltcShockCost) >= 1,
+      String(Math.round(params.ltcShockCost)),
+    ],
+    ["plan", params.planningAge !== base.planningAge, String(params.planningAge)],
+    [
+      "tax",
+      Math.abs(params.marginalTaxRate - base.marginalTaxRate) >= 1e-3,
+      params.marginalTaxRate.toFixed(2),
+    ],
+    [
+      "gain",
+      Math.abs(params.embeddedGainShare - base.embeddedGainShare) >= 1e-3,
+      params.embeddedGainShare.toFixed(2),
+    ],
+  ];
+
+  for (const [key, changed, val] of entries) {
+    if (changed) query.set(key, val);
+  }
   const encoded = query.toString();
   return encoded ? `?${encoded}` : "";
 }

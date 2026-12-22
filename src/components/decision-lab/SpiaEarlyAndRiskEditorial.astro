@@ -4,10 +4,7 @@ import { formatCompactDollars, formatDollars, formatSignedPct } from "../../scri
 
 const earlyBridge = spiaData.early_retirement_bridge;
 const earlyPreset = spiaData.presets.find((p) => p.id === "early_retiree_50");
-const earlyBridgeStrat = earlyPreset?.strategies.find((s) => s.strategy_id === "pre_ss_bridge");
-const earlySpiaStrat = earlyPreset?.strategies.find(
-  (s) => s.strategy_id === "optimal_partial_spia"
-);
+const earlyFullStrat = earlyPreset?.strategies.find((s) => s.strategy_id === "full_spia");
 
 const citationsById = new Map(spiaData.meta.citations.map((c) => [c.id, c]));
 function citationUrl(id: string): string {
@@ -65,10 +62,10 @@ const dieBeforeSsPct = (earlyBridge.temp_life_cum_mortality_prob * 100).toFixed(
         {formatCompactDollars(earlyPreset?.parameters.wealth ?? 2_200_000)}
       </p>
       {
-        earlyBridgeStrat && earlySpiaStrat && (
+        earlyFullStrat && (
           <p class="num text-xs text-muted">
-            Bridge + stocks {formatSignedPct(earlyBridgeStrat.aew - 1)} vs. age-50 annuity{" "}
-            {formatSignedPct(earlySpiaStrat.aew - 1)}
+            Suggested age-50 annuity {Math.round((earlyPreset?.optimal.optimal_annuity_share ?? 0) * 100)}%
+            · Full annuity {formatSignedPct(earlyFullStrat.aew - 1)} vs. staying invested
           </p>
         )
       }
@@ -81,8 +78,8 @@ const dieBeforeSsPct = (earlyBridge.temp_life_cum_mortality_prob * 100).toFixed(
           {formatCompactDollars(earlyBridge.tips_bridge_cost)} ({tipsBridgePct}% payout)
         </span>
         <span class="num mt-0.5 block text-xs text-muted">
-          {Math.round(earlyBridge.bridge_share_of_wealth * 100)}% of net worth ·{" "}
-          {formatCompactDollars(earlyBridge.remaining_investable_wealth)} stays in equities
+          {Math.round(earlyBridge.bridge_share_of_wealth * 100)}% of savings ·{" "}
+          {formatCompactDollars(earlyBridge.remaining_investable_wealth)} stays invested
         </span>
       </div>
       <div>
@@ -115,11 +112,11 @@ const dieBeforeSsPct = (earlyBridge.temp_life_cum_mortality_prob * 100).toFixed(
   <div class="prose-editorial mt-10">
     <h2>Why a Risk-Neutral Investor Picks 100% Stocks, and What That Misses</h2>
     <p>
-      Drag the spending-cut slider above all the way left to risk-neutral, and 100% equities wins
-      across typical retirement settings. That result is completely honest. If a retiree cares only
-      about maximizing expected lifetime dollars and treats a 40% spending cut as no worse per
-      dollar than a 40% windfall, the historical equity risk premium overwhelms bond yields and
-      mortality credits alike.
+      Drag the stock-market comfort slider above all the way left to risk-neutral, and 100%
+      equities wins across typical retirement settings. That result is completely honest. If a
+      retiree cares only about maximizing expected lifetime dollars and treats a 40% spending cut
+      as no worse per dollar than a 40% windfall, the historical equity risk premium overwhelms
+      bond yields and mortality credits alike.
     </p>
     <p>
       Real retirements rarely work like a risk-neutral spreadsheet, though, and guaranteed lifetime

@@ -4,9 +4,9 @@ import { createHistoryUrlSync } from "./lib/url-sync";
 import { bindAxisScrub } from "./spia-lab/chart-scrub";
 import {
   DEFAULT_SPIA_PRESET_ID,
-  findWinnerStrategyId,
-  formatShareKpiLabel,
-  formatSignedPct,
+  formatAccountName,
+  formatGuaranteedPaycheck,
+  formatShareKpiValue,
   formatSpiaPresetName,
   formatValuePerDollar,
 } from "./spia-lab/copy";
@@ -40,7 +40,14 @@ import {
   sliderIndexToWealth,
   sliderPosToHealth,
 } from "./spia-lab/scales";
-import type { ColaMode, HealthSweepPoint, Sex, SpiaEvaluation, SpiaParams } from "./spia-lab/types";
+import type {
+  AccountType,
+  ColaMode,
+  HealthSweepPoint,
+  Sex,
+  SpiaEvaluation,
+  SpiaParams,
+} from "./spia-lab/types";
 import {
   isSpiaParamsEqualToPreset,
   parseSpiaUrlState,
@@ -76,6 +83,8 @@ function bindSpiaControls(
     ["spia-ltc-prob", (v) => (state.ltcShockProb = Math.round(v) / 100), true],
     ["spia-gamma", (v) => (state.riskAversion = Math.round(v * 10) / 10), true],
     ["spia-ltc-cost", (v) => (state.ltcShockCost = Math.round(v) * 1_000), true],
+    ["spia-tax-rate", (v) => (state.marginalTaxRate = Math.round(v) / 100), true],
+    ["spia-embedded-gain", (v) => (state.embeddedGainShare = Math.round(v) / 100), true],
     ["spia-real-rate", (v) => (state.realRate = Math.round(v * 100) / 10_000), true],
     ["spia-inflation", (v) => (state.inflationRate = Math.round(v * 100) / 10_000), true],
     ["spia-load", (v) => (state.insurerLoad = Math.round(v * 10) / 1_000), true],
@@ -90,6 +99,15 @@ function bindSpiaControls(
     els.range[id].addEventListener("input", () =>
       onChange(() => assign(Number(els.range[id].value)), invalidatesSweep)
     );
+  }
+
+  for (const btn of els.accountBtns) {
+    btn.addEventListener("click", () => {
+      const acct = btn.dataset.spiaAccount as AccountType | undefined;
+      if (acct && acct !== state.accountType) {
+        onChange(() => (state.accountType = acct), true);
+      }
+    });
   }
 
   els.select["spia-ss-age"].addEventListener("change", () =>
@@ -131,12 +149,9 @@ function bindJumpButtons(onJump: (target: string) => void): void {
   });
 }
 
-function formatAnnouncement(label: string, ev: SpiaEvaluation): string {
-  const winnerId = findWinnerStrategyId(ev.strategies);
-  const winner = ev.strategies.find((s) => s.strategyId === winnerId);
-  const lead = winner ? `${winner.label} leads (${formatSignedPct(winner.aew - 1)}); ` : "";
-  const kpiLabel = formatShareKpiLabel(ev).toLowerCase();
-  return `${label}: ${lead}${kpiLabel} ${Math.round(ev.optimal.optimalAnnuityShare * 100)}%, expected value ${formatValuePerDollar(ev.pricing.mwrBuyer)} per dollar.`;
+function formatAnnouncement(label: string, params: SpiaParams, ev: SpiaEvaluation): string {
+  const paycheck = formatGuaranteedPaycheck(params, ev);
+  return `${label} (${formatAccountName(params.accountType)}): suggested annuity slice ${formatShareKpiValue(ev)}, guaranteed paycheck ${paycheck.value}, after-tax value ${formatValuePerDollar(ev.pricing.afterTaxMwrBuyer)} per dollar.`;
 }
 
 interface ChartScrubState {
@@ -231,6 +246,15 @@ function scrollToSimulator(root: HTMLElement): void {
   sim.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
 }
 
+const JUMP_OVERRIDES: Record<string, { label: string; patch: Partial<SpiaParams> }> = {
+  risk_neutral: { label: "Risk-neutral (100% stocks)", patch: { riskAversion: 0 } },
+  taxable_demo: {
+    label: "Taxable brokerage (40% embedded gain)",
+    patch: { accountType: "taxable", embeddedGainShare: 0.4 },
+  },
+  roth_demo: { label: "Roth IRA", patch: { accountType: "roth_ira" } },
+};
+
 function initSpiaLab(): void {
   const root = document.getElementById("spia-lab");
   const presets = SPIA_RUNTIME_DATA.presets;
@@ -288,7 +312,7 @@ function initSpiaLab(): void {
     if (syncMode !== "none") syncUrlAndReset(syncMode === "immediate");
     if (shouldAnnounce) {
       const label = announceLabel ?? formatSpiaPresetName(activePreset.id, activePreset.short_name);
-      announce(formatAnnouncement(label, out.ev));
+      announce(formatAnnouncement(label, state, out.ev));
     }
   };
 
@@ -300,16 +324,16 @@ function initSpiaLab(): void {
   };
 
   const loadPreset = (presetId: string, scrollToLab = false): void => {
-    const isRiskNeutral = presetId === "risk_neutral";
-    const target = isRiskNeutral ? defaultPreset : presets.find((p) => p.id === presetId);
+    const override = JUMP_OVERRIDES[presetId];
+    const target = override ? defaultPreset : presets.find((p) => p.id === presetId);
     if (!target) return;
     activePreset = target;
-    activePresetId = isRiskNeutral ? null : target.id;
-    Object.assign(state, spiaPresetToParams(target), isRiskNeutral ? { riskAversion: 0 } : {});
+    activePresetId = override ? null : target.id;
+    Object.assign(state, spiaPresetToParams(target), override ? override.patch : {});
     resetScrubs();
     setActivePresetChip(activePresetId);
     syncSpiaControls(els, state);
-    render(true, "immediate", false, isRiskNeutral ? "Risk-neutral (100% stocks)" : undefined);
+    render(true, "immediate", false, override?.label);
     if (scrollToLab) scrollToSimulator(root);
   };
 

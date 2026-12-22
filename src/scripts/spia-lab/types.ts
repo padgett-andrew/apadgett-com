@@ -4,6 +4,8 @@ export type MortalityBasis = "general_pop" | "annuitant";
 
 export type ColaMode = "real_cpi" | "nominal" | "fixed_3pct";
 
+export type AccountType = "traditional_ira" | "taxable" | "roth_ira";
+
 export type StrategyId =
   | "equities_100"
   | "self_insure_60_40"
@@ -40,6 +42,27 @@ export interface SpiaParams {
   ltcShockProb: number;
   ltcShockCost: number;
   planningAge: number;
+  accountType: AccountType;
+  marginalTaxRate: number;
+  embeddedGainShare: number;
+}
+
+export interface TaxProfile {
+  readonly accountType: AccountType;
+  readonly marginalTaxRate: number;
+  readonly ltcgRate: number;
+  readonly embeddedGainShare: number;
+  readonly liquidEquityWeight: number;
+  readonly liquidCeRealReturn: number;
+  readonly reserveRealReturn: number;
+  readonly withdrawalNetFactor: number;
+  readonly bequestNetFactor: number;
+  readonly upfrontTaxRate: number;
+  readonly exclusionRatio: number;
+  readonly basisRecoveryYears: number;
+  readonly spiaPayoutNetFactors: readonly number[];
+  readonly afterTaxMwrBuyer: number;
+  readonly taxSummaryNote: string;
 }
 
 export interface SurvivalCurve {
@@ -82,6 +105,12 @@ export interface SpiaPricing {
   readonly probSurvive85: number;
   readonly probSurvive90: number;
   readonly probSurvive95: number;
+  readonly afterTaxMwrBuyer: number;
+  readonly exclusionRatio: number;
+  readonly basisRecoveryYears: number;
+  readonly upfrontTaxRate: number;
+  readonly ltcgRate: number;
+  readonly taxSummaryNote: string;
 }
 
 export interface EarlyRetirementBridge {
@@ -107,6 +136,11 @@ export interface OptimalResult {
   readonly optimalAnnuityShare: number;
   readonly optimalReserveShare: number;
   readonly optimalDrawdownShare: number;
+  readonly liquidEquityWeight: number;
+  readonly liquidCeRealReturn: number;
+  readonly upfrontTaxCostDollars: number;
+  readonly initialAfterTaxSpiaIncome: number;
+  readonly initialAfterTaxGuaranteedIncome: number;
   readonly aewOptimal: number;
   readonly aewFullSpia: number;
   readonly welfareGainDollars: number;
@@ -141,6 +175,7 @@ export interface HealthSweepPoint {
   readonly healthMultiplier: number;
   readonly expectedAge: number;
   readonly mwrBuyer: number;
+  readonly afterTaxMwrBuyer: number;
   readonly optimalAnnuityShare: number;
   readonly aewOptimal: number;
   readonly lifeExpectancy: number;
