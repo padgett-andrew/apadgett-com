@@ -1,5 +1,4 @@
 ---
-import SpiaEarlyAndRiskEditorial from "./SpiaEarlyAndRiskEditorial.astro";
 import SpiaEditorial from "./SpiaEditorial.astro";
 import SpiaMethodology from "./SpiaMethodology.astro";
 import SpiaProductLandscape from "./SpiaProductLandscape.astro";
@@ -9,22 +8,12 @@ import SpiaTaxSection from "./SpiaTaxSection.astro";
 
 <section
   id="spia-lab"
-  class="space-y-12 sm:space-y-16"
+  class="space-y-12 sm:space-y-14"
   aria-label="Should I Buy an Annuity interactive calculator"
 >
-  <div class="space-y-7">
-    <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
-      All dollar amounts are in today&rsquo;s purchasing power, evaluated on the day you retire.
-      Your current age does not change this snapshot, only your retirement age, investable savings
-      (excluding home equity), spending budget, and tax account.
-    </p>
-
-    <SpiaSimulator />
-  </div>
-
+  <SpiaSimulator />
   <SpiaTaxSection />
   <SpiaEditorial />
-  <SpiaEarlyAndRiskEditorial />
   <SpiaProductLandscape />
   <SpiaMethodology />
 </section>

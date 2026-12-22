@@ -1,6 +1,13 @@
 import { DEFAULT_MORTALITY_ANCHORS, survivalCurve, survivalProbAtAge } from "./mortality";
-import { evaluateSpiaTaxProfile } from "./tax";
-import type { ColaMode, MortalityAnchors, SpiaParams, SpiaPricing, SurvivalCurve } from "./types";
+import { buildPortfolioTaxContext, paramsToBalances, totalWealth } from "./tax";
+import type {
+  AccountType,
+  ColaMode,
+  MortalityAnchors,
+  SpiaParams,
+  SpiaPricing,
+  SurvivalCurve,
+} from "./types";
 
 export const HALF_YEAR = 0.5;
 const FIXED_COLA_3PCT = 0.03;
@@ -127,11 +134,12 @@ function breakevenAge(
 
 function afterTaxBreakevenPvAge(
   params: SpiaParams,
+  primaryAccount: AccountType,
   unitSpia: readonly number[],
   netFactors: readonly number[]
 ): number | null {
   const netOutlay =
-    params.accountType === "traditional_ira" ? Math.max(1 - params.marginalTaxRate, 1e-9) : 1;
+    primaryAccount === "traditional_ira" ? Math.max(1 - params.marginalTaxRate, 1e-9) : 1;
   const discBase = 1 + params.realRate;
   let cumulative = 0;
   for (let t = 0; t < unitSpia.length; t++) {
@@ -144,6 +152,75 @@ function afterTaxBreakevenPvAge(
     cumulative = nextCum;
   }
   return null;
+}
+
+function computePrimaryAfterTaxSummary(
+  params: SpiaParams,
+  curvePop: SurvivalCurve,
+  curveBuyer: SurvivalCurve,
+  curveAnn: SurvivalCurve,
+  marketRate: number
+) {
+  const nYears = curveBuyer.midYearSurvival.length;
+  const unitSpia = realPayoutPathPerDollar(
+    nYears,
+    marketRate,
+    params.colaMode,
+    params.inflationRate
+  );
+  const taxCtx = buildPortfolioTaxContext(
+    paramsToBalances(params),
+    params.marginalTaxRate,
+    params.embeddedGainShare,
+    {
+      realRate: params.realRate,
+      riskAversion: params.riskAversion,
+      marketPayoutRate: marketRate,
+      lifeExpectancyAnnuitant: curveAnn.lifeExpectancy,
+      periodCertainYears: params.periodCertainYears,
+      curveBuyer,
+      unitSpia,
+    }
+  );
+
+  const primary = taxCtx.primaryAccountType;
+  const isTaxPrimary = primary === "taxable";
+  const primaryFactors =
+    primary === "traditional_ira"
+      ? taxCtx.tradSpiaNetFactors
+      : isTaxPrimary
+        ? taxCtx.taxableSpiaNetFactors
+        : taxCtx.rothSpiaNetFactors;
+  const afterTaxMwrBuyer =
+    primary === "traditional_ira"
+      ? taxCtx.mwrAfterTaxTrad
+      : isTaxPrimary
+        ? taxCtx.mwrAfterTaxTaxable
+        : taxCtx.mwrAfterTaxRoth;
+
+  const discReal = 1 + params.realRate;
+  let pvAfterTaxPop = 0;
+  for (let t = 0; t < nYears; t++) {
+    const payProb = t < params.periodCertainYears ? 1 : (curvePop.midYearSurvival[t] ?? 0);
+    pvAfterTaxPop +=
+      payProb * (unitSpia[t] ?? 0) * (primaryFactors[t] ?? 1) * discReal ** -(t + HALF_YEAR);
+  }
+  const afterTaxMwrGeneralPop =
+    primary === "traditional_ira"
+      ? pvAfterTaxPop / Math.max(1 - params.marginalTaxRate, 1e-9)
+      : pvAfterTaxPop;
+
+  return {
+    afterTaxMwrBuyer,
+    afterTaxMwrGeneralPop,
+    afterTaxBreakevenPvAge: afterTaxBreakevenPvAge(params, primary, unitSpia, primaryFactors),
+    exclusionRatio: isTaxPrimary ? taxCtx.exclusionRatio : 0,
+    basisRecoveryYears: isTaxPrimary ? taxCtx.basisRecoveryYears : 0,
+    upfrontTaxRate: isTaxPrimary ? taxCtx.taxableUpfrontRate : 0,
+    taxableUpfrontRate: taxCtx.taxableUpfrontRate,
+    ltcgRate: taxCtx.ltcgRate,
+    taxSummaryNote: taxCtx.taxSummaryNote,
+  };
 }
 
 export function priceSpia(
@@ -188,51 +265,20 @@ export function priceSpia(
   const tipsYears = Math.max(1, params.planningAge - params.purchaseAge);
   const tipsRate = 1 / tipsLadderPvFactor(tipsYears, params.realRate);
   const creditBoost = marketRate - tipsRate;
+  const wealth = totalWealth(params);
 
   const mwrFair = 1;
   const mwrAnn = 1 - params.insurerLoad;
   const mwrPop = marketRate * pvPop;
   const mwrBuyer = marketRate * pvBuyer;
-
   const nYears = curveBuyer.midYearSurvival.length;
-  const unitSpia = realPayoutPathPerDollar(
-    nYears,
-    marketRate,
-    params.colaMode,
-    params.inflationRate
+  const taxSummary = computePrimaryAfterTaxSummary(
+    params,
+    curvePop,
+    curveBuyer,
+    curveAnn,
+    marketRate
   );
-  const taxProf = evaluateSpiaTaxProfile(
-    {
-      accountType: params.accountType,
-      marginalTaxRate: params.marginalTaxRate,
-      embeddedGainShare: params.embeddedGainShare,
-    },
-    {
-      realRate: params.realRate,
-      riskAversion: params.riskAversion,
-      marketPayoutRate: marketRate,
-      lifeExpectancyAnnuitant: curveAnn.lifeExpectancy,
-      periodCertainYears: params.periodCertainYears,
-      curveBuyer,
-      unitSpia,
-    }
-  );
-
-  const discReal = 1 + params.realRate;
-  let pvAfterTaxPop = 0;
-  for (let t = 0; t < nYears; t++) {
-    const payProb = t < params.periodCertainYears ? 1 : (curvePop.midYearSurvival[t] ?? 0);
-    pvAfterTaxPop +=
-      payProb *
-      (unitSpia[t] ?? 0) *
-      (taxProf.spiaPayoutNetFactors[t] ?? 1) *
-      discReal ** -(t + HALF_YEAR);
-  }
-  const afterTaxMwrGeneralPop =
-    params.accountType === "traditional_ira"
-      ? pvAfterTaxPop / Math.max(1 - params.marginalTaxRate, 1e-9)
-      : pvAfterTaxPop;
-  const bePvAfterTax = afterTaxBreakevenPvAge(params, unitSpia, taxProf.spiaPayoutNetFactors);
 
   const beReal = breakevenAge(params, marketRate, false, nYears);
   const bePv = breakevenAge(params, marketRate, true, nYears);
@@ -249,7 +295,7 @@ export function priceSpia(
     annualInitialIncomePer100k: marketRate * UNIT_PREMIUM,
     tipsLadderPayoutRate: tipsRate,
     mortalityCreditRateBoost: creditBoost,
-    mortalityCreditAnnualDollars: creditBoost * params.wealth,
+    mortalityCreditAnnualDollars: creditBoost * wealth,
     mwrActuariallyFair: mwrFair,
     mwrAnnuitant: mwrAnn,
     mwrGeneralPop: mwrPop,
@@ -266,13 +312,6 @@ export function priceSpia(
     probSurvive85: curveBuyer.probSurvive85,
     probSurvive90: curveBuyer.probSurvive90,
     probSurvive95: curveBuyer.probSurvive95,
-    afterTaxMwrBuyer: taxProf.afterTaxMwrBuyer,
-    afterTaxMwrGeneralPop,
-    afterTaxBreakevenPvAge: bePvAfterTax,
-    exclusionRatio: taxProf.exclusionRatio,
-    basisRecoveryYears: taxProf.basisRecoveryYears,
-    upfrontTaxRate: taxProf.upfrontTaxRate,
-    ltcgRate: taxProf.ltcgRate,
-    taxSummaryNote: taxProf.taxSummaryNote,
+    ...taxSummary,
   };
 }

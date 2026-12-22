@@ -24,10 +24,18 @@ export interface MortalityAnchors {
   readonly annuitant_female_qx: readonly number[];
 }
 
+export interface AccountBalances {
+  readonly traditional: number;
+  readonly taxable: number;
+  readonly roth: number;
+}
+
 export interface SpiaParams {
   purchaseAge: number;
   sex: Sex;
-  wealth: number;
+  traditionalBalance: number;
+  taxableBalance: number;
+  rothBalance: number;
   targetAnnualSpending: number;
   ssAnnualReal: number;
   ssStartAge: number;
@@ -42,26 +50,49 @@ export interface SpiaParams {
   ltcShockProb: number;
   ltcShockCost: number;
   planningAge: number;
-  accountType: AccountType;
   marginalTaxRate: number;
   embeddedGainShare: number;
 }
 
-export interface TaxProfile {
-  readonly accountType: AccountType;
+export interface LiquidBucketProfile {
+  readonly withdrawalNetFactor: number;
+  readonly bequestNetFactor: number;
+  readonly liquidCeRealReturn: number;
+  readonly reserveRealReturn: number;
+  readonly taxableAfterTaxWeight: number;
+}
+
+export interface AnnuityFundingSplit {
+  readonly traditional: number;
+  readonly taxable: number;
+  readonly roth: number;
+  readonly liquidTraditional: number;
+  readonly liquidTaxable: number;
+  readonly liquidRoth: number;
+  readonly upfrontTaxDollars: number;
+  readonly effectiveAfterTaxMwr: number;
+}
+
+export interface PortfolioTaxContext {
+  readonly balances: AccountBalances;
+  readonly totalWealth: number;
+  readonly primaryAccountType: AccountType;
   readonly marginalTaxRate: number;
   readonly ltcgRate: number;
   readonly embeddedGainShare: number;
-  readonly liquidEquityWeight: number;
-  readonly liquidCeRealReturn: number;
-  readonly reserveRealReturn: number;
-  readonly withdrawalNetFactor: number;
-  readonly bequestNetFactor: number;
-  readonly upfrontTaxRate: number;
+  readonly realRate: number;
+  readonly riskAversion: number;
+  readonly taxableUpfrontRate: number;
   readonly exclusionRatio: number;
   readonly basisRecoveryYears: number;
-  readonly spiaPayoutNetFactors: readonly number[];
-  readonly afterTaxMwrBuyer: number;
+  readonly liquidEquityWeight: number;
+  readonly tradSpiaNetFactors: readonly number[];
+  readonly taxableSpiaNetFactors: readonly number[];
+  readonly rothSpiaNetFactors: readonly number[];
+  readonly mwrAfterTaxTrad: number;
+  readonly mwrAfterTaxTaxable: number;
+  readonly mwrAfterTaxRoth: number;
+  readonly baseLiquid: LiquidBucketProfile;
   readonly taxSummaryNote: string;
 }
 
@@ -111,6 +142,7 @@ export interface SpiaPricing {
   readonly exclusionRatio: number;
   readonly basisRecoveryYears: number;
   readonly upfrontTaxRate: number;
+  readonly taxableUpfrontRate: number;
   readonly ltcgRate: number;
   readonly taxSummaryNote: string;
 }
@@ -139,6 +171,13 @@ export interface OptimalResult {
   readonly optimalReserveShare: number;
   readonly optimalDrawdownShare: number;
   readonly baseReserveShare: number;
+  readonly annuityTraditionalDollars: number;
+  readonly annuityTaxableDollars: number;
+  readonly annuityRothDollars: number;
+  readonly liquidTraditionalDollars: number;
+  readonly liquidTaxableDollars: number;
+  readonly liquidRothDollars: number;
+  readonly effectiveAfterTaxMwr: number;
   readonly liquidEquityWeight: number;
   readonly liquidCeRealReturn: number;
   readonly upfrontTaxCostDollars: number;
@@ -163,50 +202,28 @@ export interface StrategySummary {
   readonly shortfallAge: number | null;
 }
 
-export interface TrajectoryPoint {
-  readonly age: number;
-  readonly survivalBuyer: number;
-  readonly survivalGeneralPop: number;
-  readonly incomeTipsLadder: number;
-  readonly incomePreSsBridge: number | null;
-  readonly incomeBaseNoAnnuity: number;
-  readonly incomeOptimalSpia: number;
-  readonly incomeFullSpia: number;
-  readonly incomeSsFloor: number;
-}
-
-export interface HealthSweepPoint {
-  readonly healthMultiplier: number;
-  readonly expectedAge: number;
-  readonly mwrBuyer: number;
-  readonly afterTaxMwrBuyer: number;
-  readonly optimalAnnuityShare: number;
-  readonly aewOptimal: number;
-  readonly lifeExpectancy: number;
-  readonly breakevenPvAge: number;
-}
-
 export interface SpiaEvaluation {
+  readonly totalWealth: number;
   readonly pricing: SpiaPricing;
   readonly optimal: OptimalResult;
-  readonly baseStrategy: StrategySummary;
   readonly strategies: readonly StrategySummary[];
-  readonly trajectory: readonly TrajectoryPoint[];
   readonly earlyBridge: EarlyRetirementBridge | null;
 }
 
-export interface PayoffCurveData {
-  readonly sp500_total_return: readonly number[];
-  readonly index_fund: readonly number[];
-  readonly rila_10_buffer: readonly number[];
-  readonly fia_0_floor: readonly number[];
-  readonly fixed_treasury: readonly number[];
+export type SparklineKey =
+  "traditional" | "taxable" | "roth" | "age" | "spending" | "ss" | "health";
+
+export interface SparklinePoint {
+  readonly xFrac: number;
+  readonly annuityDollars: number;
 }
 
-export interface PayoffPoint {
-  readonly sp500TotalReturn: number;
-  readonly indexFund: number;
-  readonly rilaBuffer: number;
-  readonly fiaFloor: number;
-  readonly fixedTreasury: number;
+export interface SparklineSeries {
+  readonly key: SparklineKey;
+  readonly points: readonly SparklinePoint[];
+  readonly currentXFrac: number;
+  readonly currentDollars: number;
+  readonly maxDollars: number;
+  readonly refXFrac?: number;
+  readonly refLabel?: string;
 }

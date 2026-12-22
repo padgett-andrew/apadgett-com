@@ -5,7 +5,6 @@ import { bindCopyLinkButton } from "../src/scripts/lib/a11y";
 import { createHistoryUrlSync } from "../src/scripts/lib/url-sync";
 import { pickLargestSrcsetUrl, resolveTriggerImage } from "../src/scripts/project-lightbox";
 import { bindRegimeChartScrub } from "../src/scripts/screening-lab/regime-curve-scrub";
-import { bindAxisScrub } from "../src/scripts/spia-lab/chart-scrub";
 import {
   bindCalibrationChartScrub,
   bindEwpaChartScrub,
@@ -191,27 +190,6 @@ describe("Chart scrub pointer guards, touch axis lock, and pin cleanup", () => {
     regimeSvg.dispatch("pointerup", { pointerType: "mouse", button: 2, clientX: 200 });
     expect(regimeScrubs).toEqual([]);
     expect(regimeApplies).toEqual([]);
-
-    // Same pointer guards on Study 03 SPIA chart scrubber
-    const spiaSvg = new MockNode();
-    const spiaApplies: number[] = [];
-    const spiaScrubs: Array<number | null> = [];
-    bindAxisScrub<number>(spiaSvg as unknown as SVGSVGElement, {
-      getGeometry: () => ({ W: 400, padL: 0, plotW: 400 }),
-      fracToValue: (frac) => Math.round(65 + frac * 35),
-      getCurrentValue: () => 85,
-      getScrubValue: () => null,
-      stepValue: () => null,
-      isSameValue: (a, b) => a === b,
-      onScrub: (v) => spiaScrubs.push(v),
-      onApply: (v) => spiaApplies.push(v),
-    });
-
-    spiaSvg.dispatch("pointerup", { pointerType: "mouse", button: 0, clientX: 200 });
-    spiaSvg.dispatch("pointerdown", { pointerType: "mouse", button: 2, clientX: 200 });
-    spiaSvg.dispatch("pointerup", { pointerType: "mouse", button: 2, clientX: 200 });
-    expect(spiaScrubs).toEqual([]);
-    expect(spiaApplies).toEqual([]);
   });
 
   it("ignores vertical touch scrolling on calibration chart and focuses on tap or horizontal scrub", () => {

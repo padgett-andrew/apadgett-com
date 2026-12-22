@@ -1,6 +1,6 @@
 import { BRIDGE_GROWTH_PREMIUM, BRIDGE_GROWTH_VOL, evaluateEarlyRetirementBridge } from "./bridge";
-import { optimizeAnnuitization, solveAew } from "./lifecycle";
-import { DEFAULT_MORTALITY_ANCHORS, survivalCurve } from "./mortality";
+import { optimizeAnnuitization, quickRecommendedAnnuityDollars, solveAew } from "./lifecycle";
+import { DEFAULT_MORTALITY_ANCHORS } from "./mortality";
 import { HALF_YEAR, priceSpia, tipsLadderPvFactor } from "./pricing";
 import {
   EQUITY_100_PREMIUM,
@@ -10,15 +10,14 @@ import {
   PORTFOLIO_60_40_VOL,
   portfolioTaxDrag,
   RISK_NEUTRAL_EPS,
+  totalWealth,
 } from "./tax";
 import type {
-  HealthSweepPoint,
   MortalityAnchors,
   SpiaEvaluation,
   SpiaParams,
   StrategyId,
   StrategySummary,
-  TrajectoryPoint,
 } from "./types";
 import { type LifecycleContext, type PathResult, scoreLifecyclePath } from "./utility";
 
@@ -28,11 +27,6 @@ const BRIDGE_GROWTH_EQUITY_WEIGHT = 0.8;
 const MIN_AMORT_HORIZON = 10;
 const MIN_CE_RETURN = -0.9;
 const MIN_HALF_GROWTH = 0.3;
-const TRAJECTORY_MAX_AGE = 100;
-
-const HEALTH_SWEEP_GRID: readonly number[] = [
-  0.25, 0.3, 0.36, 0.43, 0.52, 0.62, 0.74, 0.87, 1.0, 1.18, 1.4, 1.67, 2.0, 2.45, 3.0, 3.5,
-];
 
 function simulateTargetPortfolio(
   ctx: LifecycleContext,
@@ -41,12 +35,15 @@ function simulateTargetPortfolio(
   equityWeight: number
 ): PathResult {
   const p = ctx.params;
-  const wNet = ctx.tax.withdrawalNetFactor;
+  const baseLiq = ctx.portfolioTax.baseLiquid;
+  const wNet = baseLiq.withdrawalNetFactor;
   const n = ctx.curve.midYearSurvival.length;
-  const drag = portfolioTaxDrag(p.accountType, equityWeight, p.realRate, p.marginalTaxRate);
+  const drag =
+    baseLiq.taxableAfterTaxWeight *
+    portfolioTaxDrag("taxable", equityWeight, p.realRate, p.marginalTaxRate);
   const rCe = mertonAfterTaxCeReturn(p.realRate, p.riskAversion, equityPremium, volatility, drag);
   const halfGrowth = rCe > MIN_CE_RETURN ? (1 + rCe) ** HALF_YEAR : MIN_HALF_GROWTH;
-  let bal = p.wealth;
+  let bal = ctx.totalWealth;
   const cons: number[] = [];
   const liq: number[] = [];
   let shortfallAge: number | null = null;
@@ -74,7 +71,13 @@ function simulateTargetPortfolio(
     cons.push(ssT + drawNet);
   }
 
-  const scored = scoreLifecyclePath(ctx, cons, liq, 0, new Array<number>(n).fill(0));
+  const scored = scoreLifecyclePath(ctx, {
+    cons,
+    bDrawGross: liq,
+    reserveWealthGross: 0,
+    guarPvs: new Array<number>(n).fill(0),
+    liquidProfile: baseLiq,
+  });
   return {
     utility: scored.utility,
     consumption: cons,
@@ -99,17 +102,18 @@ function desiredTipsDrawNet(
 
 function simulateTipsLadder(ctx: LifecycleContext): PathResult {
   const p = ctx.params;
-  const wNet = ctx.tax.withdrawalNetFactor;
-  const rRes = ctx.tax.reserveRealReturn;
+  const baseLiq = ctx.portfolioTax.baseLiquid;
+  const wNet = baseLiq.withdrawalNetFactor;
+  const rRes = baseLiq.reserveRealReturn;
   const n = ctx.curve.midYearSurvival.length;
   const tipsYears = Math.max(1, p.planningAge - p.purchaseAge);
   const bridgeYears = Math.max(0, Math.min(tipsYears, p.ssStartAge - p.purchaseAge));
   const pvAll = tipsLadderPvFactor(tipsYears, rRes);
   const pvBridge = bridgeYears > 0 ? tipsLadderPvFactor(bridgeYears, rRes) : 0;
-  const wAfter = p.wealth * wNet;
+  const wAfter = ctx.totalWealth * wNet;
   const cLevel = (wAfter + p.ssAnnualReal * (pvAll - pvBridge)) / pvAll;
 
-  let bal = p.wealth;
+  let bal = ctx.totalWealth;
   const cons: number[] = [];
   const liq: number[] = [];
   let shortfallAge: number | null = null;
@@ -140,7 +144,13 @@ function simulateTipsLadder(ctx: LifecycleContext): PathResult {
     cons.push(ssT + drawGross * wNet);
   }
 
-  const scored = scoreLifecyclePath(ctx, cons, liq, 0, new Array<number>(n).fill(0));
+  const scored = scoreLifecyclePath(ctx, {
+    cons,
+    bDrawGross: liq,
+    reserveWealthGross: 0,
+    guarPvs: new Array<number>(n).fill(0),
+    liquidProfile: baseLiq,
+  });
   return {
     utility: scored.utility,
     consumption: cons,
@@ -152,23 +162,21 @@ function simulateTipsLadder(ctx: LifecycleContext): PathResult {
 
 function simulatePreSsBridge(ctx: LifecycleContext): PathResult {
   const p = ctx.params;
-  const wNet = ctx.tax.withdrawalNetFactor;
-  const rRes = ctx.tax.reserveRealReturn;
+  const baseLiq = ctx.portfolioTax.baseLiquid;
+  const wNet = baseLiq.withdrawalNetFactor;
+  const rRes = baseLiq.reserveRealReturn;
   const n = ctx.curve.midYearSurvival.length;
   const bridgeYears = Math.max(1, p.ssStartAge - p.purchaseAge);
   const pvBridge = tipsLadderPvFactor(bridgeYears, rRes);
   const bridgeAnnualNet =
     p.ssAnnualReal > 0 ? Math.min(p.targetAnnualSpending, p.ssAnnualReal) : p.targetAnnualSpending;
-  let bridgeBal = Math.min(p.wealth, (bridgeAnnualNet / wNet) * pvBridge);
+  let bridgeBal = Math.min(ctx.totalWealth, (bridgeAnnualNet / wNet) * pvBridge);
   const bridgePayGross = bridgeBal / pvBridge;
-  let growthBal = Math.max(0, p.wealth - bridgeBal);
+  let growthBal = Math.max(0, ctx.totalWealth - bridgeBal);
 
-  const growthDrag = portfolioTaxDrag(
-    p.accountType,
-    BRIDGE_GROWTH_EQUITY_WEIGHT,
-    p.realRate,
-    p.marginalTaxRate
-  );
+  const growthDrag =
+    baseLiq.taxableAfterTaxWeight *
+    portfolioTaxDrag("taxable", BRIDGE_GROWTH_EQUITY_WEIGHT, p.realRate, p.marginalTaxRate);
   const rCeG = mertonAfterTaxCeReturn(
     p.realRate,
     p.riskAversion,
@@ -219,7 +227,13 @@ function simulatePreSsBridge(ctx: LifecycleContext): PathResult {
     cons.push(totalInc);
   }
 
-  const scored = scoreLifecyclePath(ctx, cons, liq, 0, new Array<number>(n).fill(0));
+  const scored = scoreLifecyclePath(ctx, {
+    cons,
+    bDrawGross: liq,
+    reserveWealthGross: 0,
+    guarPvs: new Array<number>(n).fill(0),
+    liquidProfile: baseLiq,
+  });
   return {
     utility: scored.utility,
     consumption: cons,
@@ -229,26 +243,58 @@ function simulatePreSsBridge(ctx: LifecycleContext): PathResult {
   };
 }
 
-function formatPartialStrategyLabel(optPct: number, isOptWinner: boolean): string {
-  if (optPct === 0) return "Stay invested (0% annuity)";
-  if (isOptWinner) return `Suggested split (${optPct}%)`;
-  if (optPct === 100) return "Full annuity (100%)";
-  return `Partial annuity (${optPct}%)`;
-}
-
 export function evaluateSpia(
   params: SpiaParams,
-  anchors: MortalityAnchors = DEFAULT_MORTALITY_ANCHORS
+  anchors: MortalityAnchors = DEFAULT_MORTALITY_ANCHORS,
+  includeStrategies = false
 ): SpiaEvaluation {
+  const wealth = totalWealth(params);
   const pricing = priceSpia(params, anchors);
+  const earlyBridge = evaluateEarlyRetirementBridge(params, anchors);
+
+  if (wealth < 10_000) {
+    return {
+      totalWealth: wealth,
+      pricing,
+      optimal: {
+        optimalAnnuityShare: 0,
+        optimalReserveShare: 0,
+        optimalDrawdownShare: 0,
+        baseReserveShare: 0,
+        annuityTraditionalDollars: 0,
+        annuityTaxableDollars: 0,
+        annuityRothDollars: 0,
+        liquidTraditionalDollars: params.traditionalBalance,
+        liquidTaxableDollars: params.taxableBalance,
+        liquidRothDollars: params.rothBalance,
+        effectiveAfterTaxMwr: pricing.afterTaxMwrBuyer,
+        liquidEquityWeight: 0.6,
+        liquidCeRealReturn: params.realRate,
+        upfrontTaxCostDollars: 0,
+        initialAfterTaxSpiaIncome: 0,
+        initialAfterTaxGuaranteedIncome:
+          params.purchaseAge >= params.ssStartAge ? params.ssAnnualReal : 0,
+        aewOptimal: 1,
+        aewFullSpia: 1,
+        welfareGainDollars: 0,
+        guaranteedFloorShareAt85: 0,
+      },
+      strategies: [],
+      earlyBridge,
+    };
+  }
+
   const { optimal, optPath, fullPath, basePath, ctx } = optimizeAnnuitization(
     params,
     pricing,
     anchors,
+    includeStrategies,
     true
   );
-  const curvePop = survivalCurve(params.purchaseAge, params.sex, "general_pop", 1, anchors);
-  const earlyBridge = evaluateEarlyRetirementBridge(params, anchors);
+
+  if (!includeStrategies) {
+    return { totalWealth: wealth, pricing, optimal, strategies: [], earlyBridge };
+  }
 
   const pathEq = simulateTargetPortfolio(
     ctx,
@@ -300,18 +346,6 @@ export function evaluateSpia(
         : null,
   });
 
-  const optPct = Math.round(optimal.optimalAnnuityShare * 100);
-  const bestAew = Math.max(
-    aewEq,
-    aew6040,
-    aewBridge ?? aewTips,
-    optimal.aewOptimal,
-    optimal.aewFullSpia
-  );
-  const isOptWinner =
-    optimal.aewOptimal >= bestAew - 1e-9 && (optimal.aewOptimal - 1) * 100 >= 0.4 && optPct >= 5;
-  const optLabel = formatPartialStrategyLabel(optPct, isOptWinner);
-
   const midRow =
     pathBridge !== null && aewBridge !== null
       ? row(
@@ -323,62 +357,28 @@ export function evaluateSpia(
         )
       : row("tips_ladder", `Bond ladder to ${params.planningAge}`, 0, pathTips, aewTips);
 
-  const baseStrategy = row("optimal_partial_spia", "Stay invested (0% annuity)", 0, basePath, 1);
-
   const strategies: StrategySummary[] = [
     row("equities_100", "100% equities", 0, pathEq, aewEq),
     row("self_insure_60_40", "60/40 portfolio", 0, path6040, aew6040),
     midRow,
-    row("optimal_partial_spia", optLabel, optimal.optimalAnnuityShare, optPath, optimal.aewOptimal),
+    row(
+      "optimal_partial_spia",
+      `Suggested split (${Math.round(optimal.optimalAnnuityShare * 100)}%)`,
+      optimal.optimalAnnuityShare,
+      optPath,
+      optimal.aewOptimal
+    ),
     row("full_spia", "Full annuity (100%)", 1, fullPath, optimal.aewFullSpia),
   ];
 
-  const endAge = Math.min(TRAJECTORY_MAX_AGE, params.purchaseAge + n - 1);
-  const nTraj = endAge - params.purchaseAge + 1;
-  const trajectory: TrajectoryPoint[] = [];
-  for (let t = 0; t < nTraj; t++) {
-    trajectory.push({
-      age: params.purchaseAge + t,
-      survivalBuyer: ctx.curve.survival[t] ?? 0,
-      survivalGeneralPop: curvePop.survival[t] ?? 0,
-      incomeTipsLadder: pathTips.consumption[t] ?? 0,
-      incomePreSsBridge: pathBridge ? (pathBridge.consumption[t] ?? 0) : null,
-      incomeBaseNoAnnuity: basePath.consumption[t] ?? 0,
-      incomeOptimalSpia: optPath.consumption[t] ?? 0,
-      incomeFullSpia: fullPath.consumption[t] ?? 0,
-      incomeSsFloor: ctx.ssFlows[t] ?? 0,
-    });
-  }
-
-  return { pricing, optimal, baseStrategy, strategies, trajectory, earlyBridge };
+  return { totalWealth: wealth, pricing, optimal, strategies, earlyBridge };
 }
 
-export function evaluateHealthPoint(
+export function evaluateQuickAnnuityDollars(
   params: SpiaParams,
-  healthMultiplier: number,
-  anchors: MortalityAnchors = DEFAULT_MORTALITY_ANCHORS,
-  computeAew = true
-): HealthSweepPoint {
-  const pH: SpiaParams = { ...params, healthMultiplier };
-  const pr = priceSpia(pH, anchors);
-  const { optimal } = optimizeAnnuitization(pH, pr, anchors, false, computeAew);
-  return {
-    healthMultiplier,
-    expectedAge: params.purchaseAge + pr.lifeExpectancyBuyer,
-    mwrBuyer: pr.mwrBuyer,
-    afterTaxMwrBuyer: pr.afterTaxMwrBuyer,
-    optimalAnnuityShare: optimal.optimalAnnuityShare,
-    aewOptimal: optimal.aewOptimal,
-    lifeExpectancy: pr.lifeExpectancyBuyer,
-    breakevenPvAge: pr.breakevenPvAge,
-  };
-}
-
-export function buildHealthSweep(
-  params: SpiaParams,
-  grid: readonly number[] = HEALTH_SWEEP_GRID,
-  anchors: MortalityAnchors = DEFAULT_MORTALITY_ANCHORS,
-  computeAew = true
-): HealthSweepPoint[] {
-  return grid.map((h) => evaluateHealthPoint(params, h, anchors, computeAew));
+  anchors: MortalityAnchors = DEFAULT_MORTALITY_ANCHORS
+): number {
+  if (totalWealth(params) < 10_000) return 0;
+  const pricing = priceSpia(params, anchors);
+  return quickRecommendedAnnuityDollars(params, pricing, anchors);
 }

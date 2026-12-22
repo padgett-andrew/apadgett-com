@@ -1,209 +1,195 @@
 import {
-  findWinnerStrategyId,
   formatCompactDollars,
   formatDollars,
-  formatSignedPct,
   formatValuePerDollar,
   isAnnuityRecommended,
 } from "./copy";
 import { RISK_NEUTRAL_EPS } from "./tax";
-import type { ColaMode, SpiaEvaluation, SpiaParams, StrategyId } from "./types";
+import type { SpiaEvaluation, SpiaParams } from "./types";
 
-interface VerdictContext {
-  readonly sharePct: number;
-  readonly liquidPct: number;
-  readonly gainFrac: number;
-  readonly colaPhrase: string;
-  readonly isFullAnnuity: boolean;
-  readonly annuityAmt: number;
-  readonly liquidAmt: number;
-  readonly annuityPaycheckNet: number;
-  readonly ssClause: string;
-  readonly winnerId: StrategyId;
-  readonly eqPct: number;
-  readonly bondPct: number;
-}
-
-function formatColaPhrase(mode: ColaMode): string {
-  if (mode === "real_cpi") return "an inflation-adjusted";
-  if (mode === "fixed_3pct") return "a 3% annual step-up";
-  return "a fixed-dollar";
-}
-
-function indefiniteArticle(numText: string): string {
-  return /^(?:8|11|18)\b/.test(numText) ? "an" : "a";
-}
-
-function joinReasonList(items: readonly string[]): string {
+function joinReasons(items: readonly string[]): string {
   if (items.length === 0) return "";
   if (items.length === 1) return items[0] ?? "";
   if (items.length === 2) return `${items[0]} and ${items[1]}`;
   return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 }
 
-function buildTaxClause(params: SpiaParams, ev: SpiaEvaluation): string {
-  if (params.accountType === "traditional_ira") {
-    return "From a Traditional IRA, switching pays $0 upfront tax";
-  }
-  if (params.accountType === "roth_ira") {
-    return "In a Roth IRA, payouts are tax-free, though keeping Roth dollars in stocks is usually more valuable if you also hold a Traditional IRA";
-  }
-  if (ev.pricing.upfrontTaxRate > 0.0005) {
-    const taxPct = (ev.pricing.upfrontTaxRate * 100).toFixed(1);
-    return `Selling appreciated taxable shares triggers ${indefiniteArticle(taxPct)} ${taxPct}% upfront capital-gains tax`;
-  }
-  if (ev.pricing.ltcgRate <= 0) {
-    return "In the 0% long-term capital-gains bracket, upfront tax is $0";
-  }
-  return "In a taxable account without embedded gains, upfront tax is $0";
-}
-
-function buildVerdictContext(params: SpiaParams, ev: SpiaEvaluation): VerdictContext {
-  const sharePct = Math.round(ev.optimal.optimalAnnuityShare * 100);
-  const isFullAnnuity = sharePct >= 100;
-  const annuityAmt = isFullAnnuity ? params.wealth : params.wealth * ev.optimal.optimalAnnuityShare;
-  const winnerId = findWinnerStrategyId(ev.strategies);
-  const ssTiming =
-    params.purchaseAge < params.ssStartAge ? ` starting at age ${params.ssStartAge}` : "";
-  const eqPct = Math.round(ev.optimal.liquidEquityWeight * 100);
-  return {
-    sharePct,
-    liquidPct: Math.max(0, 100 - sharePct),
-    gainFrac: ev.optimal.aewOptimal - 1,
-    colaPhrase: formatColaPhrase(params.colaMode),
-    isFullAnnuity,
-    annuityAmt,
-    liquidAmt: isFullAnnuity ? 0 : params.wealth * (1 - ev.optimal.optimalAnnuityShare),
-    annuityPaycheckNet: ev.optimal.initialAfterTaxSpiaIncome,
-    ssClause:
-      params.ssAnnualReal >= 500
-        ? ` on top of ${formatDollars(params.ssAnnualReal)}/yr in Social Security${ssTiming}`
-        : "",
-    winnerId,
-    eqPct,
-    bondPct: Math.max(0, 100 - eqPct),
-  };
-}
-
-function buildEarlyOrBridgeVerdict(
-  params: SpiaParams,
-  ev: SpiaEvaluation,
-  ctx: VerdictContext,
-  activePresetId: string | null
-): { headline: string; summary: string } | null {
-  if (activePresetId === "social_security_bridge" && params.purchaseAge < params.ssStartAge) {
-    if (isAnnuityRecommended(ev)) {
-      return {
-        headline: `Delay Social Security to ${params.ssStartAge} first, then consider a ${ctx.sharePct}% private annuity.`,
-        summary: `Bridging to age ${params.ssStartAge} buys a higher inflation-adjusted lifetime return than any private insurer offers. After securing that floor, putting ${formatCompactDollars(ctx.annuityAmt)} into ${ctx.colaPhrase} contract adds ${formatDollars(ctx.annuityPaycheckNet)}/yr after tax while keeping ${formatCompactDollars(ctx.liquidAmt)} invested and liquid.`,
-      };
-    }
-    return {
-      headline: `Delay Social Security to age ${params.ssStartAge} first and skip a private annuity.`,
-      summary: `Bridging to age ${params.ssStartAge} earns a higher inflation-adjusted return than any private insurer offers. Once that ${formatDollars(params.ssAnnualReal)}/yr public paycheck is secured, staying invested without a private annuity delivers essentially the same lifetime value.`,
-    };
-  }
-
-  if (ev.earlyBridge !== null && params.purchaseAge <= 60 && !isAnnuityRecommended(ev)) {
-    const br = ev.earlyBridge;
-    const taxPct = (ev.pricing.upfrontTaxRate * 100).toFixed(1);
-    const taxNote =
-      params.accountType === "taxable" && ev.pricing.upfrontTaxRate > 0.0005
-        ? ` and selling appreciated shares triggers ${indefiniteArticle(taxPct)} ${taxPct}% upfront tax`
-        : "";
-    return {
-      headline: `Skip an annuity at age ${br.purchaseAge}; bridge to Social Security with Treasuries and stay invested.`,
-      summary: `Mortality pooling barely pays before age ${br.ssStartAge}${taxNote}. Covering the ${br.bridgeYears}-year gap with inflation-protected Treasuries lets the rest of your ${formatCompactDollars(params.wealth)} compound in a ${ctx.eqPct}/${ctx.bondPct} portfolio.`,
-    };
-  }
-
-  return null;
+export interface SpiaVerdictCopy {
+  readonly headline: string;
+  readonly summary: string;
+  readonly mobileShort: string;
 }
 
 function buildSkipVerdict(
   params: SpiaParams,
   ev: SpiaEvaluation,
-  ctx: VerdictContext
-): { headline: string; summary: string } | null {
-  if (isAnnuityRecommended(ev)) return null;
+  activePresetId: string | null
+): SpiaVerdictCopy {
+  const wealth = ev.totalWealth;
 
-  const allCareCash = ev.optimal.baseReserveShare >= 0.995;
-  const keepPhrase = allCareCash
-    ? "in safe care cash"
-    : `in a ${ctx.eqPct}/${ctx.bondPct} portfolio with cash reserves`;
+  if (params.riskAversion < RISK_NEUTRAL_EPS) {
+    return {
+      headline: "Stay 100% in stocks and skip an annuity.",
+      summary:
+        "If market swings and spending cuts do not bother you, staying all in stocks beats locking cash into an annuity on expected wealth.",
+      mobileShort: "Skip · 100% stocks",
+    };
+  }
+
+  if (activePresetId === "social_security_bridge" && params.purchaseAge < params.ssStartAge) {
+    return {
+      headline: `Delay Social Security to age ${params.ssStartAge} first.`,
+      summary: `Bridging to age ${params.ssStartAge} earns more inflation-adjusted income per dollar than a private insurer offers. Once that ${formatDollars(params.ssAnnualReal)}/yr public floor is locked in, keeping your ${formatCompactDollars(wealth)} invested works just as well.`,
+      mobileShort: `Delay SS to age ${params.ssStartAge}`,
+    };
+  }
+
+  if (ev.earlyBridge !== null && params.purchaseAge <= 60) {
+    const br = ev.earlyBridge;
+    const bridgeFits = br.tipsBridgeCost <= wealth;
+    const bridgePhrase = bridgeFits
+      ? `Cover ages ${br.purchaseAge}–${br.ssStartAge} with ${formatCompactDollars(br.tipsBridgeCost)} in inflation-protected Treasuries and keep ${formatCompactDollars(br.remainingInvestableWealth)} invested.`
+      : `Hold inflation-protected Treasuries for the ${br.bridgeYears}-year gap before Social Security rather than locking into a low-credit bridge contract.`;
+    return {
+      headline: `Skip an annuity at age ${br.purchaseAge}.`,
+      summary: `Mortality pooling barely pays before age ${br.ssStartAge}. ${bridgePhrase}`,
+      mobileShort: `Skip at age ${br.purchaseAge}`,
+    };
+  }
 
   if (params.colaMode === "nominal" && params.inflationRate >= 0.035) {
     const inflPct = (params.inflationRate * 100).toFixed(1);
     return {
-      headline: `Skip a fixed-dollar annuity; ${inflPct}% inflation erodes fixed checks.`,
-      summary: `At ${inflPct}% inflation, a fixed paycheck loses buying power every year. Keeping your ${formatCompactDollars(params.wealth)} ${keepPhrase} beats locking cash into a fixed check.`,
+      headline: `Skip a fixed-dollar annuity at ${inflPct}% inflation.`,
+      summary: `Fixed checks lose buying power every year at ${inflPct}% inflation. Keeping your ${formatCompactDollars(wealth)} invested beats locking into fixed dollars.`,
+      mobileShort: "Skip · high inflation",
     };
   }
 
+  const allCareCash = ev.optimal.baseReserveShare >= 0.995;
   const reasons: string[] = [];
-  if (params.accountType === "taxable" && ev.pricing.upfrontTaxRate > 0.0005) {
-    const taxPct = (ev.pricing.upfrontTaxRate * 100).toFixed(1);
-    reasons.push(`${indefiniteArticle(taxPct)} ${taxPct}% upfront capital-gains tax`);
-  }
-  if (ev.pricing.afterTaxMwrBuyer < 0.88) {
+  if (
+    params.traditionalBalance < 500 &&
+    params.taxableBalance >= 500 &&
+    ev.pricing.taxableUpfrontRate > 0.0005
+  ) {
     reasons.push(
-      `insurer pricing leaving ${formatValuePerDollar(ev.pricing.afterTaxMwrBuyer)} after-tax per dollar`
+      `a ${(ev.pricing.taxableUpfrontRate * 100).toFixed(1)}% upfront capital-gains tax`
     );
   }
-  if (params.bequestStrength >= 1.5) reasons.push("your estate priority");
+  if (ev.optimal.effectiveAfterTaxMwr < 0.88) {
+    reasons.push(
+      `insurer pricing leaving ${formatValuePerDollar(ev.optimal.effectiveAfterTaxMwr)} per dollar`
+    );
+  }
+  if (params.bequestStrength >= 1.5) reasons.push("your estate goal");
   if (params.ltcShockProb >= 0.5 && params.ltcShockCost >= 150_000) {
     reasons.push("late-life care liquidity needs");
   }
-
-  const whyText =
+  const lead =
     reasons.length > 0
-      ? `Because of ${joinReasonList(reasons.slice(0, 3))}, keeping`
+      ? `Because of ${joinReasons(reasons.slice(0, 3))}, keeping`
       : "Under these settings, keeping";
-  const thinNote =
-    ctx.sharePct > 0
-      ? ` The tiny ${formatSignedPct(ctx.gainFrac)} modeled edge from a ${ctx.sharePct}% slice is too small to justify giving up liquidity.`
-      : "";
-
   return {
     headline: allCareCash
-      ? `Skip the annuity and keep your ${formatCompactDollars(params.wealth)} in safe care cash.`
-      : `Skip the annuity and keep your ${formatCompactDollars(params.wealth)} invested and liquid.`,
-    summary: `${whyText} your savings ${keepPhrase} beats locking into ${ctx.colaPhrase} contract.${thinNote}`,
+      ? `Skip the annuity and hold ${formatCompactDollars(wealth)} in safe care cash.`
+      : `Skip the annuity and keep ${formatCompactDollars(wealth)} invested.`,
+    summary: `${lead} your savings liquid beats locking money into an irreversible paycheck.`,
+    mobileShort: "Skip · stay invested",
   };
 }
 
-function buildAnnuityWinnerVerdict(
+function buildTraditionalBuyVerdict(
   params: SpiaParams,
   ev: SpiaEvaluation,
-  ctx: VerdictContext
-): { headline: string; summary: string } {
-  const gainText = formatSignedPct(ctx.gainFrac);
-  const taxLead = buildTaxClause(params, ev);
-
-  if (ctx.isFullAnnuity || ctx.sharePct >= 99) {
-    const scope = ctx.isFullAnnuity ? "all" : "nearly all";
+  annTrad: number,
+  liqTotal: number,
+  spiaNet: number
+): SpiaVerdictCopy {
+  const hasOtherAccounts = params.taxableBalance >= 500 || params.rothBalance >= 500;
+  const cappedAtTrad = Math.abs(annTrad - params.traditionalBalance) < 1_000 && hasOtherAccounts;
+  if (cappedAtTrad) {
+    const stopNote =
+      params.taxableBalance >= 500 && ev.pricing.taxableUpfrontRate > 0.0005
+        ? ` Stop before touching taxable stock, which triggers a ${(ev.pricing.taxableUpfrontRate * 100).toFixed(1)}% upfront capital-gains tax.`
+        : " Keep your remaining accounts invested for tax-free growth and liquidity.";
     return {
-      headline: `An immediate annuity fits ${scope} of these savings.`,
-      summary: `${taxLead}. Moving ${formatCompactDollars(ctx.annuityAmt)} into ${ctx.colaPhrase} contract pays ${formatDollars(ctx.annuityPaycheckNet)}/yr after tax for life${ctx.ssClause} (${gainText} vs. staying invested).`,
+      headline: `Put your ${formatCompactDollars(annTrad)} Traditional IRA into an annuity.`,
+      summary: `Buying from pre-tax savings owes $0 upfront tax and adds ${formatDollars(spiaNet)}/yr after tax for life.${stopNote}`,
+      mobileShort: `Buy ${formatCompactDollars(annTrad)} (Traditional)`,
+    };
+  }
+  return {
+    headline: `Buy a ${formatCompactDollars(annTrad)} annuity from your Traditional IRA.`,
+    summary: `Buying from pre-tax savings owes $0 upfront tax and adds ${formatDollars(spiaNet)}/yr after tax for life, leaving ${formatCompactDollars(liqTotal)} invested and liquid across your accounts.`,
+    mobileShort: `Buy ${formatCompactDollars(annTrad)} (Traditional)`,
+  };
+}
+
+function buildBuyVerdict(
+  params: SpiaParams,
+  ev: SpiaEvaluation,
+  activePresetId: string | null
+): SpiaVerdictCopy {
+  const opt = ev.optimal;
+  const annTotal = opt.optimalAnnuityShare * ev.totalWealth;
+  const liqTotal = Math.max(0, ev.totalWealth - annTotal);
+  const {
+    annuityTraditionalDollars: annTrad,
+    annuityTaxableDollars: annTax,
+    annuityRothDollars: annRoth,
+  } = opt;
+  const spiaNet = opt.initialAfterTaxSpiaIncome;
+  const upfrontTax = opt.upfrontTaxCostDollars;
+
+  if (activePresetId === "social_security_bridge" && params.purchaseAge < params.ssStartAge) {
+    return {
+      headline: `Delay Social Security to ${params.ssStartAge}, then buy a ${formatCompactDollars(annTotal)} annuity.`,
+      summary: `Bridging to age ${params.ssStartAge} beats private payouts first. Adding a ${formatCompactDollars(annTotal)} contract pays ${formatDollars(spiaNet)}/yr more after tax while keeping ${formatCompactDollars(liqTotal)} liquid.`,
+      mobileShort: `Buy ${formatCompactDollars(annTotal)} after SS delay`,
     };
   }
 
-  const longevityTail =
-    ev.pricing.afterTaxMwrBuyer >= 0.92 && ev.pricing.probSurvive90 >= 0.45
-      ? ` Strong odds of living past 90 (${Math.round(ev.pricing.probSurvive90 * 100)}%) push after-tax value to ${formatValuePerDollar(ev.pricing.afterTaxMwrBuyer)} per dollar.`
-      : "";
-  const allCareCash =
-    ev.optimal.optimalDrawdownShare <= 0.005 && ev.optimal.optimalReserveShare > 0.005;
-  const headline = allCareCash
-    ? `Put about ${ctx.sharePct}% into an immediate annuity and keep ${ctx.liquidPct}% in safe care cash.`
-    : `Put about ${ctx.sharePct}% into an immediate annuity and keep ${ctx.liquidPct}% invested and liquid.`;
-  const liquidClause = allCareCash
-    ? `while ${formatCompactDollars(ctx.liquidAmt)} stays in safe care cash for late-life bills (${gainText} vs. staying invested).`
-    : `while ${formatCompactDollars(ctx.liquidAmt)} stays invested (${ctx.eqPct}/${ctx.bondPct}) and available for care bills (${gainText} vs. staying invested).`;
+  const usesTrad = annTrad >= 500;
+  const usesTax = annTax >= 500;
+  const usesRoth = annRoth >= 500;
 
+  if (usesTrad && !usesTax && !usesRoth) {
+    return buildTraditionalBuyVerdict(params, ev, annTrad, liqTotal, spiaNet);
+  }
+  if (usesTrad && usesTax && !usesRoth) {
+    const taxPhrase =
+      upfrontTax >= 100
+        ? ` (${formatDollars(upfrontTax)} upfront capital-gains tax)`
+        : " ($0 upfront capital-gains tax)";
+    return {
+      headline: `Buy a ${formatCompactDollars(annTotal)} annuity: ${formatCompactDollars(annTrad)} Traditional + ${formatCompactDollars(annTax)} Taxable.`,
+      summary: `Uses your Traditional IRA first, then adds ${formatCompactDollars(annTax)} from taxable savings${taxPhrase} for ${formatDollars(spiaNet)}/yr after tax while keeping ${formatCompactDollars(liqTotal)} liquid.`,
+      mobileShort: `Buy ${formatCompactDollars(annTotal)} annuity`,
+    };
+  }
+  if (!usesTrad && usesTax && !usesRoth) {
+    const taxPhrase =
+      upfrontTax >= 100
+        ? `Selling taxable shares triggers ${formatDollars(upfrontTax)} in upfront capital-gains tax, adding`
+        : "With $0 upfront capital-gains tax in this bracket, this adds";
+    return {
+      headline: `Buy a ${formatCompactDollars(annTax)} annuity from your taxable account.`,
+      summary: `${taxPhrase} ${formatDollars(spiaNet)}/yr after tax for life while keeping ${formatCompactDollars(liqTotal)} liquid.`,
+      mobileShort: `Buy ${formatCompactDollars(annTax)} (Taxable)`,
+    };
+  }
+  if (!usesTrad && !usesTax && usesRoth) {
+    return {
+      headline: `Buy a ${formatCompactDollars(annRoth)} annuity from your Roth IRA.`,
+      summary: `Adds ${formatDollars(spiaNet)}/yr tax-free for life while keeping ${formatCompactDollars(liqTotal)} invested. If you also hold pre-tax savings, fund an annuity there first so Roth dollars can keep compounding in stocks.`,
+      mobileShort: `Buy ${formatCompactDollars(annRoth)} (Roth)`,
+    };
+  }
   return {
-    headline,
-    summary: `${taxLead}. Moving ${formatCompactDollars(ctx.annuityAmt)} into ${ctx.colaPhrase} contract adds ${formatDollars(ctx.annuityPaycheckNet)}/yr after tax for life${ctx.ssClause}, ${liquidClause}${longevityTail}`,
+    headline: `Buy a ${formatCompactDollars(annTotal)} annuity across your accounts.`,
+    summary: `Funds from Traditional first, then taxable, then Roth to add ${formatDollars(spiaNet)}/yr after tax for life while keeping ${formatCompactDollars(liqTotal)} liquid.`,
+    mobileShort: `Buy ${formatCompactDollars(annTotal)} annuity`,
   };
 }
 
@@ -211,22 +197,18 @@ export function buildSpiaVerdictCopy(
   params: SpiaParams,
   ev: SpiaEvaluation,
   activePresetId: string | null = null
-): { headline: string; summary: string } {
-  const ctx = buildVerdictContext(params, ev);
-
-  if (params.riskAversion < RISK_NEUTRAL_EPS) {
+): SpiaVerdictCopy {
+  if (ev.totalWealth < 10_000) {
     return {
-      headline: "At risk-neutral settings, 100% equities leads on expected wealth.",
+      headline: "Add retirement savings to compare.",
       summary:
-        "If stock swings and spending cuts do not bother you, staying 100% in stocks maximizes expected lifetime dollars over locking cash into an annuity. Guaranteed income only adds value once protecting essential bills, smoothing crashes, or automating late-life paychecks matters.",
+        "Raise any account balance above $0 to see whether an immediate annuity fits your plan and which account to fund it from.",
+      mobileShort: "Add savings to compare",
     };
   }
 
-  const earlyOrBridge = buildEarlyOrBridgeVerdict(params, ev, ctx, activePresetId);
-  if (earlyOrBridge) return earlyOrBridge;
-
-  const skip = buildSkipVerdict(params, ev, ctx);
-  if (skip) return skip;
-
-  return buildAnnuityWinnerVerdict(params, ev, ctx);
+  if (!isAnnuityRecommended(ev)) {
+    return buildSkipVerdict(params, ev, activePresetId);
+  }
+  return buildBuyVerdict(params, ev, activePresetId);
 }

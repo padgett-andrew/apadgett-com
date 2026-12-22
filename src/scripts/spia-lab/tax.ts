@@ -1,4 +1,12 @@
-import type { AccountType, SurvivalCurve, TaxProfile } from "./types";
+import type {
+  AccountBalances,
+  AccountType,
+  AnnuityFundingSplit,
+  LiquidBucketProfile,
+  PortfolioTaxContext,
+  SpiaParams,
+  SurvivalCurve,
+} from "./types";
 
 export const MIN_MARGINAL_TAX_RATE = 0.1;
 export const MAX_MARGINAL_TAX_RATE = 0.37;
@@ -19,12 +27,7 @@ const TAXABLE_EQUITY_DIVIDEND_YIELD = 0.015;
 export const RISK_NEUTRAL_EPS = 0.05;
 const HALF_YEAR = 0.5;
 const RMD_START_AGE = 73;
-
-export interface TaxAccountSpec {
-  readonly accountType: AccountType;
-  readonly marginalTaxRate: number;
-  readonly embeddedGainShare: number;
-}
+const ZERO_BAL_EPS = 1e-9;
 
 export interface SpiaContractTaxInput {
   readonly realRate: number;
@@ -34,6 +37,32 @@ export interface SpiaContractTaxInput {
   readonly periodCertainYears: number;
   readonly curveBuyer: SurvivalCurve;
   readonly unitSpia: readonly number[];
+}
+
+export function totalWealth(
+  params: Pick<SpiaParams, "traditionalBalance" | "taxableBalance" | "rothBalance">
+): number {
+  return (
+    Math.max(0, params.traditionalBalance) +
+    Math.max(0, params.taxableBalance) +
+    Math.max(0, params.rothBalance)
+  );
+}
+
+export function paramsToBalances(
+  params: Pick<SpiaParams, "traditionalBalance" | "taxableBalance" | "rothBalance">
+): AccountBalances {
+  return {
+    traditional: Math.max(0, params.traditionalBalance),
+    taxable: Math.max(0, params.taxableBalance),
+    roth: Math.max(0, params.rothBalance),
+  };
+}
+
+function primaryAccountForBalances(balances: AccountBalances): AccountType {
+  if (balances.traditional > ZERO_BAL_EPS) return "traditional_ira";
+  if (balances.taxable > ZERO_BAL_EPS) return "taxable";
+  return "roth_ira";
 }
 
 function ltcgTaxRate(marginalTaxRate: number): number {
@@ -81,111 +110,202 @@ function computeExclusionRatio(
   return { exclusionRatio, basisRecoveryYears };
 }
 
-function formatTaxSummaryNote(
-  account: TaxAccountSpec,
-  ltcgRate: number,
-  exclusionRatio: number,
-  basisRecoveryYears: number
-): string {
-  const ordPct = Math.round(account.marginalTaxRate * 100);
-  if (account.accountType === "traditional_ira") {
-    return `Pre-tax IRA/401(k): $0 upfront tax; payouts & withdrawals taxed at ${ordPct}%; satisfies age-${RMD_START_AGE} RMDs.`;
-  }
-  if (account.accountType === "roth_ira") {
-    return "Roth IRA: 0% tax on payouts, withdrawals & heirs with no RMDs; usually better saved for equities.";
-  }
-  const cgPct = Math.round(ltcgRate * 100);
-  const gainPct = Math.round(account.embeddedGainShare * 100);
-  const exclPct = Math.round(exclusionRatio * 100);
-  const upfrontPct = (account.embeddedGainShare * ltcgRate * 100).toFixed(1);
-  return `Taxable (${gainPct}% gain, ${cgPct}% LTCG): ${upfrontPct}% upfront tax, ${exclPct}% excluded for ${basisRecoveryYears}y (§72(b)), ${ordPct}% tax on gains, no §1014 step-up.`;
+function allocateFundingWaterfall(
+  balances: AccountBalances,
+  annuityDollars: number
+): { traditional: number; taxable: number; roth: number } {
+  const total = balances.traditional + balances.taxable + balances.roth;
+  let rem = Math.max(0, Math.min(annuityDollars, total));
+  const traditional = Math.min(rem, balances.traditional);
+  rem = Math.max(0, rem - traditional);
+  const taxable = Math.min(rem, balances.taxable);
+  rem = Math.max(0, rem - taxable);
+  const roth = Math.min(rem, balances.roth);
+  return { traditional, taxable, roth };
 }
 
-export function evaluateSpiaTaxProfile(
-  account: TaxAccountSpec,
+function pvAfterTaxFactors(
   contract: SpiaContractTaxInput,
-  allowLiquidEquities = true
-): TaxProfile {
-  const tCg = ltcgTaxRate(account.marginalTaxRate);
-  const wEq = allowLiquidEquities ? optimalLiquidEquityWeight(contract.riskAversion) : 0;
-  const liqDrag = portfolioTaxDrag(
-    account.accountType,
-    wEq,
-    contract.realRate,
-    account.marginalTaxRate
-  );
-  const rLiqNet = mertonAfterTaxCeReturn(
-    contract.realRate,
-    contract.riskAversion,
-    wEq * EQUITY_100_PREMIUM,
-    wEq * EQUITY_100_VOL,
-    liqDrag
-  );
-  const rResNet =
-    contract.realRate -
-    portfolioTaxDrag(account.accountType, 0, contract.realRate, account.marginalTaxRate);
-
-  const n = contract.unitSpia.length;
-  let upfrontTaxRate = 0;
-  let wNet = 1;
-  let beqNet = 1;
-  let excl = 0;
-  let recYrs = 0;
-  let payoutFactors: number[];
-
-  if (account.accountType === "taxable") {
-    upfrontTaxRate = account.embeddedGainShare * tCg;
-    wNet = 1 - upfrontTaxRate;
-    beqNet = 1;
-    const ratio = computeExclusionRatio(
-      contract.marketPayoutRate,
-      contract.lifeExpectancyAnnuitant
-    );
-    excl = ratio.exclusionRatio;
-    recYrs = ratio.basisRecoveryYears;
-    payoutFactors = Array.from(
-      { length: n },
-      (_, t) => wNet * (1 - account.marginalTaxRate * (1 - (t < recYrs ? excl : 0)))
-    );
-  } else if (account.accountType === "traditional_ira") {
-    wNet = 1 - account.marginalTaxRate;
-    beqNet = wNet;
-    payoutFactors = new Array<number>(n).fill(wNet);
-  } else {
-    payoutFactors = new Array<number>(n).fill(1);
-  }
-
+  payoutFactors: readonly number[]
+): number {
   const discReal = 1 + contract.realRate;
-  let pvAfterTax = 0;
-  for (let t = 0; t < n; t++) {
+  let total = 0;
+  for (let t = 0; t < contract.unitSpia.length; t++) {
     const payProb =
       t < contract.periodCertainYears ? 1 : (contract.curveBuyer.midYearSurvival[t] ?? 0);
-    pvAfterTax +=
+    total +=
       payProb *
       (contract.unitSpia[t] ?? 0) *
       (payoutFactors[t] ?? 0) *
       discReal ** -(t + HALF_YEAR);
   }
-  const afterTaxMwr =
-    account.accountType === "traditional_ira"
-      ? pvAfterTax / Math.max(1 - account.marginalTaxRate, 1e-9)
-      : pvAfterTax;
+  return total;
+}
 
+export function liquidProfileForBalances(
+  ctx: Pick<
+    PortfolioTaxContext,
+    | "marginalTaxRate"
+    | "taxableUpfrontRate"
+    | "liquidEquityWeight"
+    | "realRate"
+    | "riskAversion"
+    | "baseLiquid"
+  >,
+  remaining: AccountBalances
+): LiquidBucketProfile {
+  const total = remaining.traditional + remaining.taxable + remaining.roth;
+  if (total <= ZERO_BAL_EPS) return ctx.baseLiquid;
+  const wTr = 1 - ctx.marginalTaxRate;
+  const wTx = 1 - ctx.taxableUpfrontRate;
+  const afterTaxSpend = remaining.traditional * wTr + remaining.taxable * wTx + remaining.roth;
+  const withdrawalNetFactor = afterTaxSpend / total;
+  const bequestNetFactor =
+    (remaining.traditional * wTr + remaining.taxable + remaining.roth) / total;
+  const taxableAfterTaxWeight = (remaining.taxable * wTx) / Math.max(afterTaxSpend, ZERO_BAL_EPS);
+  const liqDrag =
+    taxableAfterTaxWeight *
+    portfolioTaxDrag("taxable", ctx.liquidEquityWeight, ctx.realRate, ctx.marginalTaxRate);
+  const resDrag =
+    taxableAfterTaxWeight * portfolioTaxDrag("taxable", 0, ctx.realRate, ctx.marginalTaxRate);
+  const liquidCeRealReturn = mertonAfterTaxCeReturn(
+    ctx.realRate,
+    ctx.riskAversion,
+    ctx.liquidEquityWeight * EQUITY_100_PREMIUM,
+    ctx.liquidEquityWeight * EQUITY_100_VOL,
+    liqDrag
+  );
   return {
-    accountType: account.accountType,
-    marginalTaxRate: account.marginalTaxRate,
-    ltcgRate: tCg,
-    embeddedGainShare: account.embeddedGainShare,
-    liquidEquityWeight: wEq,
-    liquidCeRealReturn: rLiqNet,
-    reserveRealReturn: rResNet,
-    withdrawalNetFactor: wNet,
-    bequestNetFactor: beqNet,
-    upfrontTaxRate,
-    exclusionRatio: excl,
-    basisRecoveryYears: recYrs,
-    spiaPayoutNetFactors: payoutFactors,
-    afterTaxMwrBuyer: afterTaxMwr,
-    taxSummaryNote: formatTaxSummaryNote(account, tCg, excl, recYrs),
+    withdrawalNetFactor,
+    bequestNetFactor,
+    liquidCeRealReturn,
+    reserveRealReturn: ctx.realRate - resDrag,
+    taxableAfterTaxWeight,
   };
+}
+
+export function buildFundingSplit(
+  ctx: PortfolioTaxContext,
+  annuityDollars: number
+): AnnuityFundingSplit {
+  const { traditional, taxable, roth } = allocateFundingWaterfall(ctx.balances, annuityDollars);
+  const totalAnn = traditional + taxable + roth;
+  const wTr = Math.max(1 - ctx.marginalTaxRate, ZERO_BAL_EPS);
+  let effectiveAfterTaxMwr: number;
+  if (totalAnn > ZERO_BAL_EPS) {
+    const denom = traditional * wTr + taxable + roth;
+    effectiveAfterTaxMwr =
+      (traditional * wTr * ctx.mwrAfterTaxTrad +
+        taxable * ctx.mwrAfterTaxTaxable +
+        roth * ctx.mwrAfterTaxRoth) /
+      Math.max(denom, ZERO_BAL_EPS);
+  } else {
+    const p = ctx.primaryAccountType;
+    effectiveAfterTaxMwr =
+      p === "traditional_ira"
+        ? ctx.mwrAfterTaxTrad
+        : p === "taxable"
+          ? ctx.mwrAfterTaxTaxable
+          : ctx.mwrAfterTaxRoth;
+  }
+  return {
+    traditional,
+    taxable,
+    roth,
+    liquidTraditional: Math.max(0, ctx.balances.traditional - traditional),
+    liquidTaxable: Math.max(0, ctx.balances.taxable - taxable),
+    liquidRoth: Math.max(0, ctx.balances.roth - roth),
+    upfrontTaxDollars: taxable * ctx.taxableUpfrontRate,
+    effectiveAfterTaxMwr,
+  };
+}
+
+function formatTaxSummaryNote(
+  primary: AccountType,
+  marginalTaxRate: number,
+  embeddedGainShare: number,
+  ltcgRate: number,
+  exclusionRatio: number,
+  basisRecoveryYears: number
+): string {
+  const ordPct = Math.round(marginalTaxRate * 100);
+  if (primary === "traditional_ira") {
+    return `Pre-tax IRA/401(k): $0 upfront tax; payouts & withdrawals taxed at ${ordPct}%; satisfies age-${RMD_START_AGE} RMDs.`;
+  }
+  if (primary === "roth_ira") {
+    return "Roth IRA: 0% tax on payouts, withdrawals & heirs with no RMDs; usually better saved for equities.";
+  }
+  const cgPct = Math.round(ltcgRate * 100);
+  const gainPct = Math.round(embeddedGainShare * 100);
+  const exclPct = Math.round(exclusionRatio * 100);
+  const upfrontPct = (embeddedGainShare * ltcgRate * 100).toFixed(1);
+  return `Taxable (${gainPct}% gain, ${cgPct}% LTCG): ${upfrontPct}% upfront tax, ${exclPct}% excluded for ${basisRecoveryYears}y (§72(b)), ${ordPct}% tax on gains, no §1014 step-up.`;
+}
+
+export function buildPortfolioTaxContext(
+  balances: AccountBalances,
+  marginalTaxRate: number,
+  embeddedGainShare: number,
+  contract: SpiaContractTaxInput,
+  allowLiquidEquities = true
+): PortfolioTaxContext {
+  const tCg = ltcgTaxRate(marginalTaxRate);
+  const wEq = allowLiquidEquities ? optimalLiquidEquityWeight(contract.riskAversion) : 0;
+  const taxableUpfrontRate = embeddedGainShare * tCg;
+  const { exclusionRatio, basisRecoveryYears } = computeExclusionRatio(
+    contract.marketPayoutRate,
+    contract.lifeExpectancyAnnuitant
+  );
+  const n = contract.unitSpia.length;
+  const wTr = 1 - marginalTaxRate;
+  const wTx = 1 - taxableUpfrontRate;
+  const tradSpiaNetFactors = new Array<number>(n).fill(wTr);
+  const taxableSpiaNetFactors = Array.from(
+    { length: n },
+    (_, t) => wTx * (1 - marginalTaxRate * (1 - (t < basisRecoveryYears ? exclusionRatio : 0)))
+  );
+  const rothSpiaNetFactors = new Array<number>(n).fill(1);
+
+  const mwrAfterTaxTrad =
+    pvAfterTaxFactors(contract, tradSpiaNetFactors) / Math.max(wTr, ZERO_BAL_EPS);
+  const mwrAfterTaxTaxable = pvAfterTaxFactors(contract, taxableSpiaNetFactors);
+  const mwrAfterTaxRoth = pvAfterTaxFactors(contract, rothSpiaNetFactors);
+  const primaryAccountType = primaryAccountForBalances(balances);
+  const placeholder: LiquidBucketProfile = {
+    withdrawalNetFactor: 1,
+    bequestNetFactor: 1,
+    liquidCeRealReturn: contract.realRate,
+    reserveRealReturn: contract.realRate,
+    taxableAfterTaxWeight: 0,
+  };
+  const shell: PortfolioTaxContext = {
+    balances,
+    totalWealth: balances.traditional + balances.taxable + balances.roth,
+    primaryAccountType,
+    marginalTaxRate,
+    ltcgRate: tCg,
+    embeddedGainShare,
+    realRate: contract.realRate,
+    riskAversion: contract.riskAversion,
+    taxableUpfrontRate,
+    exclusionRatio,
+    basisRecoveryYears,
+    liquidEquityWeight: wEq,
+    tradSpiaNetFactors,
+    taxableSpiaNetFactors,
+    rothSpiaNetFactors,
+    mwrAfterTaxTrad,
+    mwrAfterTaxTaxable,
+    mwrAfterTaxRoth,
+    baseLiquid: placeholder,
+    taxSummaryNote: formatTaxSummaryNote(
+      primaryAccountType,
+      marginalTaxRate,
+      embeddedGainShare,
+      tCg,
+      exclusionRatio,
+      basisRecoveryYears
+    ),
+  };
+  return { ...shell, baseLiquid: liquidProfileForBalances(shell, balances) };
 }

@@ -24,7 +24,6 @@ function slimDecisionLabRuntimePlugin() {
             short_name: p.short_name,
             parameters: p.parameters,
           })),
-          payoff_curve: full.product_landscape.payoff_curve,
         };
         return `export const SPIA_RUNTIME_DATA = ${JSON.stringify(slim)};`;
       }

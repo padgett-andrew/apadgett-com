@@ -23,19 +23,19 @@ const accountCopy: Record<
   { readonly title: string; readonly verdict: string; readonly note: string }
 > = {
   traditional_ira: {
-    title: "Traditional IRA / 401(k)",
-    verdict: "Best home for a fixed annuity",
-    note: "No upfront tax when buying from pre-tax savings; checks count toward age-73 required minimum distributions.",
+    title: "1. Traditional IRA / 401(k)",
+    verdict: "Fund from here first",
+    note: "$0 upfront tax to buy, payouts satisfy age-73 required withdrawals, and taxable/Roth balances stay intact for growth and heirs.",
   },
   taxable: {
-    title: `Taxable brokerage (${Math.round(assetLoc.embedded_gain_share * 100)}% gain)`,
-    verdict: "Costly if selling appreciated stock",
-    note: "Triggers upfront capital-gains tax, taxes gains as ordinary income after principal returns, and loses basis step-up at death.",
+    title: `2. Taxable brokerage (${Math.round(assetLoc.embedded_gain_share * 100)}% gain)`,
+    verdict: "Steep hurdle if shares have gains",
+    note: "Selling appreciated funds triggers upfront capital-gains tax, taxes gains as ordinary income after principal returns, and forfeits basis step-up at death.",
   },
   roth_ira: {
-    title: "Roth IRA",
+    title: "3. Roth IRA",
     verdict: "Usually better kept in stocks",
-    note: "Zero lifetime required withdrawals and tax-free growth for you and heirs make Roth space more valuable for equities.",
+    note: "Zero required withdrawals and tax-free growth for life and heirs make Roth space most valuable for equities, not fixed payouts.",
   },
 };
 
@@ -47,58 +47,48 @@ const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
 
 <div class="border-t border-border/50 pt-10 sm:pt-12">
   <div class="prose-editorial">
-    <h2 class="mt-0">Where to Buy One? Traditional IRA, Taxable Brokerage, or Roth</h2>
+    <h2 class="mt-0">Which Account Should Fund an Annuity?</h2>
     <p>
-      Where your savings sit matters almost as much as your health. Buying an immediate annuity
-      inside a Traditional IRA or 401(k) triggers zero upfront tax because pre-tax funds already
-      owe ordinary income tax whenever withdrawn under{" "}
+      Most retirees hold savings across multiple tax buckets, so the calculator automatically funds
+      an annuity in tax-optimal order: <strong>Traditional IRA / 401(k) first</strong>, then
+      taxable brokerage only if the longevity benefit clears upfront capital-gains tax, and Roth
+      last. Buying inside a Traditional IRA under{" "}
       <a href={citationUrl("irs_pub_590b")} target="_blank" rel="noopener noreferrer">
-        IRS individual retirement account rules
-      </a>. Life-annuity payments also satisfy{" "}
+        IRS retirement account rules
+      </a>{" "}
+      owes $0 upfront tax, counts toward{" "}
       <a href={citationUrl("ecfr_rmd_annuities")} target="_blank" rel="noopener noreferrer">
         age-73 required minimum distributions
-      </a>{" "}
-      on the annuitized portion. Retirees who want late-life longevity insurance without giving up
-      early liquidity can also move up to{" "}
-      <strong class="num">{formatDollars(assetLoc.qlac_limit_2026)}</strong> in 2026 under{" "}
-      <a href={citationUrl("irs_notice_2025_67")} target="_blank" rel="noopener noreferrer">
-        current IRS retirement plan limits
-      </a>{" "}
-      (<span class="num">{formatDollars(assetLoc.qlac_limit_2027)}</span> in 2027 per{" "}
+      </a>, and allows up to{" "}
+      <strong class="num">{formatDollars(assetLoc.qlac_limit_2026)}</strong> in 2026 (
+      <span class="num">{formatDollars(assetLoc.qlac_limit_2027)}</span> in 2027 per{" "}
       <a href={citationUrl("irs_notice_2026_66")} target="_blank" rel="noopener noreferrer">
-        updated 2027 IRS limits
-      </a>) into a deferred Qualified Longevity Annuity Contract (QLAC) starting as late as age 85.
-    </p>
-    <p>
-      Funding an annuity from a taxable brokerage account carries a steeper hurdle. Selling
-      appreciated index funds triggers immediate{" "}
+        updated IRS limits
+      </a>) in a deferred longevity contract starting as late as age 85. By contrast, liquidating
+      appreciated taxable funds triggers{" "}
       <a href={citationUrl("irs_topic_409")} target="_blank" rel="noopener noreferrer">
-        0%, 15%, or 20% long-term capital-gains tax
-      </a>{" "}
-      before a single check arrives. Under the{" "}
+        long-term capital-gains tax
+      </a>, limits tax-free return of principal to roughly{" "}
+      <span class="num">{Math.round((taxableRow?.exclusion_ratio ?? 0.83) * 100)}%</span> over{" "}
+      <span class="num">{taxableRow?.basis_recovery_years ?? 22}</span> years under{" "}
       <a href={citationUrl("irs_pub_939")} target="_blank" rel="noopener noreferrer">
-        IRS annuity exclusion ratio rules
-      </a>, the fraction representing your after-tax principal returns tax-free over IRS life
-      expectancy (roughly{" "}
-      <span class="num">{Math.round((taxableRow?.exclusion_ratio ?? 0.83) * 100)}%</span> for{" "}
-      <span class="num">{taxableRow?.basis_recovery_years ?? 22}</span> years here), after which
-      100% of every check is taxed as ordinary income, and annuities are barred from the{" "}
+        IRS annuity rules
+      </a>, and forfeits{" "}
       <a href={citationUrl("irc_section_1014")} target="_blank" rel="noopener noreferrer">
-        step-up in cost basis at death
-      </a>{" "}
-      that wipes out unrealized stock gains for heirs. A Roth IRA avoids all taxes and carries{" "}
+        basis step-up at death
+      </a>, while{" "}
       <a href={citationUrl("irc_section_408a")} target="_blank" rel="noopener noreferrer">
-        zero lifetime required withdrawals
-      </a>, which makes Roth dollars far more valuable compounding in equities while Traditional
-      pre-tax savings fund any fixed annuity floor.
+        Roth accounts
+      </a>{" "}
+      earn more value compounding tax-free in stocks.
     </p>
   </div>
 
-  <!-- Build-time 3-Account Asset Location Comparison -->
+  <!-- Build-time 3-Account Benchmark Comparison -->
   <div class="tonal-panel mt-5 p-5 sm:p-6">
     <p class="text-xs font-medium text-muted">
-      Same healthy 65-year-old ($500k savings, {ordPct}% federal bracket, {ltcgPct}% capital gains,{" "}
-      {gainPct}% taxable gain)
+      If all $500k sat in a single account (healthy 65-year-old, {ordPct}% bracket, {ltcgPct}%
+      capital gains, {gainPct}% taxable gain)
     </p>
 
     <div class="mt-4 grid gap-5 border-t border-border/50 pt-4 sm:grid-cols-3 sm:gap-6">
@@ -123,8 +113,8 @@ const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
             : `${formatCompactDollars(baselineSs)}/yr (Social Security)`;
           const upfrontText =
             acct.upfront_tax_per_100k > 0
-              ? `${formatDollars(acct.upfront_tax_per_100k)} per $100k upfront`
-              : "$0 upfront tax";
+              ? `${formatDollars(acct.upfront_tax_per_100k)} per $100k`
+              : "$0";
           return (
             <div>
               <p class="text-sm font-semibold text-text">{copy.title}</p>
@@ -139,7 +129,7 @@ const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
               </p>
               <dl class="mt-3 space-y-1.5 border-t border-border/40 pt-3 text-xs">
                 <div class="flex items-baseline justify-between gap-2">
-                  <dt class="text-muted">Suggested annuity slice</dt>
+                  <dt class="text-muted">Suggested slice</dt>
                   <dd class="num text-right font-mono font-semibold text-text">{sliceText}</dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
@@ -159,7 +149,7 @@ const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
                   <dd class="num text-right font-mono text-text">{upfrontText}</dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
-                  <dt class="text-muted">Guaranteed paycheck</dt>
+                  <dt class="text-muted">Guaranteed income</dt>
                   <dd class="num text-right font-mono text-text">{paycheckText}</dd>
                 </div>
               </dl>
@@ -172,11 +162,14 @@ const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
   </div>
 
   <div class="mt-4 flex flex-wrap gap-2.5">
+    <button type="button" class="lab-load-btn" data-spia-jump="traditional_capped_demo">
+      Test $100k Traditional cap &uarr;
+    </button>
     <button type="button" class="lab-load-btn" data-spia-jump="taxable_demo">
-      Test taxable brokerage &uarr;
+      Test taxable only &uarr;
     </button>
     <button type="button" class="lab-load-btn" data-spia-jump="roth_demo">
-      Test Roth IRA &uarr;
+      Test Roth only &uarr;
     </button>
   </div>
 </div>

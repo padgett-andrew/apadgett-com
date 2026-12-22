@@ -22,13 +22,11 @@ const keyCitationIds = [
   "davidoff_brown_diamond_2005",
   "brown_2007",
   "horneff_maurer_mitchell_dus_2008",
-  "horneff_maurer_stamos_2008",
   "inkmann_lopes_michaelides_2011",
   "poterba_solomon_2025",
   "ssa_life_table_2023",
   "soa_2012_iam",
   "ssa_drc_rules",
-  "ssa_max_benefit_2026",
   "gruber_mit_14_41",
   "hhs_aspe_ltss_2022",
   "carescout_cost_of_care_2025",
@@ -46,9 +44,7 @@ const keyCitationIds = [
   "sec_indexed_annuities_bulletin",
   "sec_variable_annuities_guide",
   "finra_indexed_annuities",
-  "naic_life_insurance",
   "gottlieb_smetters_2021",
-  "egan_ge_tang_2022",
   "damodaran_histret_2026",
 ] as const;
 
@@ -65,42 +61,32 @@ const keyCitations = keyCitationIds
 
     <div class="space-y-4 border-t border-border/50 px-5 py-5 text-sm leading-relaxed text-text-secondary">
       <p>
-        Survival curves interpolate smoothly across 16 five-year mortality anchors from age 40
-        through 115 using the Social Security 2023 Period Life Table and Society of Actuaries 2012
-        Individual Annuity Mortality basic tables, scaling annual mortality odds proportionally
-        across a wide personal longevity range (0.25x to 3.50x). Market annuity payouts price off
-        voluntary annuitant mortality minus the insurer fee, while each buyer&rsquo;s after-tax
-        value per dollar discounts lifetime after-tax payments using their own survival odds and
-        selected account rules.
+        Survival curves interpolate across 16 five-year anchors from age 40 through 115 using the
+        Social Security 2023 Period Life Table and Society of Actuaries 2012 Individual Annuity
+        Mortality tables, scaling annual mortality odds across personal longevity (0.25x to 3.50x).
+        Market quotes price off voluntary annuitant mortality minus the insurer fee, while each
+        buyer&rsquo;s after-tax value per dollar discounts lifetime after-tax payments using their
+        own survival odds.
       </p>
 
       <p>
-        Suggested annuity slices maximize expected discounted after-tax lifetime utility anchored
-        to your projected annual spending target, allowing unannuitized savings to hold a
-        risk-adjusted stock-and-bond portfolio alongside liquid care reserves and transitioning
-        smoothly to an exact risk-neutral linear benchmark where 100% equities leads on expected
-        wealth. Federal tax rules distinguish Traditional pre-tax accounts (ordinary income tax,
-        zero upfront purchase tax, age-73 required distributions), taxable brokerage accounts
-        (upfront capital-gains realization on appreciated shares, return-of-principal exclusion
-        ratios, ongoing dividend and bond tax drag, and basis step-up for equities at death), and
-        Roth accounts (tax-free growth and inheritance with zero required withdrawals). In{" "}
-        <span class="num">{simCfg.n_draws.toLocaleString("en-US")}</span> paired longevity,
-        stock-bond return, and inflation simulations on the baseline retiree, the suggested partial
-        annuity cuts severe income shortfalls (
+        Across your Traditional, taxable, and Roth balances, the optimizer funds annuity purchases
+        sequentially — Traditional pre-tax first ($0 upfront tax, satisfies age-73 required
+        withdrawals), taxable second only if the longevity benefit beats upfront capital-gains tax,
+        return-of-principal exclusion rules, and lost basis step-up at death, and Roth last so
+        tax-free space stays in stocks and liquid reserves. Unannuitized balances hold a
+        risk-adjusted stock-and-bond mix plus late-life care reserves, collapsing cleanly to 100%
+        equities when risk-neutral. In{" "}
+        <span class="num">{simCfg.n_draws.toLocaleString("en-US")}</span> paired longevity, market,
+        and inflation simulations on the baseline household, the suggested partial annuity cuts
+        severe shortfalls (
         <span class="num">{(partialMc.shortfall_prob * 100).toFixed(1)}%</span> vs.{" "}
-        <span class="num">{(portMc.shortfall_prob * 100).toFixed(1)}%</span> for a 60/40 portfolio,{" "}
-        <span class="num">{(eqMc.shortfall_prob * 100).toFixed(1)}%</span> for 100% equities, and{" "}
-        <span class="num">{(tipsMc.shortfall_prob * 100).toFixed(1)}%</span> for a bond ladder
-        ending at age 95) and beats the bond ladder in{" "}
-        <span class="num">
-          {((partialMc.realized_utility_gain_vs_tips_pct?.prob_positive ?? 0) * 100).toFixed(1)}%
-        </span>{" "}
-        of simulated lifetimes. Sex- and health-adjusted survival curves also outscore naive
-        life-expectancy cutoffs out of sample (Brier score{" "}
-        <span class="num">{calBest.brier_score.toFixed(3)}</span> vs.{" "}
-        <span class="num">{calNaive.brier_score.toFixed(3)}</span>, lower is better). The
-        product-comparison backtest replays 1928&ndash;2025 NYU Stern S&amp;P 500 and 10-year
-        Treasury returns under constant late-2026 FIA and RILA caps with excluded stock dividends.
+        <span class="num">{(portMc.shortfall_prob * 100).toFixed(1)}%</span> for 60/40,{" "}
+        <span class="num">{(eqMc.shortfall_prob * 100).toFixed(1)}%</span> for 100% stocks, and{" "}
+        <span class="num">{(tipsMc.shortfall_prob * 100).toFixed(1)}%</span> for a bond ladder to
+        age 95), while health-adjusted survival curves beat naive life-expectancy cutoffs out of
+        sample (Brier score <span class="num">{calBest.brier_score.toFixed(3)}</span> vs.{" "}
+        <span class="num">{calNaive.brier_score.toFixed(3)}</span>).
       </p>
 
       <div class="border-t border-border/40 pt-4">
