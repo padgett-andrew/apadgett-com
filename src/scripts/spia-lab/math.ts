@@ -1,6 +1,6 @@
 import { BRIDGE_GROWTH_PREMIUM, BRIDGE_GROWTH_VOL, evaluateEarlyRetirementBridge } from "./bridge";
 import { optimizeAnnuitization, quickRecommendedAnnuityDollars, solveAew } from "./lifecycle";
-import { DEFAULT_MORTALITY_ANCHORS } from "./mortality";
+import { DEFAULT_MORTALITY_ANCHORS, MAX_PURCHASE_AGE } from "./mortality";
 import { HALF_YEAR, priceSpia, tipsLadderPvFactor } from "./pricing";
 import {
   EQUITY_100_PREMIUM,
@@ -381,4 +381,47 @@ export function evaluateQuickAnnuityDollars(
   if (totalWealth(params) < 10_000) return 0;
   const pricing = priceSpia(params, anchors);
   return quickRecommendedAnnuityDollars(params, pricing, anchors);
+}
+
+/** Earliest integer purchase age (above current age, up to 80) where buying an annuity turns positive. */
+export function findAnnuityCrossoverAge(
+  params: SpiaParams,
+  anchors: MortalityAnchors = DEFAULT_MORTALITY_ANCHORS
+): number | null {
+  if (
+    totalWealth(params) < 10_000 ||
+    params.purchaseAge >= MAX_PURCHASE_AGE ||
+    params.riskAversion < RISK_NEUTRAL_EPS
+  ) {
+    return null;
+  }
+
+  const buysAt = (age: number): boolean => {
+    const minPlan = Math.min(110, Math.max(80, age + 5));
+    const candidate: SpiaParams = {
+      ...params,
+      purchaseAge: age,
+      planningAge: Math.max(params.planningAge, minPlan),
+    };
+    return evaluateQuickAnnuityDollars(candidate, anchors) >= 1_000;
+  };
+
+  let hitAge: number | null = null;
+  let prevAge = params.purchaseAge;
+  for (let age = params.purchaseAge + 3; age <= MAX_PURCHASE_AGE; age += 3) {
+    if (buysAt(age)) {
+      hitAge = age;
+      break;
+    }
+    prevAge = age;
+  }
+  if (hitAge === null && prevAge < MAX_PURCHASE_AGE && buysAt(MAX_PURCHASE_AGE)) {
+    hitAge = MAX_PURCHASE_AGE;
+  }
+  if (hitAge === null) return null;
+
+  for (let age = prevAge + 1; age < hitAge; age++) {
+    if (buysAt(age)) return age;
+  }
+  return hitAge;
 }

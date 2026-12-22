@@ -15,7 +15,11 @@ import {
   isAnnuityRecommended,
   recommendedAnnuityDollars,
 } from "../src/scripts/spia-lab/copy";
-import { evaluateQuickAnnuityDollars, evaluateSpia } from "../src/scripts/spia-lab/math";
+import {
+  evaluateQuickAnnuityDollars,
+  evaluateSpia,
+  findAnnuityCrossoverAge,
+} from "../src/scripts/spia-lab/math";
 import { DEFAULT_MORTALITY_ANCHORS, survivalCurve } from "../src/scripts/spia-lab/mortality";
 import { priceSpia } from "../src/scripts/spia-lab/pricing";
 import { SPIA_RUNTIME_DATA } from "../src/scripts/spia-lab/runtime-data";
@@ -325,14 +329,44 @@ describe("Decision Lab Study 03 (Immediate Annuities) multi-account parity & NYT
       ["bridge", 24],
     ]);
     expect(formatGuaranteedPaycheck(earlyParams, earlyEval).value).toBe("$32,000/yr");
-    expect(buildSpiaVerdictCopy(earlyParams, earlyEval, earlyPreset.id).headline).toBe(
-      "Skip an annuity at age 50."
+    expect(findAnnuityCrossoverAge(earlyParams)).toBe(67);
+    const earlyVerdict = buildSpiaVerdictCopy(earlyParams, earlyEval, earlyPreset.id);
+    expect(earlyVerdict.headline).toBe("Skip an annuity at age 50 — revisit around age 67.");
+    expect(earlyVerdict.summary).toContain("around age 67");
+    expect(earlyVerdict.mobileShort).toBe("Skip now · revisit ~67");
+
+    // Age-55 early retiree shows exact revisit crossover age
+    const age55Params = presetParams(earlyPreset, { purchaseAge: 55 });
+    const age55Eval = evaluateSpia(age55Params);
+    expect(isAnnuityRecommended(age55Eval)).toBe(false);
+    expect(findAnnuityCrossoverAge(age55Params)).toBe(67);
+    expect(buildSpiaVerdictCopy(age55Params, age55Eval).headline).toBe(
+      "Skip an annuity at age 55 — revisit around age 67."
     );
 
-    // Risk-neutral -> 100% stocks, 0% annuity
+    // Average-health 65-year-old skips today but crosses over at age 72
+    const avgPreset = spiaData.presets.find((p) => p.id === "adverse_selection_avg")!;
+    const avgParams = presetParams(avgPreset);
+    const avgEval = evaluateSpia(avgParams);
+    expect(findAnnuityCrossoverAge(avgParams)).toBe(72);
+    expect(buildSpiaVerdictCopy(avgParams, avgEval).headline).toBe(
+      "Skip the annuity for now — revisit around age 72."
+    );
+
+    // Strong bequest + high care risk never flips even by age 80
+    const beqPreset = spiaData.presets.find((p) => p.id === "bequest_and_liquidity")!;
+    const beqParams = presetParams(beqPreset);
+    const beqEval = evaluateSpia(beqParams);
+    expect(findAnnuityCrossoverAge(beqParams)).toBeNull();
+    expect(buildSpiaVerdictCopy(beqParams, beqEval).summary).toContain(
+      "even at older ages under these settings"
+    );
+
+    // Risk-neutral -> 100% stocks, 0% annuity, no revisit age
     const rnParams = presetParams(baseline, { riskAversion: 0 });
     const rnEval = evaluateSpia(rnParams);
     expect(isAnnuityRecommended(rnEval)).toBe(false);
+    expect(findAnnuityCrossoverAge(rnParams)).toBeNull();
     expect(buildSpiaVerdictCopy(rnParams, rnEval).headline).toContain("100% in stocks");
     expect(computeAllocationSegments(rnParams, rnEval).map((s) => [s.id, s.pct])).toEqual([
       ["annuity", 0],
@@ -344,9 +378,9 @@ describe("Decision Lab Study 03 (Immediate Annuities) multi-account parity & NYT
     const ssParams = presetParams(ssPreset);
     const ssEval = evaluateSpia(ssParams);
     expect(isAnnuityRecommended(ssEval)).toBe(false);
-    expect(buildSpiaVerdictCopy(ssParams, ssEval, ssPreset.id).headline).toContain(
-      "Delay Social Security to age 70 first"
-    );
+    const ssVerdict = buildSpiaVerdictCopy(ssParams, ssEval, ssPreset.id);
+    expect(ssVerdict.headline).toContain("Delay Social Security to age 70 first");
+    expect(ssVerdict.summary).toContain("Revisit around age 70");
 
     const inflPreset = spiaData.presets.find((p) => p.id === "inflation_shock")!;
     const inflParams = presetParams(inflPreset);
@@ -528,7 +562,8 @@ describe("Decision Lab Study 03 (Immediate Annuities) multi-account parity & NYT
     for (const key of SPARKLINE_KEYS) {
       expect(main, `missing sparkline svg for ${key}`).toContain(`id="spia-spark-${key}"`);
     }
-    expect(main).toContain("Where your savings sit at retirement");
+    expect(main).toContain("Where your savings sit");
+    expect(main).toContain("Age when buying");
     expect(main).toContain("Timeline, spending, and lifespan");
     expect(main).toContain(
       "More assumptions (risk comfort, heirs, care costs, taxes, and contract)"
