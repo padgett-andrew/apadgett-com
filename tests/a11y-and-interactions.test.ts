@@ -389,10 +389,11 @@ describe("WCAG 2.1 AA, print styles, security headers, and CI browser-verify inv
     expect(combinedCss).toContain("--pd-color-blue:#276084");
   });
 
-  it("keeps strict CSP (connect-src 'none', script-src 'self') and wires browser-verify.yml@v2", () => {
+  it("keeps strict CSP (connect-src 'self', script-src 'self' 'wasm-unsafe-eval') and wires browser-verify.yml@v2", () => {
     const headers = readRepo("public/_headers");
-    expect(headers).toContain("connect-src 'none'");
-    expect(headers).toContain("script-src 'self'");
+    expect(headers).toContain("connect-src 'self'");
+    expect(headers).toContain("script-src 'self' 'wasm-unsafe-eval'");
+    expect(headers).not.toContain("'unsafe-eval'");
     expect(headers).not.toContain("cloudflareinsights.com");
 
     const ci = readRepo(".github/workflows/ci-cd.yml");

@@ -21,6 +21,7 @@
     "cf:dry-run": "npm run build && npx --no-install wrangler deploy --dry-run"
   },
   "dependencies": {
+    "@apadgett/decision-engine": "github:padgett-andrew/decision-lab#engine-v1.0.0",
     "@apadgett/design": "github:padgett-andrew/padgett-design#v1.7.0",
     "@tailwindcss/vite": "^4.1.0",
     "astro": "^5.7.0",

@@ -119,6 +119,12 @@ export default defineConfig({
   },
   vite: {
     plugins: [slimDecisionLabRuntimePlugin(), tailwindcss()],
+    optimizeDeps: {
+      exclude: ["@apadgett/decision-engine"],
+    },
+    ssr: {
+      external: ["@apadgett/decision-engine"],
+    },
     build: {
       assetsInlineLimit: 0,
     },

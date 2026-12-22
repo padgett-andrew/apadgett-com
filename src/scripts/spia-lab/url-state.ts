@@ -1,12 +1,17 @@
-import { MAX_HEALTH_MULT, MAX_PURCHASE_AGE, MIN_HEALTH_MULT, MIN_TABLE_AGE } from "./mortality";
-import type { SpiaRuntimePreset } from "./runtime-data";
 import {
+  type ColaMode,
   MAX_EMBEDDED_GAIN_SHARE,
+  MAX_HEALTH_MULT,
   MAX_MARGINAL_TAX_RATE,
+  MAX_PURCHASE_AGE,
   MIN_EMBEDDED_GAIN_SHARE,
+  MIN_HEALTH_MULT,
   MIN_MARGINAL_TAX_RATE,
-} from "./tax";
-import type { ColaMode, Sex, SpiaParams } from "./types";
+  MIN_TABLE_AGE,
+  type Sex,
+  type SpiaParams,
+} from "@apadgett/decision-engine";
+import type { SpiaRuntimePreset } from "./runtime-data";
 
 const MAX_BUCKET_BALANCE = 5_000_000;
 

@@ -94,12 +94,13 @@ describe("Cloudflare security headers", () => {
 
     const csp = rootHeaders.get("content-security-policy") ?? "";
     expect(csp).toContain("default-src 'self'");
-    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'");
     expect(csp).toContain("style-src 'self'");
+    expect(csp).toContain("connect-src 'self'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(headers).not.toContain("unsafe-inline");
-    expect(headers).not.toContain("unsafe-eval");
+    expect(headers).not.toContain("'unsafe-eval'");
     expect(rootHeaders.get("strict-transport-security")).toContain("max-age=31536000");
     expect(rootHeaders.get("x-content-type-options")).toBe("nosniff");
     expect(rootHeaders.get("x-frame-options")).toBe("DENY");

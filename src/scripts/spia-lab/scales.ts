@@ -1,4 +1,4 @@
-import { MAX_HEALTH_MULT, MIN_HEALTH_MULT } from "./mortality";
+import { MAX_HEALTH_MULT, MIN_HEALTH_MULT } from "@apadgett/decision-engine";
 
 /** Stepped account-balance scale ($0 to $5M) so every preset and everyday milestone dials smoothly. */
 const ACCOUNT_STEPS: readonly number[] = [

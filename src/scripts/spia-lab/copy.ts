@@ -1,4 +1,4 @@
-import type { SpiaEvaluation, SpiaParams } from "./types";
+import type { SpiaEvaluation, SpiaParams } from "@apadgett/decision-engine";
 
 export const DEFAULT_SPIA_PRESET_ID = "healthy_retiree_65";
 

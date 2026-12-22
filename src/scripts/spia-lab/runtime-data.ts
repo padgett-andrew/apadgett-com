@@ -1,5 +1,5 @@
+import type { MortalityAnchors } from "@apadgett/decision-engine";
 import fullSpiaData from "../../data/decision-lab-spia.json";
-import type { MortalityAnchors } from "./types";
 
 export interface SpiaRuntimePreset {
   readonly id: string;

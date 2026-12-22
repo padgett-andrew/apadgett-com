@@ -1,6 +1,6 @@
+import { evaluateQuickAnnuityDollarsBatch, type SpiaParams } from "@apadgett/decision-engine";
 import { addSvgText, clearSvg, measureSvgWidth, svgEl } from "../lib/svg";
 import { formatCompactDollars } from "./copy";
-import { evaluateQuickAnnuityDollars } from "./math";
 import {
   ACCOUNT_SLIDER_MAX,
   accountBalanceToSliderIndex,
@@ -8,7 +8,7 @@ import {
   healthToChartFrac,
   sliderIndexToAccountBalance,
 } from "./scales";
-import type { SparklineKey, SparklinePoint, SparklineSeries, SpiaParams } from "./types";
+import type { SparklineKey, SparklinePoint, SparklineSeries } from "./types";
 
 const SAMPLE_STEPS = 16;
 const SPARK_HEIGHT = 54;
@@ -104,12 +104,25 @@ export function buildSparklineSeries(
   if (!hasExactCur) fracs.push(curFrac);
   fracs.sort((a, b) => a - b);
 
-  const points: SparklinePoint[] = fracs.map((xFrac) => ({
+  const evalIndices: number[] = [];
+  const batchParams: SpiaParams[] = [];
+  for (let i = 0; i < fracs.length; i++) {
+    const xFrac = fracs[i]!;
+    if (Math.abs(xFrac - curFrac) >= 1e-4) {
+      evalIndices.push(i);
+      batchParams.push(paramsAtFrac(key, params, xFrac));
+    }
+  }
+  const batchDollars =
+    batchParams.length > 0 ? evaluateQuickAnnuityDollarsBatch(batchParams) : new Float64Array(0);
+  const values = new Array<number>(fracs.length).fill(currentDollars);
+  for (let i = 0; i < evalIndices.length; i++) {
+    values[evalIndices[i]!] = batchDollars[i] ?? 0;
+  }
+
+  const points: SparklinePoint[] = fracs.map((xFrac, idx) => ({
     xFrac,
-    annuityDollars:
-      Math.abs(xFrac - curFrac) < 1e-4
-        ? currentDollars
-        : evaluateQuickAnnuityDollars(paramsAtFrac(key, params, xFrac)),
+    annuityDollars: values[idx] ?? currentDollars,
   }));
 
   let maxDollars = currentDollars;

@@ -1,7 +1,6 @@
+import { RISK_NEUTRAL_EPS, type SpiaEvaluation, type SpiaParams } from "@apadgett/decision-engine";
 import { clearSvg, svgEl } from "../lib/svg";
 import { formatCompactDollars, isAnnuityRecommended } from "./copy";
-import { RISK_NEUTRAL_EPS } from "./tax";
-import type { SpiaEvaluation, SpiaParams } from "./types";
 
 export interface AllocationSegment {
   readonly id: "annuity" | "invested" | "bridge" | "reserve";
