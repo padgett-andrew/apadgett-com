@@ -6,7 +6,6 @@ import {
 } from "../../scripts/spia-lab/allocation-bar";
 import {
   DEFAULT_SPIA_PRESET_ID,
-  findWinnerStrategyId,
   formatAccountHelper,
   formatAfterTaxMwrNote,
   formatBridgeCallout,
@@ -20,6 +19,7 @@ import {
   formatStrategySubline,
   formatValuePerDollar,
   isAnnuityRecommended,
+  resolveDisplayedStrategies,
 } from "../../scripts/spia-lab/copy";
 import { evaluateSpia } from "../../scripts/spia-lab/math";
 import { spiaPresetToParams } from "../../scripts/spia-lab/url-state";
@@ -57,8 +57,9 @@ const defaultBridgeCopy = defaultEval.earlyBridge
 const defaultRecommended = isAnnuityRecommended(defaultEval);
 const defaultMwrClass = defaultEval.pricing.afterTaxMwrBuyer >= 0.9 ? "text-sage" : "text-amber";
 
-const strategyById = new Map(defaultEval.strategies.map((row) => [row.strategyId, row]));
-const winnerStrategyId = findWinnerStrategyId(defaultEval.strategies);
+const displayedPlans = resolveDisplayedStrategies(defaultEval);
+const strategyById = new Map(displayedPlans.strategies.map((row) => [row.strategyId, row]));
+const winnerStrategyId = displayedPlans.winnerId;
 const midStrategy = strategyById.get("pre_ss_bridge") ?? strategyById.get("tips_ladder");
 
 const barW = 300;

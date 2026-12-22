@@ -106,6 +106,8 @@ export interface SpiaPricing {
   readonly probSurvive90: number;
   readonly probSurvive95: number;
   readonly afterTaxMwrBuyer: number;
+  readonly afterTaxMwrGeneralPop: number;
+  readonly afterTaxBreakevenPvAge: number | null;
   readonly exclusionRatio: number;
   readonly basisRecoveryYears: number;
   readonly upfrontTaxRate: number;
@@ -136,6 +138,7 @@ export interface OptimalResult {
   readonly optimalAnnuityShare: number;
   readonly optimalReserveShare: number;
   readonly optimalDrawdownShare: number;
+  readonly baseReserveShare: number;
   readonly liquidEquityWeight: number;
   readonly liquidCeRealReturn: number;
   readonly upfrontTaxCostDollars: number;
@@ -166,6 +169,7 @@ export interface TrajectoryPoint {
   readonly survivalGeneralPop: number;
   readonly incomeTipsLadder: number;
   readonly incomePreSsBridge: number | null;
+  readonly incomeBaseNoAnnuity: number;
   readonly incomeOptimalSpia: number;
   readonly incomeFullSpia: number;
   readonly incomeSsFloor: number;
@@ -185,6 +189,7 @@ export interface HealthSweepPoint {
 export interface SpiaEvaluation {
   readonly pricing: SpiaPricing;
   readonly optimal: OptimalResult;
+  readonly baseStrategy: StrategySummary;
   readonly strategies: readonly StrategySummary[];
   readonly trajectory: readonly TrajectoryPoint[];
   readonly earlyBridge: EarlyRetirementBridge | null;

@@ -111,7 +111,10 @@ export function formatAccountHelper(params: SpiaParams, ev: SpiaEvaluation): str
   const upfrontPct = (ev.pricing.upfrontTaxRate * 100).toFixed(1);
   const exclPct = Math.round(ev.pricing.exclusionRatio * 100);
   const recYrs = ev.pricing.basisRecoveryYears;
-  if (params.embeddedGainShare <= 0.005 || ev.pricing.ltcgRate <= 0) {
+  if (ev.pricing.ltcgRate <= 0) {
+    return `After-tax account (0% capital-gains bracket): $0 upfront tax; ${exclPct}% of each check is excluded for ${recYrs} yrs, with no basis step-up at death.`;
+  }
+  if (params.embeddedGainShare <= 0.005) {
     return `After-tax account ($0 upfront capital-gains tax): ${exclPct}% of each check is excluded as return of principal for ${recYrs} yrs, with no basis step-up at death.`;
   }
   return `Selling appreciated shares (${gainPct}% gain at ${cgPct}% capital gains) costs ${upfrontPct}% upfront, excludes ${exclPct}% of each check for ${recYrs} yrs, and forfeits basis step-up at death.`;
@@ -135,25 +138,49 @@ export function isAnnuityRecommended(ev: SpiaEvaluation): boolean {
   return sharePct >= 5 && gainPct >= 0.4;
 }
 
+export function resolveDisplayedStrategies(ev: SpiaEvaluation): {
+  readonly strategies: readonly StrategySummary[];
+  readonly winnerId: StrategyId;
+} {
+  if (isAnnuityRecommended(ev)) {
+    return { strategies: ev.strategies, winnerId: findWinnerStrategyId(ev.strategies) };
+  }
+  const displayed = ev.strategies.map((row) =>
+    row.strategyId === "optimal_partial_spia" ? ev.baseStrategy : row
+  );
+  return { strategies: displayed, winnerId: findWinnerStrategyId(displayed) };
+}
+
 export function formatShareKpiValue(ev: SpiaEvaluation): string {
-  const sharePct = Math.round(ev.optimal.optimalAnnuityShare * 100);
-  if (sharePct <= 0) return "0% (Skip)";
-  if (!isAnnuityRecommended(ev)) return `${sharePct}% (Skip)`;
-  return `${sharePct}%`;
+  if (!isAnnuityRecommended(ev)) return "0% (Skip)";
+  return `${Math.round(ev.optimal.optimalAnnuityShare * 100)}%`;
 }
 
 export function formatShareBreakdown(params: SpiaParams, ev: SpiaEvaluation): string {
-  const sharePct = Math.round(ev.optimal.optimalAnnuityShare * 100);
-  const annuityAmt = params.wealth * ev.optimal.optimalAnnuityShare;
-  const liquidAmt = params.wealth * (1 - ev.optimal.optimalAnnuityShare);
-  if (sharePct <= 0) {
+  if (!isAnnuityRecommended(ev)) {
+    if (params.riskAversion < RISK_NEUTRAL_EPS) {
+      return `Keep all ${formatCompactDollars(params.wealth)} in 100% equities`;
+    }
     if (ev.earlyBridge && ev.earlyBridge.tipsBridgeCost <= params.wealth) {
       return `${formatCompactDollars(ev.earlyBridge.tipsBridgeCost)} bridge · ${formatCompactDollars(ev.earlyBridge.remainingInvestableWealth)} invested`;
     }
+    if (ev.optimal.baseReserveShare > 0.005) {
+      const resAmt = params.wealth * ev.optimal.baseReserveShare;
+      const invAmt = params.wealth - resAmt;
+      return invAmt < 500
+        ? `Keep all ${formatCompactDollars(params.wealth)} in care cash`
+        : `${formatCompactDollars(invAmt)} invested · ${formatCompactDollars(resAmt)} care cash`;
+    }
     return `Keep all ${formatCompactDollars(params.wealth)} invested & liquid`;
   }
+  const sharePct = Math.round(ev.optimal.optimalAnnuityShare * 100);
+  const annuityAmt = params.wealth * ev.optimal.optimalAnnuityShare;
+  const liquidAmt = params.wealth * (1 - ev.optimal.optimalAnnuityShare);
   if (sharePct >= 100) {
     return `Annuitize all ${formatCompactDollars(params.wealth)}`;
+  }
+  if (ev.optimal.optimalDrawdownShare <= 0.005) {
+    return `${formatCompactDollars(annuityAmt)} annuity · ${formatCompactDollars(liquidAmt)} care cash`;
   }
   return `${formatCompactDollars(annuityAmt)} annuity · ${formatCompactDollars(liquidAmt)} invested & liquid`;
 }
@@ -167,7 +194,8 @@ export function formatGuaranteedPaycheck(
   params: SpiaParams,
   ev: SpiaEvaluation
 ): GuaranteedPaycheckCopy {
-  const spiaNet = ev.optimal.initialAfterTaxSpiaIncome;
+  const recommended = isAnnuityRecommended(ev);
+  const spiaNet = recommended ? ev.optimal.initialAfterTaxSpiaIncome : 0;
   const ss = params.ssAnnualReal;
   const budget = params.targetAnnualSpending;
   const budgetShort = formatCompactDollars(budget);
@@ -187,7 +215,7 @@ export function formatGuaranteedPaycheck(
     };
   }
 
-  const total = ev.optimal.initialAfterTaxGuaranteedIncome;
+  const total = ss + spiaNet;
   const pct = Math.round((total / Math.max(budget, 1)) * 100);
   if (total < 100) {
     return {
@@ -208,12 +236,15 @@ export function formatGuaranteedPaycheck(
 }
 
 export function formatAfterTaxMwrNote(params: SpiaParams, ev: SpiaEvaluation): string {
-  const beAge = ev.pricing.breakevenPvAge.toFixed(0);
+  const beText =
+    ev.pricing.afterTaxBreakevenPvAge === null
+      ? "No PV break-even"
+      : `Breaks even age ${ev.pricing.afterTaxBreakevenPvAge.toFixed(0)}`;
   if (params.accountType === "taxable" && ev.pricing.upfrontTaxRate > 0.0005) {
     const taxPct = (ev.pricing.upfrontTaxRate * 100).toFixed(1);
-    return `Breaks even age ${beAge} · ${taxPct}% upfront tax`;
+    return `${beText} · ${taxPct}% upfront tax`;
   }
-  return `Breaks even age ${beAge} · avg. buyer ${formatValuePerDollar(ev.pricing.mwrGeneralPop)}`;
+  return `${beText} · avg. buyer ${formatValuePerDollar(ev.pricing.afterTaxMwrGeneralPop)}`;
 }
 
 export function formatStrategySubline(row: StrategySummary, purchaseAge: number): string {
@@ -286,11 +317,12 @@ export const IDLE_INCOME_READOUT = "Hover, tap, or use arrow keys to inspect eac
 export const IDLE_LONGEVITY_READOUT =
   "Hover, tap, or use arrow keys to inspect · Click or press Enter to apply";
 
-export function formatIncomeReadout(pt: TrajectoryPoint): string {
+export function formatIncomeReadout(pt: TrajectoryPoint, useBaseNoAnnuity = false): string {
   const alivePct = Math.round(pt.survivalBuyer * 100);
   const compLabel = pt.incomePreSsBridge !== null ? "Bridge + stocks" : "Bonds";
   const compVal = pt.incomePreSsBridge ?? pt.incomeTipsLadder;
-  return `Age ${pt.age} · ${alivePct}% alive · Suggested mix ${formatCompactDollars(pt.incomeOptimalSpia)}/yr · ${compLabel} ${formatCompactDollars(compVal)}/yr · Full ${formatCompactDollars(pt.incomeFullSpia)}/yr`;
+  const planVal = useBaseNoAnnuity ? pt.incomeBaseNoAnnuity : pt.incomeOptimalSpia;
+  return `Age ${pt.age} · ${alivePct}% alive · Suggested split ${formatCompactDollars(planVal)}/yr · ${compLabel} ${formatCompactDollars(compVal)}/yr · Full ${formatCompactDollars(pt.incomeFullSpia)}/yr`;
 }
 
 export function formatLongevityReadout(pt: HealthSweepPoint): string {

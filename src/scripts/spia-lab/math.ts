@@ -231,9 +231,7 @@ function simulatePreSsBridge(ctx: LifecycleContext): PathResult {
 
 function formatPartialStrategyLabel(optPct: number, isOptWinner: boolean): string {
   if (optPct === 0) return "Stay invested (0% annuity)";
-  if (isOptWinner) {
-    return optPct === 100 ? "Suggested mix (100%)" : `Suggested mix (${optPct}% annuity)`;
-  }
+  if (isOptWinner) return `Suggested split (${optPct}%)`;
   if (optPct === 100) return "Full annuity (100%)";
   return `Partial annuity (${optPct}%)`;
 }
@@ -325,6 +323,8 @@ export function evaluateSpia(
         )
       : row("tips_ladder", `Bond ladder to ${params.planningAge}`, 0, pathTips, aewTips);
 
+  const baseStrategy = row("optimal_partial_spia", "Stay invested (0% annuity)", 0, basePath, 1);
+
   const strategies: StrategySummary[] = [
     row("equities_100", "100% equities", 0, pathEq, aewEq),
     row("self_insure_60_40", "60/40 portfolio", 0, path6040, aew6040),
@@ -343,13 +343,14 @@ export function evaluateSpia(
       survivalGeneralPop: curvePop.survival[t] ?? 0,
       incomeTipsLadder: pathTips.consumption[t] ?? 0,
       incomePreSsBridge: pathBridge ? (pathBridge.consumption[t] ?? 0) : null,
+      incomeBaseNoAnnuity: basePath.consumption[t] ?? 0,
       incomeOptimalSpia: optPath.consumption[t] ?? 0,
       incomeFullSpia: fullPath.consumption[t] ?? 0,
       incomeSsFloor: ctx.ssFlows[t] ?? 0,
     });
   }
 
-  return { pricing, optimal, strategies, trajectory, earlyBridge };
+  return { pricing, optimal, baseStrategy, strategies, trajectory, earlyBridge };
 }
 
 export function evaluateHealthPoint(

@@ -30,6 +30,17 @@ function formatColaPhrase(mode: ColaMode): string {
   return "a fixed-dollar";
 }
 
+function indefiniteArticle(numText: string): string {
+  return /^(?:8|11|18)\b/.test(numText) ? "an" : "a";
+}
+
+function joinReasonList(items: readonly string[]): string {
+  if (items.length === 0) return "";
+  if (items.length === 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
 function buildTaxClause(params: SpiaParams, ev: SpiaEvaluation): string {
   if (params.accountType === "traditional_ira") {
     return "From a Traditional IRA, switching pays $0 upfront tax";
@@ -38,7 +49,11 @@ function buildTaxClause(params: SpiaParams, ev: SpiaEvaluation): string {
     return "In a Roth IRA, payouts are tax-free, though keeping Roth dollars in stocks is usually more valuable if you also hold a Traditional IRA";
   }
   if (ev.pricing.upfrontTaxRate > 0.0005) {
-    return `Selling appreciated taxable shares triggers a ${(ev.pricing.upfrontTaxRate * 100).toFixed(1)}% upfront capital-gains tax`;
+    const taxPct = (ev.pricing.upfrontTaxRate * 100).toFixed(1);
+    return `Selling appreciated taxable shares triggers ${indefiniteArticle(taxPct)} ${taxPct}% upfront capital-gains tax`;
+  }
+  if (ev.pricing.ltcgRate <= 0) {
+    return "In the 0% long-term capital-gains bracket, upfront tax is $0";
   }
   return "In a taxable account without embedded gains, upfront tax is $0";
 }
@@ -91,9 +106,10 @@ function buildEarlyOrBridgeVerdict(
 
   if (ev.earlyBridge !== null && params.purchaseAge <= 60 && !isAnnuityRecommended(ev)) {
     const br = ev.earlyBridge;
+    const taxPct = (ev.pricing.upfrontTaxRate * 100).toFixed(1);
     const taxNote =
       params.accountType === "taxable" && ev.pricing.upfrontTaxRate > 0.0005
-        ? ` and selling appreciated shares triggers ${(ev.pricing.upfrontTaxRate * 100).toFixed(1)}% upfront tax`
+        ? ` and selling appreciated shares triggers ${indefiniteArticle(taxPct)} ${taxPct}% upfront tax`
         : "";
     return {
       headline: `Skip an annuity at age ${br.purchaseAge}; bridge to Social Security with Treasuries and stay invested.`,
@@ -111,23 +127,27 @@ function buildSkipVerdict(
 ): { headline: string; summary: string } | null {
   if (isAnnuityRecommended(ev)) return null;
 
+  const allCareCash = ev.optimal.baseReserveShare >= 0.995;
+  const keepPhrase = allCareCash
+    ? "in safe care cash"
+    : `in a ${ctx.eqPct}/${ctx.bondPct} portfolio with cash reserves`;
+
   if (params.colaMode === "nominal" && params.inflationRate >= 0.035) {
     const inflPct = (params.inflationRate * 100).toFixed(1);
     return {
       headline: `Skip a fixed-dollar annuity; ${inflPct}% inflation erodes fixed checks.`,
-      summary: `At ${inflPct}% inflation, a fixed paycheck loses buying power every year. Keeping your ${formatCompactDollars(params.wealth)} in a ${ctx.eqPct}/${ctx.bondPct} portfolio with liquid care reserves beats locking cash into a fixed check.`,
+      summary: `At ${inflPct}% inflation, a fixed paycheck loses buying power every year. Keeping your ${formatCompactDollars(params.wealth)} ${keepPhrase} beats locking cash into a fixed check.`,
     };
   }
 
   const reasons: string[] = [];
   if (params.accountType === "taxable" && ev.pricing.upfrontTaxRate > 0.0005) {
-    reasons.push(
-      `a ${(ev.pricing.upfrontTaxRate * 100).toFixed(1)}% upfront capital-gains hit and lost basis step-up`
-    );
+    const taxPct = (ev.pricing.upfrontTaxRate * 100).toFixed(1);
+    reasons.push(`${indefiniteArticle(taxPct)} ${taxPct}% upfront capital-gains tax`);
   }
   if (ev.pricing.afterTaxMwrBuyer < 0.88) {
     reasons.push(
-      `insurer pricing leaving ${formatValuePerDollar(ev.pricing.afterTaxMwrBuyer)} after-tax value per dollar`
+      `insurer pricing leaving ${formatValuePerDollar(ev.pricing.afterTaxMwrBuyer)} after-tax per dollar`
     );
   }
   if (params.bequestStrength >= 1.5) reasons.push("your estate priority");
@@ -137,7 +157,7 @@ function buildSkipVerdict(
 
   const whyText =
     reasons.length > 0
-      ? `Because of ${reasons.slice(0, 2).join(" and ")}, keeping`
+      ? `Because of ${joinReasonList(reasons.slice(0, 3))}, keeping`
       : "Under these settings, keeping";
   const thinNote =
     ctx.sharePct > 0
@@ -145,8 +165,10 @@ function buildSkipVerdict(
       : "";
 
   return {
-    headline: `Skip the annuity and keep your ${formatCompactDollars(params.wealth)} invested and liquid.`,
-    summary: `${whyText} your savings in a ${ctx.eqPct}/${ctx.bondPct} portfolio with cash reserves beats locking into ${ctx.colaPhrase} contract.${thinNote}`,
+    headline: allCareCash
+      ? `Skip the annuity and keep your ${formatCompactDollars(params.wealth)} in safe care cash.`
+      : `Skip the annuity and keep your ${formatCompactDollars(params.wealth)} invested and liquid.`,
+    summary: `${whyText} your savings ${keepPhrase} beats locking into ${ctx.colaPhrase} contract.${thinNote}`,
   };
 }
 
@@ -170,10 +192,18 @@ function buildAnnuityWinnerVerdict(
     ev.pricing.afterTaxMwrBuyer >= 0.92 && ev.pricing.probSurvive90 >= 0.45
       ? ` Strong odds of living past 90 (${Math.round(ev.pricing.probSurvive90 * 100)}%) push after-tax value to ${formatValuePerDollar(ev.pricing.afterTaxMwrBuyer)} per dollar.`
       : "";
+  const allCareCash =
+    ev.optimal.optimalDrawdownShare <= 0.005 && ev.optimal.optimalReserveShare > 0.005;
+  const headline = allCareCash
+    ? `Put about ${ctx.sharePct}% into an immediate annuity and keep ${ctx.liquidPct}% in safe care cash.`
+    : `Put about ${ctx.sharePct}% into an immediate annuity and keep ${ctx.liquidPct}% invested and liquid.`;
+  const liquidClause = allCareCash
+    ? `while ${formatCompactDollars(ctx.liquidAmt)} stays in safe care cash for late-life bills (${gainText} vs. staying invested).`
+    : `while ${formatCompactDollars(ctx.liquidAmt)} stays invested (${ctx.eqPct}/${ctx.bondPct}) and available for care bills (${gainText} vs. staying invested).`;
 
   return {
-    headline: `Put about ${ctx.sharePct}% into an immediate annuity and keep ${ctx.liquidPct}% invested and liquid.`,
-    summary: `${taxLead}. Moving ${formatCompactDollars(ctx.annuityAmt)} into ${ctx.colaPhrase} contract adds ${formatDollars(ctx.annuityPaycheckNet)}/yr after tax for life${ctx.ssClause}, while ${formatCompactDollars(ctx.liquidAmt)} stays invested (${ctx.eqPct}/${ctx.bondPct}) and available for care bills (${gainText} vs. staying invested).${longevityTail}`,
+    headline,
+    summary: `${taxLead}. Moving ${formatCompactDollars(ctx.annuityAmt)} into ${ctx.colaPhrase} contract adds ${formatDollars(ctx.annuityPaycheckNet)}/yr after tax for life${ctx.ssClause}, ${liquidClause}${longevityTail}`,
   };
 }
 

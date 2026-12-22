@@ -104,49 +104,39 @@ function bindSpiaControls(
   for (const btn of els.accountBtns) {
     btn.addEventListener("click", () => {
       const acct = btn.dataset.spiaAccount as AccountType | undefined;
-      if (acct && acct !== state.accountType) {
-        onChange(() => (state.accountType = acct), true);
-      }
+      if (acct && acct !== state.accountType) onChange(() => (state.accountType = acct), true);
     });
   }
 
-  els.select["spia-ss-age"].addEventListener("change", () =>
-    onChange(() => (state.ssStartAge = Number(els.select["spia-ss-age"].value)), true)
-  );
-  els.select["spia-cola"].addEventListener("change", () =>
-    onChange(() => (state.colaMode = els.select["spia-cola"].value as ColaMode), true)
-  );
-  els.select["spia-sex"].addEventListener("change", () =>
-    onChange(() => (state.sex = els.select["spia-sex"].value as Sex), true)
-  );
-  els.select["spia-certain"].addEventListener("change", () =>
-    onChange(() => (state.periodCertainYears = Number(els.select["spia-certain"].value)), true)
-  );
+  const selectBindings: ReadonlyArray<
+    readonly [keyof SpiaElements["select"], (v: string) => void]
+  > = [
+    ["spia-ss-age", (v) => (state.ssStartAge = Number(v))],
+    ["spia-cola", (v) => (state.colaMode = v as ColaMode)],
+    ["spia-sex", (v) => (state.sex = v as Sex)],
+    ["spia-certain", (v) => (state.periodCertainYears = Number(v))],
+  ];
+  for (const [id, assign] of selectBindings) {
+    els.select[id].addEventListener("change", () =>
+      onChange(() => assign(els.select[id].value), true)
+    );
+  }
 }
 
 function createPresetChipSetter(root: HTMLElement, onSelect: (id: string) => void) {
   const btns = root.querySelectorAll<HTMLButtonElement>("[data-spia-preset]");
-  btns.forEach((btn) => {
+  for (const btn of btns) {
     btn.addEventListener("click", () => {
       if (btn.dataset.spiaPreset) onSelect(btn.dataset.spiaPreset);
     });
-  });
+  }
   return (id: string | null): void => {
-    btns.forEach((btn) => {
+    for (const btn of btns) {
       const isActive = id !== null && btn.dataset.spiaPreset === id;
       btn.classList.toggle("lab-chip-active", isActive);
       btn.setAttribute("aria-pressed", isActive ? "true" : "false");
-    });
+    }
   };
-}
-
-function bindJumpButtons(onJump: (target: string) => void): void {
-  document.querySelectorAll<HTMLButtonElement>("[data-spia-jump]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.spiaJump;
-      if (id) onJump(id);
-    });
-  });
 }
 
 function formatAnnouncement(label: string, params: SpiaParams, ev: SpiaEvaluation): string {
@@ -192,13 +182,21 @@ function bindSpiaChartScrubs(
     onScrub: (age) => {
       ctx.scrubAge = age;
       const ev = ctx.latestEval ?? evaluateSpia(state);
+      const useBase = ctx.incomeGeom?.useBase ?? false;
       if (ctx.incomeGeom) updateIncomeChartFocus(ctx.incomeGeom, state, ctx.scrubAge);
-      else ctx.incomeGeom = renderIncomeChart(els.incomeSvg, ev.trajectory, state, ctx.scrubAge);
+      else
+        ctx.incomeGeom = renderIncomeChart(
+          els.incomeSvg,
+          ev.trajectory,
+          state,
+          ctx.scrubAge,
+          useBase
+        );
       const pt =
         ctx.scrubAge !== null
           ? (ev.trajectory.find((item) => item.age === ctx.scrubAge) ?? null)
           : null;
-      updateIncomeReadoutText(els, pt);
+      updateIncomeReadoutText(els, pt, useBase);
     },
   });
 
@@ -222,28 +220,21 @@ function bindSpiaChartScrubs(
     onScrub: (health) => {
       ctx.scrubHealth = health;
       const ev = ctx.latestEval ?? evaluateSpia(state);
-      const pt = ctx.scrubHealth !== null ? evaluateHealthPoint(state, ctx.scrubHealth) : undefined;
-      if (ctx.longevityGeom) {
-        updateLongevityChartFocus(ctx.longevityGeom, state, ev, ctx.scrubHealth, pt);
-      } else {
+      const pt = health !== null ? evaluateHealthPoint(state, health) : undefined;
+      if (ctx.longevityGeom) updateLongevityChartFocus(ctx.longevityGeom, state, ev, health, pt);
+      else
         ctx.longevityGeom = renderLongevityChart(
           els.longevitySvg,
           state,
           ev,
-          ctx.scrubHealth,
+          health,
           ctx.cachedSweep
         );
-      }
       updateLongevityReadoutText(els, pt ?? null);
     },
   });
 
   return { clearIncomePin: incomeScrub.clearPin, clearLongevityPin: longevityScrub.clearPin };
-}
-
-function scrollToSimulator(root: HTMLElement): void {
-  const sim = document.getElementById("spia-simulator") ?? root;
-  sim.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
 }
 
 const JUMP_OVERRIDES: Record<string, { label: string; patch: Partial<SpiaParams> }> = {
@@ -334,7 +325,12 @@ function initSpiaLab(): void {
     setActivePresetChip(activePresetId);
     syncSpiaControls(els, state);
     render(true, "immediate", false, override?.label);
-    if (scrollToLab) scrollToSimulator(root);
+    if (scrollToLab) {
+      (document.getElementById("spia-simulator") ?? root).scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        block: "start",
+      });
+    }
   };
 
   const setActivePresetChip = createPresetChipSetter(root, (id) => loadPreset(id, false));
@@ -370,7 +366,11 @@ function initSpiaLab(): void {
   els.applyScrubBtn?.addEventListener("click", () => {
     if (chartCtx.scrubHealth !== null) applyHealthMultiplier(chartCtx.scrubHealth);
   });
-  bindJumpButtons((id) => loadPreset(id, true));
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-spia-jump]")) {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.spiaJump) loadPreset(btn.dataset.spiaJump, true);
+    });
+  }
 
   const scrubs = bindSpiaChartScrubs(els, state, chartCtx, applyHealthMultiplier);
   clearIncomePin = scrubs.clearIncomePin;

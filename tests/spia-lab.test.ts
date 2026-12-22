@@ -11,11 +11,15 @@ import {
   formatBequestLabel,
   formatBridgeCallout,
   formatGuaranteedPaycheck,
+  formatIncomeReadout,
   formatSafetyLabel,
+  formatShareBreakdown,
   formatShareKpiValue,
   formatSpendingSummary,
   formatSpiaPresetName,
   formatStrategySubline,
+  isAnnuityRecommended,
+  resolveDisplayedStrategies,
 } from "../src/scripts/spia-lab/copy";
 import { buildHealthSweep, evaluateSpia } from "../src/scripts/spia-lab/math";
 import { survivalCurve } from "../src/scripts/spia-lab/mortality";
@@ -470,13 +474,14 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     );
   });
 
-  it("reconciles dynamic verdicts and edge cases cleanly without bond-only phrasing", () => {
+  it("reconciles dynamic verdicts, Skip consistency, after-tax KPI #3, and edge cases cleanly", () => {
     const beqPreset = spiaData.presets.find((p) => p.id === "bequest_and_liquidity")!;
     const beqParams = presetParams(beqPreset);
     const beqEval = evaluateSpia(beqParams);
     const beqVerdict = buildSpiaVerdictCopy(beqParams, beqEval, beqPreset.id);
     expect(beqVerdict.headline).toContain("Skip the annuity");
-    expect(beqVerdict.summary).toContain("6.0% upfront capital-gains hit");
+    expect(beqVerdict.summary).toContain("a 6.0% upfront capital-gains tax");
+    expect(beqVerdict.summary).not.toMatch(/capital-gains[^,.]*\band\b[^,.]*\band\b/);
     expect(formatShareKpiValue(beqEval)).toBe("0% (Skip)");
 
     const ssPreset = spiaData.presets.find((p) => p.id === "social_security_bridge")!;
@@ -498,6 +503,129 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     );
 
     const baseline = spiaData.presets.find((p) => p.id === "healthy_retiree_65")!;
+
+    // Skip-consistency contract across non-zero raw peaks that trigger Skip
+    const skipCases: ReadonlyArray<readonly [string, SpiaParams]> = [
+      ["taxable_40", presetParams(baseline, { accountType: "taxable", embeddedGainShare: 0.4 })],
+      ["taxable_0", presetParams(baseline, { accountType: "taxable", embeddedGainShare: 0 })],
+      ["ss_bridge", ssParams],
+      ["inflation_shock", presetParams(inflPreset)],
+    ];
+    for (const [name, p] of skipCases) {
+      const ev = evaluateSpia(p);
+      expect(isAnnuityRecommended(ev), `${name} should Skip`).toBe(false);
+      expect(formatShareKpiValue(ev), `${name} KPI #1`).toBe("0% (Skip)");
+      expect(formatShareBreakdown(p, ev), `${name} KPI #1 breakdown`).not.toContain("annuity");
+      expect(formatGuaranteedPaycheck(p, ev).note, `${name} KPI #2`).not.toContain("+ annuity");
+      const segs = computeAllocationSegments(p, ev);
+      expect(segs.find((s) => s.id === "annuity")?.pct, `${name} bar annuity`).toBe(0);
+      expect(
+        segs.reduce((sum, s) => sum + s.pct, 0),
+        `${name} bar sum`
+      ).toBe(100);
+      const displayed = resolveDisplayedStrategies(ev);
+      const card4 = displayed.strategies.find((s) => s.strategyId === "optimal_partial_spia");
+      expect(card4?.label, `${name} card 4`).toBe("Stay invested (0% annuity)");
+      expect(card4?.aew, `${name} card 4 aew`).toBe(1);
+    }
+
+    // Risk-neutral early retiree: bar shows 100% stocks (0% bridge) and highlights 100% equities
+    const earlyPreset = spiaData.presets.find((p) => p.id === "early_retiree_50")!;
+    const earlyRnParams = presetParams(earlyPreset, { riskAversion: 0 });
+    const earlyRnEval = evaluateSpia(earlyRnParams);
+    expect(computeAllocationSegments(earlyRnParams, earlyRnEval).map((s) => [s.id, s.pct])).toEqual(
+      [
+        ["annuity", 0],
+        ["invested", 100],
+      ]
+    );
+    expect(resolveDisplayedStrategies(earlyRnEval).winnerId).toBe("equities_100");
+    expect(formatIncomeReadout(earlyRnEval.trajectory[0]!, true)).toContain("Suggested split");
+
+    // Verdict edge cases: 0% LTCG bracket, an 8.0% article, all-care-cash (0% invested)
+    const zeroLtcg = presetParams(baseline, {
+      accountType: "taxable",
+      marginalTaxRate: 0.1,
+      embeddedGainShare: 0.4,
+      healthMultiplier: 0.5,
+      riskAversion: 4.0,
+    });
+    const zeroLtcgEval = evaluateSpia(zeroLtcg);
+    expect(isAnnuityRecommended(zeroLtcgEval)).toBe(true);
+    expect(buildSpiaVerdictCopy(zeroLtcg, zeroLtcgEval).summary).toContain(
+      "0% long-term capital-gains bracket"
+    );
+    expect(buildSpiaVerdictCopy(zeroLtcg, zeroLtcgEval).summary).not.toContain(
+      "without embedded gains"
+    );
+
+    const eightPctTax = presetParams(baseline, {
+      accountType: "taxable",
+      marginalTaxRate: 0.37,
+      embeddedGainShare: 0.4,
+    });
+    const eightPctEval = evaluateSpia(eightPctTax);
+    expect(buildSpiaVerdictCopy(eightPctTax, eightPctEval).summary).toContain(
+      "an 8.0% upfront capital-gains tax"
+    );
+
+    const allCareCashParams = presetParams(baseline, {
+      purchaseAge: 80,
+      planningAge: 95,
+      ssAnnualReal: 0,
+      ltcShockProb: 0.8,
+      ltcShockCost: 125_000,
+      riskAversion: 3.0,
+    });
+    const allCareCashEval = evaluateSpia(allCareCashParams);
+    expect(allCareCashEval.optimal.optimalDrawdownShare).toBeLessThan(0.005);
+    const allCareVerdict = buildSpiaVerdictCopy(allCareCashParams, allCareCashEval);
+    expect(allCareVerdict.headline).toContain("in safe care cash");
+    expect(allCareVerdict.summary).not.toContain("stays invested");
+
+    // After-tax KPI #3 parity: taxable 0% gain compares after-tax vs. after-tax avg buyer
+    const advPreset = spiaData.presets.find((p) => p.id === "adverse_selection_avg")!;
+    const avgHealthTax0 = presetParams(advPreset, {
+      accountType: "taxable",
+      embeddedGainShare: 0,
+      healthMultiplier: 1.0,
+    });
+    const avgHealthTax0Eval = evaluateSpia(avgHealthTax0);
+    expect(avgHealthTax0Eval.pricing.afterTaxMwrBuyer).toBeCloseTo(
+      avgHealthTax0Eval.pricing.afterTaxMwrGeneralPop,
+      4
+    );
+    expect(formatAfterTaxMwrNote(avgHealthTax0, avgHealthTax0Eval)).toContain(
+      `avg. buyer $${avgHealthTax0Eval.pricing.afterTaxMwrBuyer.toFixed(2)}`
+    );
+    const advTax0 = presetParams(advPreset, { accountType: "taxable", embeddedGainShare: 0 });
+    const advTax0Eval = evaluateSpia(advTax0);
+    expect(advTax0Eval.pricing.afterTaxMwrGeneralPop).toBeLessThan(
+      advTax0Eval.pricing.mwrGeneralPop
+    );
+    expect(formatAfterTaxMwrNote(advTax0, advTax0Eval)).toContain(
+      `avg. buyer $${advTax0Eval.pricing.afterTaxMwrGeneralPop.toFixed(2)}`
+    );
+
+    const tax40 = presetParams(baseline, { accountType: "taxable", embeddedGainShare: 0.4 });
+    const tax40Eval = evaluateSpia(tax40);
+    expect(tax40Eval.pricing.afterTaxBreakevenPvAge).not.toBeNull();
+    expect(tax40Eval.pricing.afterTaxBreakevenPvAge ?? 0).toBeGreaterThan(
+      tax40Eval.pricing.breakevenPvAge
+    );
+
+    const noBreakEven = presetParams(baseline, {
+      accountType: "taxable",
+      marginalTaxRate: 0.37,
+      embeddedGainShare: 0.8,
+      insurerLoad: 0.12,
+      colaMode: "nominal",
+      inflationRate: 0.06,
+      realRate: 0.04,
+    });
+    const noBreakEvenEval = evaluateSpia(noBreakEven);
+    expect(noBreakEvenEval.pricing.afterTaxBreakevenPvAge).toBeNull();
+    expect(formatAfterTaxMwrNote(noBreakEven, noBreakEvenEval)).toContain("No PV break-even");
 
     // Purchase age 80 avoids nonsensical day-0 "at 80" balance subline
     const age80Params = presetParams(baseline, { purchaseAge: 80, planningAge: 95 });
@@ -531,7 +659,7 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     const fullOptRow = fullSnapEval.strategies.find(
       (s) => s.strategyId === "optimal_partial_spia"
     )!;
-    expect(fullOptRow.label).toBe("Suggested mix (100%)");
+    expect(fullOptRow.label).toBe("Suggested split (100%)");
     expect(formatStrategySubline(fullOptRow, 75)).toContain("$0 liquid");
   });
 
@@ -557,7 +685,7 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     expect(readout).toContain("FIA +8.5%");
   });
 
-  it("renders built Study 03 HTML with cold-visitor intro, grouped controls, SVG allocation bar, tax comparison, and zero unexplained acronyms", () => {
+  it("renders built Study 03 and Hub HTML with cold-visitor intro, grouped controls, allocation bar, tax section, and reconciled labels", () => {
     const htmlPath = path.join(distDir, "projects", "decision-lab", "spia-annuities", "index.html");
     if (!fs.existsSync(htmlPath)) return;
     const html = fs.readFileSync(htmlPath, "utf8");
@@ -577,6 +705,7 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     expect(main).toContain("Suggested annuity slice");
     expect(main).toContain("Guaranteed lifetime paycheck");
     expect(main).toContain("After-tax value per $1");
+    expect(main).toContain("Annual after-tax income and survival odds");
     expect(main).toContain("Your retirement snapshot");
     expect(main).toContain("Your lifespan and Social Security");
     expect(main).toContain("Your trade-offs and safety buffer");
@@ -588,6 +717,10 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     expect(main).toContain("Marginal federal tax bracket");
     expect(main).toContain("Embedded taxable gain");
     expect(main).toContain("Where to Buy One? Traditional IRA, Taxable Brokerage, or Roth");
+    expect(main).toContain("Qualified Longevity Annuity Contract (QLAC)");
+    expect(main).toContain("Skip (14% adds +0.2%)");
+    expect(main).toContain("$200k late-life care bill");
+    expect(main).not.toContain("$250k late-life care bill");
     expect(main).toContain('data-spia-jump="taxable_demo"');
     expect(main).toContain('data-spia-jump="roth_demo"');
     expect(main).toContain("https://www.irs.gov/publications/p590b");
@@ -606,5 +739,16 @@ describe("Decision Lab Study 03 (Immediate Annuities) client-Python parity", () 
     expect(main).not.toContain("(TIPS)");
     expect(main).not.toContain("LTSS");
     expect(main.toLowerCase()).not.toContain("landscape");
+
+    // Hub & project cards reflect equity-blend baseline and tax-account framing
+    const hubHtml = fs.readFileSync(
+      path.join(distDir, "projects", "decision-lab", "index.html"),
+      "utf8"
+    );
+    expect(hubHtml).toContain("vs. staying invested");
+    expect(hubHtml).not.toContain("vs. bonds");
+    const projectsHtml = fs.readFileSync(path.join(distDir, "projects", "index.html"), "utf8");
+    expect(projectsHtml).toContain("vs. staying invested");
+    expect(projectsHtml).not.toContain("vs. bonds");
   });
 });

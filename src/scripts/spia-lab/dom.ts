@@ -1,7 +1,6 @@
 import { queryByIds } from "../lib/svg";
 import { computeAllocationSegments, renderAllocationBar } from "./allocation-bar";
 import {
-  findWinnerStrategyId,
   formatAccountHelper,
   formatAfterTaxMwrNote,
   formatBequestLabel,
@@ -22,6 +21,7 @@ import {
   IDLE_INCOME_READOUT,
   IDLE_LONGEVITY_READOUT,
   isAnnuityRecommended,
+  resolveDisplayedStrategies,
 } from "./copy";
 import { type IncomeChartRenderState, renderIncomeChart } from "./income-chart";
 import { type LongevityChartRenderState, renderLongevityChart } from "./longevity-chart";
@@ -223,8 +223,14 @@ function syncSliderAriaValues(
   for (const [id, text] of entries) els.range[id].setAttribute("aria-valuetext", text);
 }
 
-export function updateIncomeReadoutText(els: SpiaElements, pt: TrajectoryPoint | null): void {
-  els.el["spia-income-readout"].textContent = pt ? formatIncomeReadout(pt) : IDLE_INCOME_READOUT;
+export function updateIncomeReadoutText(
+  els: SpiaElements,
+  pt: TrajectoryPoint | null,
+  useBaseNoAnnuity = false
+): void {
+  els.el["spia-income-readout"].textContent = pt
+    ? formatIncomeReadout(pt, useBaseNoAnnuity)
+    : IDLE_INCOME_READOUT;
 }
 
 export function updateLongevityReadoutText(els: SpiaElements, pt: HealthSweepPoint | null): void {
@@ -240,8 +246,8 @@ export function updateLongevityReadoutText(els: SpiaElements, pt: HealthSweepPoi
 }
 
 function renderStrategyCards(els: SpiaElements, ev: SpiaEvaluation, purchaseAge: number): void {
-  const byId = new Map(ev.strategies.map((row) => [row.strategyId, row]));
-  const winnerId = findWinnerStrategyId(ev.strategies);
+  const { strategies, winnerId } = resolveDisplayedStrategies(ev);
+  const byId = new Map(strategies.map((row) => [row.strategyId, row]));
   const midRow = byId.get("pre_ss_bridge") ?? byId.get("tips_ladder");
   const slots = [
     { row: byId.get("equities_100"), card: "spia-card-eq", val: "spia-val-eq", sub: "spia-sub-eq" },
@@ -374,10 +380,11 @@ export function renderSpiaState(
   els.el["spia-legend-comp-label"].textContent =
     ev.earlyBridge !== null ? "Bridge + stocks" : "Bond ladder";
 
-  const incomeGeom = renderIncomeChart(els.incomeSvg, ev.trajectory, state, scrubAge);
+  const useBase = !recommended;
+  const incomeGeom = renderIncomeChart(els.incomeSvg, ev.trajectory, state, scrubAge, useBase);
   const agePt =
     scrubAge !== null ? (ev.trajectory.find((pt) => pt.age === scrubAge) ?? null) : null;
-  updateIncomeReadoutText(els, agePt);
+  updateIncomeReadoutText(els, agePt, useBase);
 
   const longevityGeom = renderLongevityChart(els.longevitySvg, state, ev, scrubHealth, cachedSweep);
   const healthPt = scrubHealth !== null ? evaluateHealthPoint(state, scrubHealth) : null;

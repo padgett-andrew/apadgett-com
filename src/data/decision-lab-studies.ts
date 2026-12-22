@@ -42,9 +42,9 @@ export const DECISION_LAB_STUDIES: readonly DecisionLabStudy[] = [
     ogSlug: "projects/decision-lab/spia-annuities",
     title: "Should I Buy an Annuity?",
     ogDescription:
-      "Interactive retirement guide weighing immediate annuities against bonds, delaying Social Security, life insurance, and fixed indexed or buffer annuities.",
+      "Interactive retirement guide weighing immediate annuities against stock-and-bond portfolios, tax accounts (Traditional IRA, taxable, Roth), delaying Social Security, and bundled insurance.",
     hubDescription:
-      "Should you trade part of your nest egg for a guaranteed lifetime paycheck? Answer a few retirement questions, test Social Security timing, and compare immediate annuities with life insurance and fixed indexed or buffer annuities.",
+      "Should you trade part of your savings for a guaranteed lifetime paycheck? Compare immediate annuities against stock-and-bond portfolios, test Traditional IRA vs. taxable and Roth accounts, and weigh delaying Social Security.",
     accent: "plum",
     meta: "Decision Lab",
   },

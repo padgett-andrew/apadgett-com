@@ -1,5 +1,6 @@
 import { clearSvg, svgEl } from "../lib/svg";
-import { formatCompactDollars } from "./copy";
+import { formatCompactDollars, isAnnuityRecommended } from "./copy";
+import { RISK_NEUTRAL_EPS } from "./tax";
 import type { SpiaEvaluation, SpiaParams } from "./types";
 
 export interface AllocationSegment {
@@ -15,10 +16,12 @@ export interface AllocationSegment {
 const BAR_WIDTH = 300;
 const BAR_HEIGHT = 12;
 
-function roundPercentagesTo100(shares: readonly number[]): number[] {
-  const raw = shares.map((s) => Math.max(0, s) * 100);
+function distributeRemainderToTotal(shares: readonly number[], targetTotal: number): number[] {
+  const sumShares = shares.reduce((acc, v) => acc + Math.max(0, v), 0);
+  if (targetTotal <= 0 || sumShares <= 1e-12) return shares.map(() => 0);
+  const raw = shares.map((s) => (Math.max(0, s) / sumShares) * targetTotal);
   const floors = raw.map((v) => Math.floor(v));
-  let remainder = 100 - floors.reduce((sum, v) => sum + v, 0);
+  let remainder = targetTotal - floors.reduce((sum, v) => sum + v, 0);
   const order = raw
     .map((v, i) => ({ i, frac: v - (floors[i] ?? 0), raw: v }))
     .sort((a, b) => b.frac - a.frac || b.raw - a.raw);
@@ -42,34 +45,55 @@ export function computeAllocationSegments(
   params: SpiaParams,
   ev: SpiaEvaluation
 ): AllocationSegment[] {
-  const annuityRaw = Math.max(0, Math.min(1, ev.optimal.optimalAnnuityShare));
-  const reserveRaw = Math.max(0, Math.min(1 - annuityRaw, ev.optimal.optimalReserveShare));
-  const drawdownRaw = Math.max(0, 1 - annuityRaw - reserveRaw);
+  const recommended = isAnnuityRecommended(ev);
+  const isRiskNeutral = params.riskAversion < RISK_NEUTRAL_EPS;
+  const annuityPct = recommended ? Math.round(ev.optimal.optimalAnnuityShare * 100) : 0;
+  const annuityShare = recommended ? ev.optimal.optimalAnnuityShare : 0;
 
-  const hasFitBridge = ev.earlyBridge !== null && ev.earlyBridge.tipsBridgeCost <= params.wealth;
-  const bridgeRaw = hasFitBridge ? Math.min(drawdownRaw, ev.earlyBridge.bridgeShareOfWealth) : 0;
-  const investedRaw = Math.max(0, drawdownRaw - bridgeRaw);
+  let reserveRaw: number;
+  let bridgeRaw: number;
+  let investedRaw: number;
 
-  const rawDefs: ReadonlyArray<{
-    id: AllocationSegment["id"];
-    label: string;
-    share: number;
-    barClass: string;
-    swatchClass: string;
-    alwaysShow?: boolean;
-  }> = [
+  if (!recommended && isRiskNeutral) {
+    reserveRaw = 0;
+    bridgeRaw = 0;
+    investedRaw = 1;
+  } else {
+    reserveRaw = Math.max(
+      0,
+      Math.min(
+        1 - annuityShare,
+        recommended ? ev.optimal.optimalReserveShare : ev.optimal.baseReserveShare
+      )
+    );
+    const drawdownRaw = Math.max(0, 1 - annuityShare - reserveRaw);
+    const hasFitBridge = ev.earlyBridge !== null && ev.earlyBridge.tipsBridgeCost <= params.wealth;
+    bridgeRaw = hasFitBridge ? Math.min(drawdownRaw, ev.earlyBridge.bridgeShareOfWealth) : 0;
+    investedRaw = Math.max(0, drawdownRaw - bridgeRaw);
+  }
+
+  const [investedPct = 0, bridgePct = 0, reservePct = 0] = distributeRemainderToTotal(
+    [investedRaw, bridgeRaw, reserveRaw],
+    Math.max(0, 100 - annuityPct)
+  );
+
+  const candidates: ReadonlyArray<AllocationSegment & { alwaysShow?: boolean }> = [
     {
       id: "annuity",
       label: "annuity",
-      share: annuityRaw,
+      share: annuityShare,
+      pct: annuityPct,
+      dollars: annuityShare * params.wealth,
       barClass: "spia-alloc-annuity",
       swatchClass: "spia-swatch-annuity",
       alwaysShow: true,
     },
     {
       id: "invested",
-      label: formatInvestedLabel(ev.optimal.liquidEquityWeight),
+      label: formatInvestedLabel(isRiskNeutral ? 1 : ev.optimal.liquidEquityWeight),
       share: investedRaw,
+      pct: investedPct,
+      dollars: investedRaw * params.wealth,
       barClass: "spia-alloc-invested",
       swatchClass: "spia-swatch-invested",
     },
@@ -77,6 +101,8 @@ export function computeAllocationSegments(
       id: "bridge",
       label: "Treasury bridge",
       share: bridgeRaw,
+      pct: bridgePct,
+      dollars: bridgeRaw * params.wealth,
       barClass: "spia-alloc-bridge",
       swatchClass: "spia-swatch-bridge",
     },
@@ -84,27 +110,14 @@ export function computeAllocationSegments(
       id: "reserve",
       label: "care cash",
       share: reserveRaw,
+      pct: reservePct,
+      dollars: reserveRaw * params.wealth,
       barClass: "spia-alloc-reserve",
       swatchClass: "spia-swatch-reserve",
     },
   ];
 
-  const rounded = roundPercentagesTo100(rawDefs.map((d) => d.share));
-  const out: AllocationSegment[] = [];
-  rawDefs.forEach((def, idx) => {
-    const pct = rounded[idx] ?? 0;
-    if (pct <= 0 && !def.alwaysShow) return;
-    out.push({
-      id: def.id,
-      label: def.label,
-      share: def.share,
-      pct,
-      dollars: def.share * params.wealth,
-      barClass: def.barClass,
-      swatchClass: def.swatchClass,
-    });
-  });
-  return out;
+  return candidates.filter((seg) => seg.pct > 0 || seg.alwaysShow);
 }
 
 export function formatAllocationAriaLabel(segments: readonly AllocationSegment[]): string {

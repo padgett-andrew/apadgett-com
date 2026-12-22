@@ -23,7 +23,7 @@ const hasBridge = evaluation.earlyBridge !== null;
   <!-- Chart 1: Annual Real Income & Survival Curve -->
   <div class="bleed-mobile px-4 sm:px-0">
     <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5">
-      <h3 class="text-sm font-semibold text-text">Annual inflation-adjusted income and survival odds</h3>
+      <h3 class="text-sm font-semibold text-text">Annual after-tax income and survival odds</h3>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         <span class="inline-flex items-center gap-1.5">
           <span class="spia-swatch-partial inline-block h-0.5 w-3.5" aria-hidden="true" />
@@ -60,7 +60,7 @@ const hasBridge = evaluation.earlyBridge !== null;
       tabindex="0"
       class="block h-auto w-full touch-pan-y rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       role="img"
-      aria-label="Annual real retirement income and buyer survival probability from retirement age through age 100. Use left and right arrow keys to inspect each age."
+      aria-label="Annual after-tax retirement income and buyer survival probability from retirement age through age 100. Use left and right arrow keys to inspect each age."
       aria-describedby="spia-income-readout"
     />
     <noscript>
@@ -72,7 +72,7 @@ const hasBridge = evaluation.earlyBridge !== null;
       </p>
     </noscript>
     <p class="mt-1 text-center text-xs text-muted">
-      Age (inflation-adjusted income on left, chance alive on right)
+      Age (after-tax real income on left, chance alive on right)
     </p>
   </div>
 

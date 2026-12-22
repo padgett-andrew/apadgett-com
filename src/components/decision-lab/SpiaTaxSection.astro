@@ -3,10 +3,13 @@ import spiaData from "../../data/decision-lab-spia.json";
 import {
   formatCompactDollars,
   formatDollars,
+  formatSignedPct,
   formatValuePerDollar,
 } from "../../scripts/spia-lab/copy";
 
 const assetLoc = spiaData.asset_location_comparison;
+const baselinePreset = spiaData.presets.find((p) => p.id === assetLoc.preset_id);
+const baselineSs = baselinePreset?.parameters.ss_annual_real ?? 28_000;
 const citationsById = new Map(spiaData.meta.citations.map((c) => [c.id, c]));
 
 function citationUrl(id: string): string {
@@ -39,7 +42,6 @@ const accountCopy: Record<
 const ordPct = Math.round(assetLoc.marginal_tax_rate * 100);
 const ltcgPct = Math.round(assetLoc.ltcg_rate * 100);
 const gainPct = Math.round(assetLoc.embedded_gain_share * 100);
-const tradRow = assetLoc.accounts.find((a) => a.account_type === "traditional_ira");
 const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
 ---
 
@@ -65,7 +67,7 @@ const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
       (<span class="num">{formatDollars(assetLoc.qlac_limit_2027)}</span> in 2027 per{" "}
       <a href={citationUrl("irs_notice_2026_66")} target="_blank" rel="noopener noreferrer">
         updated 2027 IRS limits
-      </a>) into a deferred Qualified Longevity Annuity Contract starting as late as age 85.
+      </a>) into a deferred Qualified Longevity Annuity Contract (QLAC) starting as late as age 85.
     </p>
     <p>
       Funding an annuity from a taxable brokerage account carries a steeper hurdle. Selling
@@ -94,20 +96,10 @@ const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
 
   <!-- Build-time 3-Account Asset Location Comparison -->
   <div class="tonal-panel mt-5 p-5 sm:p-6">
-    <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <p class="text-xs font-medium text-muted">
-        Same healthy 65-year-old ($500k savings, {ordPct}% federal bracket, {ltcgPct}% capital gains,{" "}
-        {gainPct}% taxable gain)
-      </p>
-      {
-        tradRow && taxableRow && (
-          <p class="num text-xs text-muted">
-            Traditional {formatValuePerDollar(tradRow.after_tax_mwr_buyer)} vs. Taxable{" "}
-            {formatValuePerDollar(taxableRow.after_tax_mwr_buyer)} after-tax per $1
-          </p>
-        )
-      }
-    </div>
+    <p class="text-xs font-medium text-muted">
+      Same healthy 65-year-old ($500k savings, {ordPct}% federal bracket, {ltcgPct}% capital gains,{" "}
+      {gainPct}% taxable gain)
+    </p>
 
     <div class="mt-4 grid gap-5 border-t border-border/50 pt-4 sm:grid-cols-3 sm:gap-6">
       {
@@ -118,6 +110,17 @@ const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
             note: acct.asset_location_note,
           };
           const isBest = acct.account_type === "traditional_ira";
+          const rawPct = Math.round(acct.optimal_annuity_share * 100);
+          const gainPctVal = (acct.aew_optimal - 1) * 100;
+          const recommended = rawPct >= 5 && gainPctVal >= 0.4;
+          const sliceText = recommended
+            ? `${rawPct}%`
+            : rawPct > 0
+              ? `Skip (${rawPct}% adds ${formatSignedPct(acct.aew_optimal - 1)})`
+              : "0% (Skip)";
+          const paycheckText = recommended
+            ? `${formatCompactDollars(acct.initial_after_tax_guaranteed_income)}/yr`
+            : `${formatCompactDollars(baselineSs)}/yr (Social Security)`;
           const upfrontText =
             acct.upfront_tax_per_100k > 0
               ? `${formatDollars(acct.upfront_tax_per_100k)} per $100k upfront`
@@ -137,9 +140,7 @@ const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
               <dl class="mt-3 space-y-1.5 border-t border-border/40 pt-3 text-xs">
                 <div class="flex items-baseline justify-between gap-2">
                   <dt class="text-muted">Suggested annuity slice</dt>
-                  <dd class="num font-mono font-semibold text-text">
-                    {Math.round(acct.optimal_annuity_share * 100)}%
-                  </dd>
+                  <dd class="num text-right font-mono font-semibold text-text">{sliceText}</dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
                   <dt class="text-muted">After-tax value per $1</dt>
@@ -155,13 +156,11 @@ const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
                   <dt class="text-muted">Upfront purchase tax</dt>
-                  <dd class="num font-mono text-text">{upfrontText}</dd>
+                  <dd class="num text-right font-mono text-text">{upfrontText}</dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
                   <dt class="text-muted">Guaranteed paycheck</dt>
-                  <dd class="num font-mono text-text">
-                    {formatCompactDollars(acct.initial_after_tax_guaranteed_income)}/yr
-                  </dd>
+                  <dd class="num text-right font-mono text-text">{paycheckText}</dd>
                 </div>
               </dl>
               <p class="mt-2.5 text-xs leading-relaxed text-muted">{copy.note}</p>

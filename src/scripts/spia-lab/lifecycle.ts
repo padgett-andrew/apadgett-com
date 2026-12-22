@@ -358,6 +358,7 @@ export function optimizeAnnuitization(
       optimalAnnuityShare: bestAlpha,
       optimalReserveShare: bestReserve,
       optimalDrawdownShare: Math.max(0, 1 - bestAlpha - bestReserve),
+      baseReserveShare: baseCand.reserveShare,
       liquidEquityWeight: ctx.tax.liquidEquityWeight,
       liquidCeRealReturn: ctx.tax.liquidCeRealReturn,
       upfrontTaxCostDollars: ctx.tax.upfrontTaxRate * bestAlpha * params.wealth,
