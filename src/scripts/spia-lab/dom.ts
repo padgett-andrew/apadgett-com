@@ -13,7 +13,7 @@ import {
   isAnnuityRecommended,
   recommendedAnnuityDollars,
 } from "./copy";
-import { evaluateSpia } from "./math";
+import { evaluateSpia, findAnnuityCrossoverAge } from "./math";
 import { accountBalanceToSliderIndex, healthToSliderPos } from "./scales";
 import {
   buildSparklineSeries,
@@ -197,9 +197,11 @@ function renderAccountPlanList(
   }
 }
 
-export type SparklineCache = Partial<Record<SparklineKey, SparklineSeries>>;
+export type SparklineCache = Partial<Record<SparklineKey, SparklineSeries>> & {
+  crossoverAge?: number | null;
+};
 
-export function renderSpiaSparklines(
+function renderSpiaSparklines(
   els: SpiaElements,
   state: SpiaParams,
   ev: SpiaEvaluation,
@@ -236,6 +238,35 @@ export function renderSpiaSparklines(
     cache[key] = series;
     renderSparklineSvg(els.sparks[key], series);
   }
+}
+
+function applyVerdictText(
+  els: SpiaElements,
+  state: SpiaParams,
+  ev: SpiaEvaluation,
+  activePresetId: string | null,
+  crossoverAge: number | null
+): void {
+  const verdict = buildSpiaVerdictCopy(state, ev, activePresetId, crossoverAge);
+  const recommended = isAnnuityRecommended(ev);
+  els.el["spia-verdict-headline"].textContent = verdict.headline;
+  els.el["spia-verdict-summary"].textContent = verdict.summary;
+  els.el["spia-mobile-bar-title"].textContent = verdict.mobileShort;
+  els.el["spia-mobile-bar-title"].classList.toggle("text-accent-bright", recommended);
+  els.el["spia-mobile-bar-title"].classList.toggle("text-text", !recommended);
+}
+
+export function refreshSpiaSettled(
+  els: SpiaElements,
+  state: SpiaParams,
+  ev: SpiaEvaluation,
+  cache: SparklineCache,
+  activePresetId: string | null
+): void {
+  const nextCrossover = isAnnuityRecommended(ev) ? null : findAnnuityCrossoverAge(state);
+  cache.crossoverAge = nextCrossover;
+  applyVerdictText(els, state, ev, activePresetId, nextCrossover);
+  renderSpiaSparklines(els, state, ev, cache, "all");
 }
 
 export function renderSpiaState(
@@ -280,10 +311,18 @@ export function renderSpiaState(
   els.el["spia-load-val"].textContent = `${(state.insurerLoad * 100).toFixed(1)}%`;
   syncSliderAriaValues(els, state, healthText);
 
-  const verdict = buildSpiaVerdictCopy(state, ev, activePresetId);
   const recommended = isAnnuityRecommended(ev);
-  els.el["spia-verdict-headline"].textContent = verdict.headline;
-  els.el["spia-verdict-summary"].textContent = verdict.summary;
+  if (recommended) {
+    cache.crossoverAge = null;
+  } else if (
+    sparkMode === "all" ||
+    cache.crossoverAge === undefined ||
+    (sparkMode === "age" && cache.crossoverAge !== null && cache.crossoverAge <= state.purchaseAge)
+  ) {
+    cache.crossoverAge = findAnnuityCrossoverAge(state);
+  }
+  applyVerdictText(els, state, ev, activePresetId, cache.crossoverAge ?? null);
+
   renderAllocationBar(
     els.allocSvg,
     els.el["spia-alloc-legend"],
@@ -310,10 +349,6 @@ export function renderSpiaState(
     ev.optimal.effectiveAfterTaxMwr < 0.9
   );
   els.el["spia-out-breakeven-note"].textContent = breakeven.note;
-
-  els.el["spia-mobile-bar-title"].textContent = verdict.mobileShort;
-  els.el["spia-mobile-bar-title"].classList.toggle("text-accent-bright", recommended);
-  els.el["spia-mobile-bar-title"].classList.toggle("text-text", !recommended);
   els.el["spia-mobile-bar-sub"].textContent = `${paycheck.value} for life`;
 
   renderSpiaSparklines(els, state, ev, cache, sparkMode);

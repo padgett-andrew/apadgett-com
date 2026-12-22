@@ -9,7 +9,7 @@ import {
 import {
   querySpiaElements,
   type RANGE_INPUT_IDS,
-  renderSpiaSparklines,
+  refreshSpiaSettled,
   renderSpiaState,
   type SparklineCache,
   type SpiaElements,
@@ -139,8 +139,13 @@ function createPresetChipSetter(root: HTMLElement, onSelect: (id: string) => voi
   };
 }
 
-function formatAnnouncement(label: string, params: SpiaParams, ev: SpiaEvaluation): string {
-  const verdict = buildSpiaVerdictCopy(params, ev);
+function formatAnnouncement(
+  label: string,
+  params: SpiaParams,
+  ev: SpiaEvaluation,
+  crossoverAge: number | null
+): string {
+  const verdict = buildSpiaVerdictCopy(params, ev, null, crossoverAge);
   const paycheck = formatGuaranteedPaycheck(params, ev);
   return `${label}: ${verdict.headline} Guaranteed lifetime income ${paycheck.value}.`;
 }
@@ -232,7 +237,7 @@ function initSpiaLab(): void {
     if (syncMode !== "none") syncUrlAndReset(syncMode === "immediate");
     if (shouldAnnounce) {
       const label = announceLabel ?? formatSpiaPresetName(activePreset.id, activePreset.short_name);
-      announce(formatAnnouncement(label, state, ev));
+      announce(formatAnnouncement(label, state, ev, sparkCache.crossoverAge ?? null));
     }
   };
 
@@ -240,7 +245,7 @@ function initSpiaLab(): void {
     if (sparkTimer !== null) clearTimeout(sparkTimer);
     sparkTimer = setTimeout(() => {
       sparkTimer = null;
-      if (latestEval) renderSpiaSparklines(els, state, latestEval, sparkCache, "all");
+      if (latestEval) refreshSpiaSettled(els, state, latestEval, sparkCache, activePresetId);
     }, 55);
   };
 
@@ -249,7 +254,7 @@ function initSpiaLab(): void {
       clearTimeout(sparkTimer);
       sparkTimer = null;
     }
-    if (latestEval) renderSpiaSparklines(els, state, latestEval, sparkCache, "all");
+    if (latestEval) refreshSpiaSettled(els, state, latestEval, sparkCache, activePresetId);
   };
 
   const loadPreset = (presetId: string, scrollToLab = false): void => {

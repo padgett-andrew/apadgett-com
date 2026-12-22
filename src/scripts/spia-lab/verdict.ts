@@ -4,6 +4,7 @@ import {
   formatValuePerDollar,
   isAnnuityRecommended,
 } from "./copy";
+import { findAnnuityCrossoverAge } from "./math";
 import { RISK_NEUTRAL_EPS } from "./tax";
 import type { SpiaEvaluation, SpiaParams } from "./types";
 
@@ -20,53 +21,7 @@ export interface SpiaVerdictCopy {
   readonly mobileShort: string;
 }
 
-function buildSkipVerdict(
-  params: SpiaParams,
-  ev: SpiaEvaluation,
-  activePresetId: string | null
-): SpiaVerdictCopy {
-  const wealth = ev.totalWealth;
-
-  if (params.riskAversion < RISK_NEUTRAL_EPS) {
-    return {
-      headline: "Stay 100% in stocks and skip an annuity.",
-      summary:
-        "If market swings and spending cuts do not bother you, staying all in stocks beats locking cash into an annuity on expected wealth.",
-      mobileShort: "Skip · 100% stocks",
-    };
-  }
-
-  if (activePresetId === "social_security_bridge" && params.purchaseAge < params.ssStartAge) {
-    return {
-      headline: `Delay Social Security to age ${params.ssStartAge} first.`,
-      summary: `Bridging to age ${params.ssStartAge} earns more inflation-adjusted income per dollar than a private insurer offers. Once that ${formatDollars(params.ssAnnualReal)}/yr public floor is locked in, keeping your ${formatCompactDollars(wealth)} invested works just as well.`,
-      mobileShort: `Delay SS to age ${params.ssStartAge}`,
-    };
-  }
-
-  if (ev.earlyBridge !== null && params.purchaseAge <= 60) {
-    const br = ev.earlyBridge;
-    const bridgeFits = br.tipsBridgeCost <= wealth;
-    const bridgePhrase = bridgeFits
-      ? `Cover ages ${br.purchaseAge}–${br.ssStartAge} with ${formatCompactDollars(br.tipsBridgeCost)} in inflation-protected Treasuries and keep ${formatCompactDollars(br.remainingInvestableWealth)} invested.`
-      : `Hold inflation-protected Treasuries for the ${br.bridgeYears}-year gap before Social Security rather than locking into a low-credit bridge contract.`;
-    return {
-      headline: `Skip an annuity at age ${br.purchaseAge}.`,
-      summary: `Mortality pooling barely pays before age ${br.ssStartAge}. ${bridgePhrase}`,
-      mobileShort: `Skip at age ${br.purchaseAge}`,
-    };
-  }
-
-  if (params.colaMode === "nominal" && params.inflationRate >= 0.035) {
-    const inflPct = (params.inflationRate * 100).toFixed(1);
-    return {
-      headline: `Skip a fixed-dollar annuity at ${inflPct}% inflation.`,
-      summary: `Fixed checks lose buying power every year at ${inflPct}% inflation. Keeping your ${formatCompactDollars(wealth)} invested beats locking into fixed dollars.`,
-      mobileShort: "Skip · high inflation",
-    };
-  }
-
-  const allCareCash = ev.optimal.baseReserveShare >= 0.995;
+function collectSkipReasons(params: SpiaParams, ev: SpiaEvaluation): string[] {
   const reasons: string[] = [];
   if (
     params.traditionalBalance < 500 &&
@@ -86,17 +41,114 @@ function buildSkipVerdict(
   if (params.ltcShockProb >= 0.5 && params.ltcShockCost >= 150_000) {
     reasons.push("late-life care liquidity needs");
   }
+  return reasons;
+}
+
+function buildEarlyBridgeSkipVerdict(
+  ev: SpiaEvaluation,
+  crossoverAge: number | null
+): SpiaVerdictCopy {
+  const br = ev.earlyBridge!;
+  const bridgePhrase =
+    br.tipsBridgeCost <= ev.totalWealth
+      ? `Cover ages ${br.purchaseAge}–${br.ssStartAge} with ${formatCompactDollars(br.tipsBridgeCost)} in inflation-protected Treasuries and keep ${formatCompactDollars(br.remainingInvestableWealth)} invested.`
+      : `Hold inflation-protected Treasuries for the ${br.bridgeYears}-year gap before Social Security rather than locking into a low-credit bridge contract.`;
+  const revisitNote =
+    crossoverAge !== null
+      ? ` With these balances, an annuity only starts paying off around age ${crossoverAge} once mortality credits climb.`
+      : " Even at older ages, staying invested beats an annuity under these assumptions.";
+  return {
+    headline:
+      crossoverAge !== null
+        ? `Skip an annuity at age ${br.purchaseAge} — revisit around age ${crossoverAge}.`
+        : `Skip an annuity at age ${br.purchaseAge}.`,
+    summary: `Mortality pooling barely pays before age ${br.ssStartAge}. ${bridgePhrase}${revisitNote}`,
+    mobileShort:
+      crossoverAge !== null
+        ? `Skip now · revisit ~${crossoverAge}`
+        : `Skip at age ${br.purchaseAge}`,
+  };
+}
+
+function buildGeneralSkipVerdict(
+  params: SpiaParams,
+  ev: SpiaEvaluation,
+  crossoverAge: number | null
+): SpiaVerdictCopy {
+  const wealth = ev.totalWealth;
+  const allCareCash = ev.optimal.baseReserveShare >= 0.995;
+  const reasons = collectSkipReasons(params, ev);
   const lead =
     reasons.length > 0
       ? `Because of ${joinReasons(reasons.slice(0, 3))}, keeping`
       : "Under these settings, keeping";
+  const hasRevisit = !allCareCash && crossoverAge !== null;
+  let revisitTail = "";
+  if (hasRevisit) {
+    revisitTail = ` Revisit around age ${crossoverAge}, when higher mortality credits make a contract worth considering.`;
+  } else if (!allCareCash && params.purchaseAge < 80) {
+    revisitTail = " Staying invested beats an annuity even at older ages under these settings.";
+  }
+  const headline = allCareCash
+    ? `Skip the annuity and hold ${formatCompactDollars(wealth)} in safe care cash.`
+    : hasRevisit
+      ? `Skip the annuity for now — revisit around age ${crossoverAge}.`
+      : `Skip the annuity and keep ${formatCompactDollars(wealth)} invested.`;
   return {
-    headline: allCareCash
-      ? `Skip the annuity and hold ${formatCompactDollars(wealth)} in safe care cash.`
-      : `Skip the annuity and keep ${formatCompactDollars(wealth)} invested.`,
-    summary: `${lead} your savings liquid beats locking money into an irreversible paycheck.`,
-    mobileShort: "Skip · stay invested",
+    headline,
+    summary: `${lead} your savings liquid beats locking money into an irreversible paycheck.${revisitTail}`,
+    mobileShort: hasRevisit ? `Skip now · revisit ~${crossoverAge}` : "Skip · stay invested",
   };
+}
+
+function buildSkipVerdict(
+  params: SpiaParams,
+  ev: SpiaEvaluation,
+  activePresetId: string | null,
+  crossoverAge: number | null
+): SpiaVerdictCopy {
+  const wealth = ev.totalWealth;
+
+  if (params.riskAversion < RISK_NEUTRAL_EPS) {
+    return {
+      headline: "Stay 100% in stocks and skip an annuity.",
+      summary:
+        "If market swings and spending cuts do not bother you, staying all in stocks beats locking cash into an annuity on expected wealth.",
+      mobileShort: "Skip · 100% stocks",
+    };
+  }
+
+  if (activePresetId === "social_security_bridge" && params.purchaseAge < params.ssStartAge) {
+    const revisitAge = crossoverAge !== null ? Math.max(crossoverAge, params.ssStartAge) : null;
+    const revisitNote =
+      revisitAge !== null
+        ? ` Revisit around age ${revisitAge}, once Social Security is running and mortality credits rise.`
+        : "";
+    return {
+      headline: `Delay Social Security to age ${params.ssStartAge} first.`,
+      summary: `Bridging to age ${params.ssStartAge} earns more inflation-adjusted income per dollar than a private insurer offers. Once that ${formatDollars(params.ssAnnualReal)}/yr public floor is locked in, keeping your ${formatCompactDollars(wealth)} invested works just as well.${revisitNote}`,
+      mobileShort: `Delay SS to age ${params.ssStartAge}`,
+    };
+  }
+
+  if (ev.earlyBridge !== null && params.purchaseAge <= 60) {
+    return buildEarlyBridgeSkipVerdict(ev, crossoverAge);
+  }
+
+  if (params.colaMode === "nominal" && params.inflationRate >= 0.035) {
+    const inflPct = (params.inflationRate * 100).toFixed(1);
+    const revisitNote =
+      crossoverAge !== null
+        ? ` Revisit around age ${crossoverAge}, when higher payout rates offset inflation drag.`
+        : "";
+    return {
+      headline: `Skip a fixed-dollar annuity at ${inflPct}% inflation.`,
+      summary: `Fixed checks lose buying power every year at ${inflPct}% inflation. Keeping your ${formatCompactDollars(wealth)} invested beats locking into fixed dollars today.${revisitNote}`,
+      mobileShort: "Skip · high inflation",
+    };
+  }
+
+  return buildGeneralSkipVerdict(params, ev, crossoverAge);
 }
 
 function buildTraditionalBuyVerdict(
@@ -196,7 +248,8 @@ function buildBuyVerdict(
 export function buildSpiaVerdictCopy(
   params: SpiaParams,
   ev: SpiaEvaluation,
-  activePresetId: string | null = null
+  activePresetId: string | null = null,
+  crossoverAge?: number | null
 ): SpiaVerdictCopy {
   if (ev.totalWealth < 10_000) {
     return {
@@ -208,7 +261,9 @@ export function buildSpiaVerdictCopy(
   }
 
   if (!isAnnuityRecommended(ev)) {
-    return buildSkipVerdict(params, ev, activePresetId);
+    const resolvedCrossover =
+      crossoverAge === undefined ? findAnnuityCrossoverAge(params) : crossoverAge;
+    return buildSkipVerdict(params, ev, activePresetId, resolvedCrossover);
   }
   return buildBuyVerdict(params, ev, activePresetId);
 }
