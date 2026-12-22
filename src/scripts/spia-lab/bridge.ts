@@ -1,5 +1,6 @@
 import { DEFAULT_MORTALITY_ANCHORS, survivalCurve } from "./mortality";
 import { HALF_YEAR, tipsLadderPvFactor } from "./pricing";
+import { totalWealth } from "./tax";
 import type { EarlyRetirementBridge, MortalityAnchors, SpiaParams } from "./types";
 
 const CORP_BRIDGE_SPREAD = 0.0075;
@@ -11,7 +12,10 @@ export function evaluateEarlyRetirementBridge(
   params: SpiaParams,
   anchors: MortalityAnchors = DEFAULT_MORTALITY_ANCHORS
 ): EarlyRetirementBridge | null {
-  if (params.purchaseAge >= params.ssStartAge || params.ssAnnualReal <= 0) return null;
+  const wealth = totalWealth(params);
+  if (params.purchaseAge >= params.ssStartAge || params.ssAnnualReal <= 0 || wealth <= 0) {
+    return null;
+  }
 
   const bridgeYears = params.ssStartAge - params.purchaseAge;
   const bridgeAnnualReal = Math.min(params.targetAnnualSpending, params.ssAnnualReal);
@@ -35,8 +39,8 @@ export function evaluateEarlyRetirementBridge(
   const tempLifeMortBps = (tempLifeGrossRate - tipsPayoutRate) * BPS_PER_UNIT;
   const tempLifeCumMort = 1 - (curveAnn.survival[bridgeYears] ?? 0);
 
-  const remainingWealth = Math.max(0, params.wealth - tipsCost);
-  const bridgeShare = Math.min(1, tipsCost / params.wealth);
+  const remainingWealth = Math.max(0, wealth - tipsCost);
+  const bridgeShare = Math.min(1, tipsCost / wealth);
 
   return {
     purchaseAge: params.purchaseAge,

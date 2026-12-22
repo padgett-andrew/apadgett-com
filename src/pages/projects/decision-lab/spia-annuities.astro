@@ -5,7 +5,7 @@ import BaseLayout from "../../../layouts/BaseLayout.astro";
 
 <BaseLayout
   title="Should I Buy an Annuity? — Decision Lab"
-  description="Interactive retirement guide to whether an immediate annuity fits your savings, which tax account works best, how it compares with delaying Social Security, and how it differs from life insurance and market-linked annuities."
+  description="Interactive retirement calculator weighing immediate annuities across Traditional, taxable, and Roth accounts against staying invested, delaying Social Security, and market-linked annuities."
   ogImage="/og/projects/decision-lab/spia-annuities.png"
   ogImageAlt="Should I Buy an Annuity? — Decision Lab study by Andrew Padgett"
 >
@@ -23,14 +23,12 @@ import BaseLayout from "../../../layouts/BaseLayout.astro";
         Should I Buy an Annuity?
       </h1>
       <p class="mt-3 text-base leading-relaxed text-text-secondary sm:text-lg">
-        Spend your retirement savings too fast and you risk running out at 88; spend too cautiously
-        and you can die at 84 leaving half your savings unspent. An immediate annuity turns a slice
-        of your portfolio into a permanent paycheck by pooling longevity risk with other retirees,
-        yet the right slice depends on your health, Social Security, tax account, and need for
-        liquid cash.
+        An immediate annuity trades part of your savings for a guaranteed paycheck for life. Dial
+        in your Traditional, taxable, and Roth balances, spending, Social Security, and lifespan to
+        see whether buying one makes sense — and which account to fund it from.
       </p>
 
-      <div class="mt-6 flex flex-wrap items-center gap-3">
+      <div class="mt-5 flex flex-wrap items-center gap-3">
         <a
           href="https://github.com/padgett-andrew/decision-lab"
           target="_blank"
@@ -42,7 +40,7 @@ import BaseLayout from "../../../layouts/BaseLayout.astro";
       </div>
     </header>
 
-    <div class="mt-10">
+    <div class="mt-8">
       <SpiaLab />
     </div>
 

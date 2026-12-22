@@ -116,5 +116,6 @@ describe("Decision Lab cross-repo JSON Schema v1 contracts", () => {
     expect(combinedJs).not.toContain('"historical_backtest"');
     expect(combinedJs).not.toContain('"market_sales_mix"');
     expect(combinedJs).not.toContain('"pooling_mechanism"');
+    expect(combinedJs).not.toContain('"payoff_curve"');
   });
 });

@@ -1,0 +1,130 @@
+---
+import { computeSparklineGeometry } from "../../scripts/spia-lab/sparklines";
+import type { SparklineSeries } from "../../scripts/spia-lab/types";
+
+interface Props {
+  id: string;
+  valueId: string;
+  label: string;
+  valueText: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number | string;
+  ariaValueText: string;
+  minLabel: string;
+  maxLabel: string;
+  series: SparklineSeries;
+  ssrWidth?: number;
+}
+
+const {
+  id,
+  valueId,
+  label,
+  valueText,
+  min,
+  max,
+  step,
+  value,
+  ariaValueText,
+  minLabel,
+  maxLabel,
+  series,
+  ssrWidth = 220,
+} = Astro.props;
+
+const geom = computeSparklineGeometry(series, ssrWidth);
+const baseY = geom.height - 6;
+---
+
+<div class="tonal-tile flex flex-col justify-between p-3.5 sm:p-4">
+  <div>
+    <div class="flex items-baseline justify-between gap-2">
+      <label for={id} class="text-xs font-medium text-muted">
+        {label}
+      </label>
+    </div>
+    <p id={valueId} class="num mt-0.5 font-mono text-lg font-semibold leading-tight text-text">
+      {valueText}
+    </p>
+  </div>
+
+  <div class="mt-2">
+    <svg
+      id={`spia-spark-${series.key}`}
+      viewBox={`0 0 ${geom.width} ${geom.height}`}
+      class="spia-spark-svg block h-auto w-full touch-pan-y"
+      aria-hidden="true"
+    >
+      <line
+        x1="5"
+        y1={baseY.toFixed(1)}
+        x2={(geom.width - 5).toFixed(1)}
+        y2={baseY.toFixed(1)}
+        class="spia-spark-baseline"
+      />
+      {
+        geom.refX !== null && (
+          <line
+            x1={geom.refX.toFixed(1)}
+            y1="16"
+            x2={geom.refX.toFixed(1)}
+            y2={baseY.toFixed(1)}
+            class="spia-spark-ref"
+          />
+        )
+      }
+      {
+        geom.refLabel && (
+          <text x={(geom.width - 5).toFixed(1)} y="11" text-anchor="end" class="spia-spark-label">
+            {geom.refLabel}
+          </text>
+        )
+      }
+      <text x="5" y="11" text-anchor="start" class="spia-spark-label">
+        {geom.peakLabel}
+      </text>
+      {geom.areaPath && <path d={geom.areaPath} class="spia-spark-area" />}
+      {
+        geom.linePath && (
+          <path
+            d={geom.linePath}
+            class={geom.hasPeak ? "spia-spark-line" : "spia-spark-line-flat"}
+          />
+        )
+      }
+      <line
+        x1={geom.currentX.toFixed(1)}
+        y1="16"
+        x2={geom.currentX.toFixed(1)}
+        y2={baseY.toFixed(1)}
+        class="spia-spark-marker"
+      />
+      <circle
+        cx={geom.currentX.toFixed(1)}
+        cy={geom.currentY.toFixed(1)}
+        r={series.currentDollars >= 1_000 ? 4 : 3.5}
+        class={series.currentDollars >= 1_000 ? "spia-dot-accent" : "spia-dot-muted"}
+      />
+    </svg>
+
+    <input
+      id={id}
+      type="range"
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      aria-valuetext={ariaValueText}
+      class="lab-range mt-0.5 w-full"
+    />
+
+    <div class="num flex items-center justify-between text-[11px] text-muted" aria-hidden="true">
+      <span>{minLabel}</span>
+      <span>{maxLabel}</span>
+    </div>
+  </div>
+
+  <slot />
+</div>

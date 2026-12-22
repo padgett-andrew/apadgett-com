@@ -1,202 +1,178 @@
 ---
+import { formatCompactDollars, formatDollars } from "../../scripts/spia-lab/copy";
 import {
-  formatAccountName,
-  formatBequestLabel,
-  formatCompactDollars,
-  formatDollars,
-  formatSafetyLabel,
-} from "../../scripts/spia-lab/copy";
-import {
+  ACCOUNT_SLIDER_MAX,
+  accountBalanceToSliderIndex,
   HEALTH_SLIDER_MAX,
   healthToSliderPos,
-  WEALTH_SLIDER_MAX,
-  wealthToSliderIndex,
 } from "../../scripts/spia-lab/scales";
-import type { AccountType, SpiaParams } from "../../scripts/spia-lab/types";
+import type { SparklineKey, SparklineSeries, SpiaParams } from "../../scripts/spia-lab/types";
+import SpiaSparklineCard from "./SpiaSparklineCard.astro";
 
 interface Props {
   params: SpiaParams;
+  totalWealth: number;
   healthText: string;
-  spendingText: string;
-  accountHelperText: string;
+  sparklines: Record<SparklineKey, SparklineSeries>;
 }
 
-const { params, healthText, spendingText, accountHelperText } = Astro.props;
-
-const accountOptions: readonly AccountType[] = ["traditional_ira", "taxable", "roth_ira"];
+const { params, totalWealth, healthText, sparklines } = Astro.props;
 
 const ssAgeOptions = [
-  { age: 62, label: "Age 62 (early)" },
-  { age: 63, label: "Age 63" },
-  { age: 64, label: "Age 64" },
-  { age: 65, label: "Age 65" },
-  { age: 66, label: "Age 66" },
-  { age: 67, label: "Age 67 (full)" },
-  { age: 68, label: "Age 68" },
-  { age: 69, label: "Age 69" },
-  { age: 70, label: "Age 70 (max)" },
+  { age: 62, label: "Starts age 62 (early)" },
+  { age: 63, label: "Starts age 63" },
+  { age: 64, label: "Starts age 64" },
+  { age: 65, label: "Starts age 65" },
+  { age: 66, label: "Starts age 66" },
+  { age: 67, label: "Starts age 67 (full)" },
+  { age: 68, label: "Starts age 68" },
+  { age: 69, label: "Starts age 69" },
+  { age: 70, label: "Starts age 70 (max)" },
 ] as const;
 ---
 
 <div class="space-y-6">
-  <!-- Section 1: Retirement snapshot -->
-  <div class="space-y-4">
-    <h3 class="text-sm font-semibold text-text">Your retirement snapshot</h3>
-
-    <div>
-      <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
-        <label for="spia-age" class="min-w-0 font-semibold text-text">Retirement age</label>
-        <span id="spia-age-val" class="num shrink-0 font-mono text-text">
-          Age {params.purchaseAge}
-        </span>
+  <!-- Section 1: Multi-account retirement balances -->
+  <section class="space-y-3" aria-labelledby="spia-accounts-heading">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <div>
+        <h3 id="spia-accounts-heading" class="text-sm font-semibold text-text">
+          Where your savings sit at retirement
+        </h3>
+        <p class="mt-0.5 text-xs text-muted">
+          Today&rsquo;s dollars across accounts (excluding home equity). Curves show suggested annuity
+          dollars.
+        </p>
       </div>
-      <p class="mt-0.5 text-xs leading-snug text-muted">
-        When paychecks stop. Current age does not change this math; retiring earlier means more
-        years before Social Security.
-      </p>
-      <input
+      <span id="spia-total-wealth" class="num font-mono text-xs font-semibold text-accent-bright">
+        {formatCompactDollars(totalWealth)} total
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+      <SpiaSparklineCard
+        id="spia-trad"
+        valueId="spia-trad-val"
+        label="Traditional IRA / 401(k)"
+        valueText={formatCompactDollars(params.traditionalBalance)}
+        min={0}
+        max={ACCOUNT_SLIDER_MAX}
+        step={1}
+        value={accountBalanceToSliderIndex(params.traditionalBalance)}
+        ariaValueText={formatCompactDollars(params.traditionalBalance)}
+        minLabel="$0"
+        maxLabel="$5M"
+        series={sparklines.traditional}
+        ssrWidth={172}
+      />
+
+      <SpiaSparklineCard
+        id="spia-taxb"
+        valueId="spia-taxb-val"
+        label="Taxable brokerage"
+        valueText={formatCompactDollars(params.taxableBalance)}
+        min={0}
+        max={ACCOUNT_SLIDER_MAX}
+        step={1}
+        value={accountBalanceToSliderIndex(params.taxableBalance)}
+        ariaValueText={formatCompactDollars(params.taxableBalance)}
+        minLabel="$0"
+        maxLabel="$5M"
+        series={sparklines.taxable}
+        ssrWidth={172}
+      />
+
+      <SpiaSparklineCard
+        id="spia-roth"
+        valueId="spia-roth-val"
+        label="Roth IRA"
+        valueText={formatCompactDollars(params.rothBalance)}
+        min={0}
+        max={ACCOUNT_SLIDER_MAX}
+        step={1}
+        value={accountBalanceToSliderIndex(params.rothBalance)}
+        ariaValueText={formatCompactDollars(params.rothBalance)}
+        minLabel="$0"
+        maxLabel="$5M"
+        series={sparklines.roth}
+        ssrWidth={172}
+      />
+    </div>
+  </section>
+
+  <!-- Section 2: Retirement timeline, spending & lifespan -->
+  <section class="space-y-3" aria-labelledby="spia-timeline-heading">
+    <h3 id="spia-timeline-heading" class="text-sm font-semibold text-text">
+      Timeline, spending, and lifespan
+    </h3>
+
+    <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <SpiaSparklineCard
         id="spia-age"
-        type="range"
-        min="40"
-        max="80"
-        step="1"
+        valueId="spia-age-val"
+        label="Retirement age"
+        valueText={`Age ${params.purchaseAge}`}
+        min={40}
+        max={80}
+        step={1}
         value={params.purchaseAge}
-        aria-valuetext={`Age ${params.purchaseAge}`}
-        class="lab-range mt-1.5 w-full"
+        ariaValueText={`Age ${params.purchaseAge}`}
+        minLabel="40"
+        maxLabel="80"
+        series={sparklines.age}
+        ssrWidth={240}
       />
-    </div>
 
-    <div>
-      <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
-        <label for="spia-wealth" class="min-w-0 font-semibold text-text">
-          Investable savings at retirement
-        </label>
-        <span id="spia-wealth-val" class="num shrink-0 font-mono text-text">
-          {formatCompactDollars(params.wealth)}
-        </span>
-      </div>
-      <p class="mt-0.5 text-xs leading-snug text-muted">
-        Liquid portfolio in today&rsquo;s dollars (excluding home equity) on the day you retire.
-      </p>
-      <input
-        id="spia-wealth"
-        type="range"
-        min="0"
-        max={WEALTH_SLIDER_MAX}
-        step="1"
-        value={wealthToSliderIndex(params.wealth)}
-        aria-valuetext={formatCompactDollars(params.wealth)}
-        class="lab-range mt-1.5 w-full"
-      />
-    </div>
-
-    <div>
-      <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs sm:text-[13px]">
-        <label for="spia-spending" class="font-semibold text-text">
-          Projected annual spending
-        </label>
-        <span id="spia-spending-val" class="num shrink-0 font-mono text-text">
-          {spendingText}
-        </span>
-      </div>
-      <p class="mt-0.5 text-xs leading-snug text-muted">
-        Your total after-tax yearly lifestyle budget in today&rsquo;s dollars.
-      </p>
-      <input
-        id="spia-spending"
-        type="range"
-        min="25"
-        max="300"
-        step="1"
-        value={Math.round(params.targetAnnualSpending / 1_000)}
-        aria-valuetext={spendingText}
-        class="lab-range mt-1.5 w-full"
-      />
-    </div>
-
-    <div>
-      <p class="text-xs font-semibold text-text sm:text-[13px]">
-        Where this money sits (tax account)
-      </p>
-      <div
-        class="mt-2 flex flex-wrap gap-2"
-        role="group"
-        aria-label="Where this money sits (tax account)"
-      >
-        {
-          accountOptions.map((acct) => (
-            <button
-              type="button"
-              data-spia-account={acct}
-              class={params.accountType === acct ? "lab-chip lab-chip-active" : "lab-chip"}
-              aria-pressed={params.accountType === acct ? "true" : "false"}
-            >
-              {formatAccountName(acct)}
-            </button>
-          ))
-        }
-      </div>
-      <p id="spia-account-helper" class="mt-2 text-xs leading-snug text-muted" aria-live="polite">
-        {accountHelperText}
-      </p>
-    </div>
-  </div>
-
-  <!-- Section 2: Lifespan & Social Security -->
-  <div class="space-y-4 border-t border-border/50 pt-5">
-    <h3 class="text-sm font-semibold text-text">Your lifespan and Social Security</h3>
-
-    <div>
-      <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs sm:text-[13px]">
-        <label for="spia-health" class="font-semibold text-text">Expected lifespan</label>
-        <span id="spia-health-val" class="num shrink-0 font-mono text-text">
-          {healthText}
-        </span>
-      </div>
-      <p class="mt-0.5 text-xs leading-snug text-muted">
-        Living longer earns more pooled mortality credits; shorter lifespan favors keeping cash
-        liquid.
-      </p>
-      <input
+      <SpiaSparklineCard
         id="spia-health"
-        type="range"
-        min="0"
+        valueId="spia-health-val"
+        label="Expected lifespan"
+        valueText={healthText}
+        min={0}
         max={HEALTH_SLIDER_MAX}
-        step="1"
+        step={1}
         value={healthToSliderPos(params.healthMultiplier)}
-        aria-valuetext={healthText}
-        class="lab-range mt-1.5 w-full"
+        ariaValueText={healthText}
+        minLabel="Shorter"
+        maxLabel="Longer"
+        series={sparklines.health}
+        ssrWidth={240}
       />
-    </div>
 
-    <div>
-      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:items-end">
-        <div class="min-w-0">
-          <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
-            <label for="spia-ss" class="min-w-0 font-semibold text-text">
-              Social Security benefit
-            </label>
-            <span id="spia-ss-val" class="num shrink-0 font-mono text-text">
-              {formatDollars(params.ssAnnualReal)}/yr
-            </span>
-          </div>
-          <input
-            id="spia-ss"
-            type="range"
-            min="0"
-            max="100000"
-            step="1000"
-            value={Math.round(params.ssAnnualReal)}
-            aria-valuetext={`${formatDollars(params.ssAnnualReal)} per year`}
-            class="lab-range mt-1.5 w-full"
-          />
-        </div>
+      <SpiaSparklineCard
+        id="spia-spending"
+        valueId="spia-spending-val"
+        label="Annual after-tax spending"
+        valueText={`${formatCompactDollars(params.targetAnnualSpending)}/yr`}
+        min={25}
+        max={300}
+        step={1}
+        value={Math.round(params.targetAnnualSpending / 1_000)}
+        ariaValueText={`${formatDollars(params.targetAnnualSpending)} per year`}
+        minLabel="$25k"
+        maxLabel="$300k"
+        series={sparklines.spending}
+        ssrWidth={240}
+      />
 
-        <div class="min-w-0">
-          <label for="spia-ss-age" class="block text-xs font-semibold text-text sm:text-[13px]">
-            Start age
-          </label>
-          <select id="spia-ss-age" class="lab-select mt-1.5 w-full">
+      <SpiaSparklineCard
+        id="spia-ss"
+        valueId="spia-ss-val"
+        label="Social Security"
+        valueText={`${formatCompactDollars(params.ssAnnualReal)}/yr`}
+        min={0}
+        max={100000}
+        step={1000}
+        value={Math.round(params.ssAnnualReal)}
+        ariaValueText={`${formatDollars(params.ssAnnualReal)} per year`}
+        minLabel="$0"
+        maxLabel="$100k"
+        series={sparklines.ss}
+        ssrWidth={240}
+      >
+        <div class="mt-2.5 border-t border-border/40 pt-2.5">
+          <label for="spia-ss-age" class="sr-only">Social Security start age</label>
+          <select id="spia-ss-age" class="lab-select w-full">
             {
               ssAgeOptions.map((opt) => (
                 <option value={opt.age} selected={params.ssStartAge === opt.age}>
@@ -206,116 +182,7 @@ const ssAgeOptions = [
             }
           </select>
         </div>
-      </div>
-      <p class="mt-1.5 text-xs leading-snug text-muted">
-        Already works like a government-backed, inflation-adjusted annuity, reducing how much you
-        need to buy privately.
-      </p>
+      </SpiaSparklineCard>
     </div>
-  </div>
-
-  <!-- Section 3: Trade-offs & safety buffer -->
-  <div class="space-y-4 border-t border-border/50 pt-5">
-    <h3 class="text-sm font-semibold text-text">Your trade-offs and safety buffer</h3>
-
-    <div>
-      <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
-        <label for="spia-gamma" class="min-w-0 font-semibold text-text">
-          Comfort with stock-market swings
-        </label>
-        <span id="spia-gamma-val" class="num shrink-0 font-mono text-text">
-          {formatSafetyLabel(params.riskAversion)}
-        </span>
-      </div>
-      <p class="mt-0.5 text-xs leading-snug text-muted">
-        Risk-neutral maximizes expected wealth in stocks; higher safety weights protecting your
-        spending floor.
-      </p>
-      <input
-        id="spia-gamma"
-        type="range"
-        min="0"
-        max="6"
-        step="0.5"
-        value={params.riskAversion.toFixed(1)}
-        aria-valuetext={formatSafetyLabel(params.riskAversion)}
-        class="lab-range mt-1.5 w-full"
-      />
-    </div>
-
-    <div>
-      <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
-        <label for="spia-bequest" class="min-w-0 font-semibold text-text">
-          Leaving money to heirs
-        </label>
-        <span id="spia-bequest-val" class="num shrink-0 font-mono text-text">
-          {formatBequestLabel(params.bequestStrength)}
-        </span>
-      </div>
-      <p class="mt-0.5 text-xs leading-snug text-muted">
-        A life-only annuity ends at death; strong estate goals favor keeping money invested and
-        liquid.
-      </p>
-      <input
-        id="spia-bequest"
-        type="range"
-        min="0"
-        max="5"
-        step="0.1"
-        value={params.bequestStrength.toFixed(1)}
-        aria-valuetext={formatBequestLabel(params.bequestStrength)}
-        class="lab-range mt-1.5 w-full"
-      />
-    </div>
-
-    <div>
-      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:items-end">
-        <div class="min-w-0">
-          <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
-            <label for="spia-ltc-prob" class="min-w-0 font-semibold text-text">
-              Severe long-term care risk
-            </label>
-            <span id="spia-ltc-prob-val" class="num shrink-0 font-mono text-text">
-              {Math.round(params.ltcShockProb * 100)}%
-            </span>
-          </div>
-          <input
-            id="spia-ltc-prob"
-            type="range"
-            min="0"
-            max="80"
-            step="1"
-            value={Math.round(params.ltcShockProb * 100)}
-            aria-valuetext={`${Math.round(params.ltcShockProb * 100)}% chance`}
-            class="lab-range mt-1.5 w-full"
-          />
-        </div>
-
-        <div class="min-w-0">
-          <div class="flex items-end justify-between gap-2 text-xs sm:text-[13px]">
-            <label for="spia-ltc-cost" class="min-w-0 font-semibold text-text">
-              Estimated care bill
-            </label>
-            <span id="spia-ltc-cost-val" class="num shrink-0 font-mono text-text">
-              {formatCompactDollars(params.ltcShockCost)}
-            </span>
-          </div>
-          <input
-            id="spia-ltc-cost"
-            type="range"
-            min="0"
-            max="500"
-            step="5"
-            value={Math.round(params.ltcShockCost / 1_000)}
-            aria-valuetext={formatCompactDollars(params.ltcShockCost)}
-            class="lab-range mt-1.5 w-full"
-          />
-        </div>
-      </div>
-      <p class="mt-1.5 text-xs leading-snug text-muted">
-        Annuity principal cannot be tapped for sudden care bills; holding liquid reserves cushions
-        big shocks.
-      </p>
-    </div>
-  </div>
+  </section>
 </div>

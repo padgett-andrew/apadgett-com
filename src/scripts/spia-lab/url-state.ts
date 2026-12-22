@@ -6,7 +6,9 @@ import {
   MIN_EMBEDDED_GAIN_SHARE,
   MIN_MARGINAL_TAX_RATE,
 } from "./tax";
-import type { AccountType, ColaMode, Sex, SpiaParams } from "./types";
+import type { ColaMode, Sex, SpiaParams } from "./types";
+
+const MAX_BUCKET_BALANCE = 5_000_000;
 
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
@@ -28,16 +30,14 @@ function isColaMode(val: string | null): val is ColaMode {
   return val === "real_cpi" || val === "nominal" || val === "fixed_3pct";
 }
 
-function isAccountType(val: string | null): val is AccountType {
-  return val === "traditional_ira" || val === "taxable" || val === "roth_ira";
-}
-
 export function spiaPresetToParams(preset: SpiaRuntimePreset): SpiaParams {
   const p = preset.parameters;
   return {
     purchaseAge: p.purchase_age,
     sex: p.sex as Sex,
-    wealth: p.wealth,
+    traditionalBalance: p.traditional_balance,
+    taxableBalance: p.taxable_balance,
+    rothBalance: p.roth_balance,
     targetAnnualSpending: p.target_annual_spending,
     ssAnnualReal: p.ss_annual_real,
     ssStartAge: p.ss_start_age,
@@ -52,7 +52,6 @@ export function spiaPresetToParams(preset: SpiaRuntimePreset): SpiaParams {
     ltcShockProb: p.ltc_shock_prob,
     ltcShockCost: p.ltc_shock_cost,
     planningAge: p.planning_age,
-    accountType: p.account_type as AccountType,
     marginalTaxRate: p.marginal_tax_rate,
     embeddedGainShare: p.embedded_gain_share,
   };
@@ -63,7 +62,9 @@ export function isSpiaParamsEqualToPreset(params: SpiaParams, preset: SpiaRuntim
   return (
     params.purchaseAge === base.purchaseAge &&
     params.sex === base.sex &&
-    Math.abs(params.wealth - base.wealth) < 1 &&
+    Math.abs(params.traditionalBalance - base.traditionalBalance) < 1 &&
+    Math.abs(params.taxableBalance - base.taxableBalance) < 1 &&
+    Math.abs(params.rothBalance - base.rothBalance) < 1 &&
     Math.abs(params.targetAnnualSpending - base.targetAnnualSpending) < 1 &&
     Math.abs(params.ssAnnualReal - base.ssAnnualReal) < 1 &&
     params.ssStartAge === base.ssStartAge &&
@@ -78,7 +79,6 @@ export function isSpiaParamsEqualToPreset(params: SpiaParams, preset: SpiaRuntim
     Math.abs(params.ltcShockProb - base.ltcShockProb) < 1e-3 &&
     Math.abs(params.ltcShockCost - base.ltcShockCost) < 1 &&
     params.planningAge === base.planningAge &&
-    params.accountType === base.accountType &&
     Math.abs(params.marginalTaxRate - base.marginalTaxRate) < 1e-3 &&
     Math.abs(params.embeddedGainShare - base.embeddedGainShare) < 1e-3
   );
@@ -125,12 +125,9 @@ export function parseSpiaUrlState(
     params.colaMode = colaRaw;
     customized = true;
   }
-  const acctRaw = query.get("acct");
-  if (isAccountType(acctRaw)) {
-    params.accountType = acctRaw;
-    customized = true;
-  }
-  setNum("wealth", 100_000, 10_000_000, (v) => (params.wealth = v), true);
+  setNum("trad", 0, MAX_BUCKET_BALANCE, (v) => (params.traditionalBalance = v), true);
+  setNum("taxb", 0, MAX_BUCKET_BALANCE, (v) => (params.taxableBalance = v), true);
+  setNum("roth", 0, MAX_BUCKET_BALANCE, (v) => (params.rothBalance = v), true);
   setNum("spend", 25_000, 300_000, (v) => (params.targetAnnualSpending = v), true);
   setNum("ss", 0, 100_000, (v) => (params.ssAnnualReal = v), true);
   setNum("ss_age", 62, 70, (v) => (params.ssStartAge = v), true);
@@ -177,8 +174,21 @@ export function serializeSpiaUrlState(
     ["age", params.purchaseAge !== base.purchaseAge, String(params.purchaseAge)],
     ["sex", params.sex !== base.sex, params.sex],
     ["cola", params.colaMode !== base.colaMode, params.colaMode],
-    ["acct", params.accountType !== base.accountType, params.accountType],
-    ["wealth", Math.abs(params.wealth - base.wealth) >= 1, String(Math.round(params.wealth))],
+    [
+      "trad",
+      Math.abs(params.traditionalBalance - base.traditionalBalance) >= 1,
+      String(Math.round(params.traditionalBalance)),
+    ],
+    [
+      "taxb",
+      Math.abs(params.taxableBalance - base.taxableBalance) >= 1,
+      String(Math.round(params.taxableBalance)),
+    ],
+    [
+      "roth",
+      Math.abs(params.rothBalance - base.rothBalance) >= 1,
+      String(Math.round(params.rothBalance)),
+    ],
     [
       "spend",
       Math.abs(params.targetAnnualSpending - base.targetAnnualSpending) >= 1,
