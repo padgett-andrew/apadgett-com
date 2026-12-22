@@ -1,4 +1,5 @@
 import { DEFAULT_MORTALITY_ANCHORS, survivalCurve, survivalProbAtAge } from "./mortality";
+import { evaluateSpiaTaxProfile } from "./tax";
 import type { ColaMode, MortalityAnchors, SpiaParams, SpiaPricing, SurvivalCurve } from "./types";
 
 export const HALF_YEAR = 0.5;
@@ -124,6 +125,27 @@ function breakevenAge(
   return params.purchaseAge + maxYears;
 }
 
+function afterTaxBreakevenPvAge(
+  params: SpiaParams,
+  unitSpia: readonly number[],
+  netFactors: readonly number[]
+): number | null {
+  const netOutlay =
+    params.accountType === "traditional_ira" ? Math.max(1 - params.marginalTaxRate, 1e-9) : 1;
+  const discBase = 1 + params.realRate;
+  let cumulative = 0;
+  for (let t = 0; t < unitSpia.length; t++) {
+    const flow = (unitSpia[t] ?? 0) * (netFactors[t] ?? 1) * discBase ** -(t + HALF_YEAR);
+    const nextCum = cumulative + flow;
+    if (nextCum >= netOutlay) {
+      const frac = flow > 0 ? (netOutlay - cumulative) / flow : 0;
+      return params.purchaseAge + t + frac;
+    }
+    cumulative = nextCum;
+  }
+  return null;
+}
+
 export function priceSpia(
   params: SpiaParams,
   anchors: MortalityAnchors = DEFAULT_MORTALITY_ANCHORS
@@ -173,6 +195,45 @@ export function priceSpia(
   const mwrBuyer = marketRate * pvBuyer;
 
   const nYears = curveBuyer.midYearSurvival.length;
+  const unitSpia = realPayoutPathPerDollar(
+    nYears,
+    marketRate,
+    params.colaMode,
+    params.inflationRate
+  );
+  const taxProf = evaluateSpiaTaxProfile(
+    {
+      accountType: params.accountType,
+      marginalTaxRate: params.marginalTaxRate,
+      embeddedGainShare: params.embeddedGainShare,
+    },
+    {
+      realRate: params.realRate,
+      riskAversion: params.riskAversion,
+      marketPayoutRate: marketRate,
+      lifeExpectancyAnnuitant: curveAnn.lifeExpectancy,
+      periodCertainYears: params.periodCertainYears,
+      curveBuyer,
+      unitSpia,
+    }
+  );
+
+  const discReal = 1 + params.realRate;
+  let pvAfterTaxPop = 0;
+  for (let t = 0; t < nYears; t++) {
+    const payProb = t < params.periodCertainYears ? 1 : (curvePop.midYearSurvival[t] ?? 0);
+    pvAfterTaxPop +=
+      payProb *
+      (unitSpia[t] ?? 0) *
+      (taxProf.spiaPayoutNetFactors[t] ?? 1) *
+      discReal ** -(t + HALF_YEAR);
+  }
+  const afterTaxMwrGeneralPop =
+    params.accountType === "traditional_ira"
+      ? pvAfterTaxPop / Math.max(1 - params.marginalTaxRate, 1e-9)
+      : pvAfterTaxPop;
+  const bePvAfterTax = afterTaxBreakevenPvAge(params, unitSpia, taxProf.spiaPayoutNetFactors);
+
   const beReal = breakevenAge(params, marketRate, false, nYears);
   const bePv = breakevenAge(params, marketRate, true, nYears);
   const beFloor = Math.floor(bePv);
@@ -205,5 +266,13 @@ export function priceSpia(
     probSurvive85: curveBuyer.probSurvive85,
     probSurvive90: curveBuyer.probSurvive90,
     probSurvive95: curveBuyer.probSurvive95,
+    afterTaxMwrBuyer: taxProf.afterTaxMwrBuyer,
+    afterTaxMwrGeneralPop,
+    afterTaxBreakevenPvAge: bePvAfterTax,
+    exclusionRatio: taxProf.exclusionRatio,
+    basisRecoveryYears: taxProf.basisRecoveryYears,
+    upfrontTaxRate: taxProf.upfrontTaxRate,
+    ltcgRate: taxProf.ltcgRate,
+    taxSummaryNote: taxProf.taxSummaryNote,
   };
 }

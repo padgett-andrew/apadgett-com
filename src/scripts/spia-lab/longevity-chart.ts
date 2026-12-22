@@ -181,6 +181,7 @@ function renderLongevityFocus(
           healthMultiplier: clampedH,
           expectedAge: params.purchaseAge + evalResult.pricing.lifeExpectancyBuyer,
           mwrBuyer: evalResult.pricing.mwrBuyer,
+          afterTaxMwrBuyer: evalResult.pricing.afterTaxMwrBuyer,
           optimalAnnuityShare: evalResult.optimal.optimalAnnuityShare,
           aewOptimal: evalResult.optimal.aewOptimal,
           lifeExpectancy: evalResult.pricing.lifeExpectancyBuyer,
@@ -188,12 +189,12 @@ function renderLongevityFocus(
         };
 
   const mx = layout.xOfHealth(clampedH);
-  const yMwr = layout.yOfMwr(pt.mwrBuyer);
+  const yMwr = layout.yOfMwr(pt.afterTaxMwrBuyer);
   const yShare = layout.yOfShare(pt.optimalAnnuityShare);
   const yFair = layout.yOfMwr(1);
 
   const fairText = "Break-even $1.00";
-  const calloutText = `Exp. age ${pt.expectedAge.toFixed(1)} · ${formatValuePerDollar(pt.mwrBuyer)} · ${Math.round(pt.optimalAnnuityShare * 100)}%`;
+  const calloutText = `Exp. age ${pt.expectedAge.toFixed(1)} · ${formatValuePerDollar(pt.afterTaxMwrBuyer)} · ${Math.round(pt.optimalAnnuityShare * 100)}%`;
   const calloutW = calloutText.length * 7.5 + 10;
   const minX = layout.padL + 4;
   const maxX = layout.padL + layout.plotW - 4;
@@ -282,8 +283,8 @@ export function renderLongevityChart(
   let highestMwr = 1.08;
   let lowestMwr = 0.5;
   for (const pt of ordered) {
-    if (pt.mwrBuyer > highestMwr) highestMwr = pt.mwrBuyer;
-    if (pt.mwrBuyer < lowestMwr) lowestMwr = pt.mwrBuyer;
+    if (pt.afterTaxMwrBuyer > highestMwr) highestMwr = pt.afterTaxMwrBuyer;
+    if (pt.afterTaxMwrBuyer < lowestMwr) lowestMwr = pt.afterTaxMwrBuyer;
   }
   const minMwr = Math.max(0.2, Math.floor(lowestMwr * 10) / 10);
   const maxMwr = Math.min(1.6, Math.ceil((highestMwr + 0.04) * 10) / 10);
@@ -351,7 +352,7 @@ export function renderLongevityChart(
     yOfShare
   );
   const mwrPath = buildChartLinePath(
-    ordered.map((pt) => pt.mwrBuyer),
+    ordered.map((pt) => pt.afterTaxMwrBuyer),
     xAt,
     yOfMwr
   );

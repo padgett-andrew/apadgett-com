@@ -1,18 +1,72 @@
 ---
-import type { SpiaParams } from "../../scripts/spia-lab/types";
+import type { SpiaEvaluation, SpiaParams } from "../../scripts/spia-lab/types";
 
 interface Props {
   params: SpiaParams;
+  evaluation: SpiaEvaluation;
 }
 
-const { params } = Astro.props;
+const { params, evaluation } = Astro.props;
+const isTaxable = params.accountType === "taxable";
 ---
 
 <details class="lab-details tonal-tile">
   <summary class="lab-summary cursor-pointer px-4 py-3.5 text-xs font-semibold text-text-secondary transition-colors hover:text-text">
-    Contract type, market yields, and life table
+    Tax bracket, contract type, and market assumptions
   </summary>
   <div class="space-y-4 border-t border-border/50 px-4 py-4">
+    <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:items-start">
+      <div class="min-w-0">
+        <div class="flex items-end justify-between gap-2 text-xs">
+          <label for="spia-tax-rate" class="font-medium text-text-secondary">
+            Marginal federal tax bracket
+          </label>
+          <span id="spia-tax-rate-val" class="num shrink-0 font-mono text-text">
+            {Math.round(params.marginalTaxRate * 100)}%
+          </span>
+        </div>
+        <input
+          id="spia-tax-rate"
+          type="range"
+          min="10"
+          max="37"
+          step="1"
+          value={Math.round(params.marginalTaxRate * 100)}
+          aria-valuetext={`${Math.round(params.marginalTaxRate * 100)}% bracket`}
+          class="lab-range mt-1.5 w-full"
+        />
+      </div>
+
+      <div class="min-w-0">
+        <div class="flex items-end justify-between gap-2 text-xs">
+          <label for="spia-embedded-gain" class="font-medium text-text-secondary">
+            Embedded taxable gain
+          </label>
+          <span id="spia-embedded-gain-val" class="num shrink-0 font-mono text-text">
+            {isTaxable ? `${Math.round(params.embeddedGainShare * 100)}%` : "N/A"}
+          </span>
+        </div>
+        <input
+          id="spia-embedded-gain"
+          type="range"
+          min="0"
+          max="80"
+          step="5"
+          value={Math.round(params.embeddedGainShare * 100)}
+          disabled={!isTaxable}
+          aria-valuetext={`${Math.round(params.embeddedGainShare * 100)}% embedded gain`}
+          class="lab-range mt-1.5 w-full"
+        />
+        <p id="spia-embedded-gain-note" class="mt-1 text-[11px] leading-snug text-muted">
+          {
+            isTaxable
+              ? `Triggers ${(evaluation.pricing.upfrontTaxRate * 100).toFixed(1)}% upfront capital-gains tax when sold`
+              : "Applies only to taxable brokerage accounts"
+          }
+        </p>
+      </div>
+    </div>
+
     <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:items-end">
       <div>
         <label for="spia-cola" class="block text-xs font-medium text-text-secondary">

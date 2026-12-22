@@ -1,0 +1,182 @@
+---
+import spiaData from "../../data/decision-lab-spia.json";
+import {
+  formatCompactDollars,
+  formatDollars,
+  formatSignedPct,
+  formatValuePerDollar,
+} from "../../scripts/spia-lab/copy";
+
+const assetLoc = spiaData.asset_location_comparison;
+const baselinePreset = spiaData.presets.find((p) => p.id === assetLoc.preset_id);
+const baselineSs = baselinePreset?.parameters.ss_annual_real ?? 28_000;
+const citationsById = new Map(spiaData.meta.citations.map((c) => [c.id, c]));
+
+function citationUrl(id: string): string {
+  const url = citationsById.get(id)?.url;
+  if (!url) throw new Error(`Missing citation URL for "${id}" in decision-lab-spia.json`);
+  return url;
+}
+
+const accountCopy: Record<
+  string,
+  { readonly title: string; readonly verdict: string; readonly note: string }
+> = {
+  traditional_ira: {
+    title: "Traditional IRA / 401(k)",
+    verdict: "Best home for a fixed annuity",
+    note: "No upfront tax when buying from pre-tax savings; checks count toward age-73 required minimum distributions.",
+  },
+  taxable: {
+    title: `Taxable brokerage (${Math.round(assetLoc.embedded_gain_share * 100)}% gain)`,
+    verdict: "Costly if selling appreciated stock",
+    note: "Triggers upfront capital-gains tax, taxes gains as ordinary income after principal returns, and loses basis step-up at death.",
+  },
+  roth_ira: {
+    title: "Roth IRA",
+    verdict: "Usually better kept in stocks",
+    note: "Zero lifetime required withdrawals and tax-free growth for you and heirs make Roth space more valuable for equities.",
+  },
+};
+
+const ordPct = Math.round(assetLoc.marginal_tax_rate * 100);
+const ltcgPct = Math.round(assetLoc.ltcg_rate * 100);
+const gainPct = Math.round(assetLoc.embedded_gain_share * 100);
+const taxableRow = assetLoc.accounts.find((a) => a.account_type === "taxable");
+---
+
+<div class="border-t border-border/50 pt-10 sm:pt-12">
+  <div class="prose-editorial">
+    <h2 class="mt-0">Where to Buy One? Traditional IRA, Taxable Brokerage, or Roth</h2>
+    <p>
+      Where your savings sit matters almost as much as your health. Buying an immediate annuity
+      inside a Traditional IRA or 401(k) triggers zero upfront tax because pre-tax funds already
+      owe ordinary income tax whenever withdrawn under{" "}
+      <a href={citationUrl("irs_pub_590b")} target="_blank" rel="noopener noreferrer">
+        IRS individual retirement account rules
+      </a>. Life-annuity payments also satisfy{" "}
+      <a href={citationUrl("ecfr_rmd_annuities")} target="_blank" rel="noopener noreferrer">
+        age-73 required minimum distributions
+      </a>{" "}
+      on the annuitized portion. Retirees who want late-life longevity insurance without giving up
+      early liquidity can also move up to{" "}
+      <strong class="num">{formatDollars(assetLoc.qlac_limit_2026)}</strong> in 2026 under{" "}
+      <a href={citationUrl("irs_notice_2025_67")} target="_blank" rel="noopener noreferrer">
+        current IRS retirement plan limits
+      </a>{" "}
+      (<span class="num">{formatDollars(assetLoc.qlac_limit_2027)}</span> in 2027 per{" "}
+      <a href={citationUrl("irs_notice_2026_66")} target="_blank" rel="noopener noreferrer">
+        updated 2027 IRS limits
+      </a>) into a deferred Qualified Longevity Annuity Contract (QLAC) starting as late as age 85.
+    </p>
+    <p>
+      Funding an annuity from a taxable brokerage account carries a steeper hurdle. Selling
+      appreciated index funds triggers immediate{" "}
+      <a href={citationUrl("irs_topic_409")} target="_blank" rel="noopener noreferrer">
+        0%, 15%, or 20% long-term capital-gains tax
+      </a>{" "}
+      before a single check arrives. Under the{" "}
+      <a href={citationUrl("irs_pub_939")} target="_blank" rel="noopener noreferrer">
+        IRS annuity exclusion ratio rules
+      </a>, the fraction representing your after-tax principal returns tax-free over IRS life
+      expectancy (roughly{" "}
+      <span class="num">{Math.round((taxableRow?.exclusion_ratio ?? 0.83) * 100)}%</span> for{" "}
+      <span class="num">{taxableRow?.basis_recovery_years ?? 22}</span> years here), after which
+      100% of every check is taxed as ordinary income, and annuities are barred from the{" "}
+      <a href={citationUrl("irc_section_1014")} target="_blank" rel="noopener noreferrer">
+        step-up in cost basis at death
+      </a>{" "}
+      that wipes out unrealized stock gains for heirs. A Roth IRA avoids all taxes and carries{" "}
+      <a href={citationUrl("irc_section_408a")} target="_blank" rel="noopener noreferrer">
+        zero lifetime required withdrawals
+      </a>, which makes Roth dollars far more valuable compounding in equities while Traditional
+      pre-tax savings fund any fixed annuity floor.
+    </p>
+  </div>
+
+  <!-- Build-time 3-Account Asset Location Comparison -->
+  <div class="tonal-panel mt-5 p-5 sm:p-6">
+    <p class="text-xs font-medium text-muted">
+      Same healthy 65-year-old ($500k savings, {ordPct}% federal bracket, {ltcgPct}% capital gains,{" "}
+      {gainPct}% taxable gain)
+    </p>
+
+    <div class="mt-4 grid gap-5 border-t border-border/50 pt-4 sm:grid-cols-3 sm:gap-6">
+      {
+        assetLoc.accounts.map((acct) => {
+          const copy = accountCopy[acct.account_type] ?? {
+            title: acct.label,
+            verdict: acct.priority_verdict,
+            note: acct.asset_location_note,
+          };
+          const isBest = acct.account_type === "traditional_ira";
+          const rawPct = Math.round(acct.optimal_annuity_share * 100);
+          const gainPctVal = (acct.aew_optimal - 1) * 100;
+          const recommended = rawPct >= 5 && gainPctVal >= 0.4;
+          const sliceText = recommended
+            ? `${rawPct}%`
+            : rawPct > 0
+              ? `Skip (${rawPct}% adds ${formatSignedPct(acct.aew_optimal - 1)})`
+              : "0% (Skip)";
+          const paycheckText = recommended
+            ? `${formatCompactDollars(acct.initial_after_tax_guaranteed_income)}/yr`
+            : `${formatCompactDollars(baselineSs)}/yr (Social Security)`;
+          const upfrontText =
+            acct.upfront_tax_per_100k > 0
+              ? `${formatDollars(acct.upfront_tax_per_100k)} per $100k upfront`
+              : "$0 upfront tax";
+          return (
+            <div>
+              <p class="text-sm font-semibold text-text">{copy.title}</p>
+              <p
+                class={
+                  isBest
+                    ? "mt-0.5 text-xs font-medium text-accent-bright"
+                    : "mt-0.5 text-xs text-muted"
+                }
+              >
+                {copy.verdict}
+              </p>
+              <dl class="mt-3 space-y-1.5 border-t border-border/40 pt-3 text-xs">
+                <div class="flex items-baseline justify-between gap-2">
+                  <dt class="text-muted">Suggested annuity slice</dt>
+                  <dd class="num text-right font-mono font-semibold text-text">{sliceText}</dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <dt class="text-muted">After-tax value per $1</dt>
+                  <dd
+                    class={
+                      acct.after_tax_mwr_buyer >= 0.9
+                        ? "num font-mono font-semibold text-sage"
+                        : "num font-mono font-semibold text-amber"
+                    }
+                  >
+                    {formatValuePerDollar(acct.after_tax_mwr_buyer)}
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <dt class="text-muted">Upfront purchase tax</dt>
+                  <dd class="num text-right font-mono text-text">{upfrontText}</dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <dt class="text-muted">Guaranteed paycheck</dt>
+                  <dd class="num text-right font-mono text-text">{paycheckText}</dd>
+                </div>
+              </dl>
+              <p class="mt-2.5 text-xs leading-relaxed text-muted">{copy.note}</p>
+            </div>
+          );
+        })
+      }
+    </div>
+  </div>
+
+  <div class="mt-4 flex flex-wrap gap-2.5">
+    <button type="button" class="lab-load-btn" data-spia-jump="taxable_demo">
+      Test taxable brokerage &uarr;
+    </button>
+    <button type="button" class="lab-load-btn" data-spia-jump="roth_demo">
+      Test Roth IRA &uarr;
+    </button>
+  </div>
+</div>

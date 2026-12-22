@@ -17,7 +17,7 @@ const female = requirePreset("high_longevity_female");
 const inflation = requirePreset("inflation_shock");
 
 const waterfall = spiaData.puzzle_waterfall;
-const rationalEnd = waterfall.find((s) => s.step_id === "plus_liquidity_ltc_buffer");
+const rationalEnd = waterfall.find((s) => s.step_id === "plus_nominal_and_bequest");
 const observedStep = waterfall.find((s) => s.step_id === "observed_market_uptake");
 const bridge = spiaData.social_security_bridge;
 const bridgeMetrics = bridge.bridge_67_to_70;
@@ -25,27 +25,31 @@ const bridgeMetrics = bridge.bridge_67_to_70;
 const waterfallLabels: Record<string, { title: string; detail: string }> = {
   yaari_benchmark: {
     title: "Textbook fair-annuity world",
-    detail: "No fees, no Social Security, no estate goal, and full inflation protection",
+    detail: "No fees, no Social Security, no stock access, and full inflation protection",
   },
   plus_social_security: {
     title: "Add existing Social Security floor",
-    detail: "$28,000/yr of indexed public income trims the uninsured welfare stake",
+    detail: "$28,000/yr of indexed public income already covers half of retirement spending",
   },
   plus_adverse_selection_load: {
     title: "Add adverse selection and 5% insurer fee",
     detail: "Pricing for longer-lived buyers cuts average value to $0.84 per dollar",
   },
+  plus_equity_access: {
+    title: "Allow liquid savings to invest in stocks and bonds",
+    detail: "Real portfolios earn stock returns instead of sitting in 2% cash, trimming annuity demand",
+  },
+  plus_liquidity_ltc_buffer: {
+    title: "Hold cash for late-life care shocks",
+    detail: "Irreversible annuities cannot be tapped for a $200k late-life care bill",
+  },
   plus_nominal_and_bequest: {
     title: "Switch to fixed dollars and add estate priority",
     detail: "Standard U.S. contracts lack inflation protection and leave nothing to heirs",
   },
-  plus_liquidity_ltc_buffer: {
-    title: "Hold cash for late-life care shocks",
-    detail: "Irreversible annuities cannot be tapped for a $250k late-life care bill",
-  },
   observed_market_uptake: {
     title: "Observed U.S. ownership (household survey)",
-    detail: "Remaining gap points to loss aversion and framing annuities as a gamble",
+    detail: "Matches actual ownership closely; behavioral framing adds a final layer of hesitation",
   },
 };
 
@@ -74,9 +78,9 @@ const barH = 10;
       <strong class="num">+{formatDollars(baseline.pricing.mortality_credit_annual_dollars)}/yr</strong>{" "}
       for life. For a healthy 65-year-old woman with a{" "}
       <span class="num">{(female.pricing.prob_survive_90 * 100).toFixed(1)}%</span> chance of
-      reaching age 90, the lifetime gain equals{" "}
+      reaching age 90, combining a partial annuity with invested savings adds{" "}
       <strong class="num">+{((female.optimal.aew_optimal - 1) * 100).toFixed(1)}%</strong> in
-      extra retirement wealth.
+      extra retirement wealth over staying invested without one.
     </p>
   </div>
 
@@ -148,13 +152,29 @@ const barH = 10;
   <div class="prose-editorial mt-9">
     <h2>From 100% in Theory to 3.5% in Practice</h2>
     <p>
-      Real-world frictions explain most of the drop from Yaari&rsquo;s 100% benchmark without
-      calling retirees irrational. Adding Social Security, adverse selection, fixed-dollar
-      inflation risk, estate goals, and a reserve for late-life care lowers the suggested annuity
-      slice to{" "}
+      Real-world portfolio choices explain almost the entire drop from Yaari&rsquo;s 100% benchmark
+      without calling retirees irrational. As{" "}
+      <a
+        href="https://academic.oup.com/rfs/article-abstract/24/1/279/1576585"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Inkmann, Lopes, and Michaelides showed in 2011
+      </a>{" "}
+      and{" "}
+      <a
+        href="https://www.nber.org/papers/w12392"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Horneff, Maurer, Mitchell, and Dus found
+      </a>, letting unannuitized savings invest in stocks rather than bonds crowds out most
+      voluntary annuity demand while preserving growth and flexibility. Add Social Security,
+      adverse selection, a reserve for late-life care, fixed-dollar inflation risk, and estate
+      goals, and the rational annuity slice drops to{" "}
       <strong class="num">
-        {Math.round((rationalEnd?.optimal_annuity_share ?? 0.47) * 100)}%
-      </strong>. Long-term care risk alone keeps liquidity valuable. According to{" "}
+        {Math.round((rationalEnd?.optimal_annuity_share ?? 0.04) * 100)}%
+      </strong>. According to{" "}
       <a
         href="https://aspe.hhs.gov/reports/ltss-older-americans-risks-financing-2022"
         target="_blank"
@@ -170,20 +190,27 @@ const barH = 10;
       >
         CareScout&rsquo;s 2025 cost survey
       </a>{" "}
-      places median nursing-home rooms at $115,000 to $130,000 a year. Yet actual annuity ownership
-      sits near{" "}
+      places median nursing-home rooms at $115,000 to $130,000 a year. That rational slice sits
+      right beside the{" "}
       <strong class="num">
         {((observedStep?.optimal_annuity_share ?? 0.035) * 100).toFixed(1)}%
-      </strong>. As{" "}
+      </strong>{" "}
+      ownership rate reported in a{" "}
+      <a
+        href="https://www.nber.org/papers/w28557"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        National Bureau of Economic Research review
+      </a>, with{" "}
       <a
         href="https://www.nber.org/papers/w13537"
         target="_blank"
         rel="noopener noreferrer"
       >
-        Jeffrey Brown&rsquo;s behavioral research
+        Jeffrey Brown&rsquo;s framing research
       </a>{" "}
-      shows, framing drives that final gap. Buyers picture handing over a lump sum and losing it on
-      an early death, rather than locking in a permanent monthly paycheck.
+      explaining why even healthy buyers hesitate to trade a lump sum for a monthly check.
     </p>
   </div>
 

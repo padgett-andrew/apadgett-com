@@ -1,42 +1,51 @@
 import { queryByIds } from "../lib/svg";
+import { computeAllocationSegments, renderAllocationBar } from "./allocation-bar";
 import {
-  findWinnerStrategyId,
+  formatAccountHelper,
+  formatAfterTaxMwrNote,
   formatBequestLabel,
   formatBridgeCallout,
   formatCompactDollars,
   formatDollars,
-  formatGainNote,
+  formatGuaranteedPaycheck,
   formatHealthSummary,
   formatIncomeReadout,
   formatLongevityReadout,
-  formatMwrNote,
   formatSafetyLabel,
   formatShareBreakdown,
-  formatShareKpiLabel,
+  formatShareKpiValue,
   formatSignedPct,
   formatSpendingSummary,
   formatStrategySubline,
   formatValuePerDollar,
   IDLE_INCOME_READOUT,
   IDLE_LONGEVITY_READOUT,
+  isAnnuityRecommended,
+  resolveDisplayedStrategies,
 } from "./copy";
 import { type IncomeChartRenderState, renderIncomeChart } from "./income-chart";
 import { type LongevityChartRenderState, renderLongevityChart } from "./longevity-chart";
 import { evaluateHealthPoint, evaluateSpia } from "./math";
 import { healthToSliderPos, wealthToSliderIndex } from "./scales";
-import type { HealthSweepPoint, SpiaEvaluation, SpiaParams, TrajectoryPoint } from "./types";
+import type {
+  AccountType,
+  HealthSweepPoint,
+  SpiaEvaluation,
+  SpiaParams,
+  TrajectoryPoint,
+} from "./types";
 import { buildSpiaVerdictCopy } from "./verdict";
 
 const HTML_IDS = [
   "spia-verdict-headline",
   "spia-verdict-summary",
-  "spia-out-share-label",
+  "spia-alloc-legend",
   "spia-out-share",
   "spia-out-share-note",
+  "spia-out-paycheck",
+  "spia-out-paycheck-note",
   "spia-out-mwr",
   "spia-out-mwr-note",
-  "spia-out-gain",
-  "spia-out-gain-note",
   "spia-bridge-callout",
   "spia-bridge-heading",
   "spia-bridge-tips-val",
@@ -48,12 +57,16 @@ const HTML_IDS = [
   "spia-age-val",
   "spia-wealth-val",
   "spia-spending-val",
+  "spia-account-helper",
   "spia-health-val",
   "spia-ss-val",
   "spia-bequest-val",
   "spia-ltc-prob-val",
   "spia-gamma-val",
   "spia-ltc-cost-val",
+  "spia-tax-rate-val",
+  "spia-embedded-gain-val",
+  "spia-embedded-gain-note",
   "spia-real-rate-val",
   "spia-inflation-val",
   "spia-load-val",
@@ -90,6 +103,8 @@ export const RANGE_INPUT_IDS = [
   "spia-ltc-prob",
   "spia-gamma",
   "spia-ltc-cost",
+  "spia-tax-rate",
+  "spia-embedded-gain",
   "spia-real-rate",
   "spia-inflation",
   "spia-load",
@@ -102,6 +117,8 @@ export interface SpiaElements {
   el: Record<(typeof HTML_IDS)[number], HTMLElement>;
   range: Record<(typeof RANGE_INPUT_IDS)[number], HTMLInputElement>;
   select: Record<(typeof SELECT_IDS)[number], HTMLSelectElement>;
+  accountBtns: readonly HTMLButtonElement[];
+  allocSvg: SVGSVGElement;
   incomeSvg: SVGSVGElement;
   longevitySvg: SVGSVGElement;
   liveStatus: HTMLElement | null;
@@ -114,17 +131,22 @@ export function querySpiaElements(): SpiaElements | null {
   const el = queryByIds(HTML_IDS, HTMLElement);
   const range = queryByIds(RANGE_INPUT_IDS, HTMLInputElement);
   const select = queryByIds(SELECT_IDS, HTMLSelectElement);
+  const allocSvg = document.getElementById("spia-alloc-svg");
   const incomeSvg = document.getElementById("spia-income-svg");
   const longevitySvg = document.getElementById("spia-longevity-svg");
   if (
     !el ||
     !range ||
     !select ||
+    !(allocSvg instanceof SVGSVGElement) ||
     !(incomeSvg instanceof SVGSVGElement) ||
     !(longevitySvg instanceof SVGSVGElement)
   ) {
     return null;
   }
+  const accountBtns = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-spia-account]")
+  );
   const liveStatus = document.getElementById("spia-live-status");
   const resetBtn = document.getElementById("spia-reset-btn");
   const copyBtn = document.getElementById("spia-copy-link");
@@ -133,6 +155,8 @@ export function querySpiaElements(): SpiaElements | null {
     el,
     range,
     select,
+    accountBtns,
+    allocSvg,
     incomeSvg,
     longevitySvg,
     liveStatus: liveStatus instanceof HTMLElement ? liveStatus : null,
@@ -140,6 +164,14 @@ export function querySpiaElements(): SpiaElements | null {
     copyBtn: copyBtn instanceof HTMLButtonElement ? copyBtn : null,
     applyScrubBtn: applyScrubBtn instanceof HTMLButtonElement ? applyScrubBtn : null,
   };
+}
+
+function syncAccountButtons(els: SpiaElements, accountType: AccountType): void {
+  for (const btn of els.accountBtns) {
+    const active = btn.dataset.spiaAccount === accountType;
+    btn.classList.toggle("lab-chip-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  }
 }
 
 export function syncSpiaControls(els: SpiaElements, state: SpiaParams): void {
@@ -152,6 +184,8 @@ export function syncSpiaControls(els: SpiaElements, state: SpiaParams): void {
   els.range["spia-ltc-prob"].value = String(Math.round(state.ltcShockProb * 100));
   els.range["spia-gamma"].value = state.riskAversion.toFixed(1);
   els.range["spia-ltc-cost"].value = String(Math.round(state.ltcShockCost / 1_000));
+  els.range["spia-tax-rate"].value = String(Math.round(state.marginalTaxRate * 100));
+  els.range["spia-embedded-gain"].value = String(Math.round(state.embeddedGainShare * 100));
   els.range["spia-real-rate"].value = (state.realRate * 100).toFixed(2);
   els.range["spia-inflation"].value = (state.inflationRate * 100).toFixed(2);
   els.range["spia-load"].value = (state.insurerLoad * 100).toFixed(1);
@@ -160,6 +194,7 @@ export function syncSpiaControls(els: SpiaElements, state: SpiaParams): void {
   els.select["spia-cola"].value = state.colaMode;
   els.select["spia-sex"].value = state.sex;
   els.select["spia-certain"].value = String(state.periodCertainYears);
+  syncAccountButtons(els, state.accountType);
 }
 
 function syncSliderAriaValues(
@@ -178,6 +213,8 @@ function syncSliderAriaValues(
     ["spia-ltc-prob", `${Math.round(state.ltcShockProb * 100)}% chance`],
     ["spia-gamma", formatSafetyLabel(state.riskAversion)],
     ["spia-ltc-cost", formatCompactDollars(state.ltcShockCost)],
+    ["spia-tax-rate", `${Math.round(state.marginalTaxRate * 100)}% bracket`],
+    ["spia-embedded-gain", `${Math.round(state.embeddedGainShare * 100)}% embedded gain`],
     ["spia-real-rate", `${(state.realRate * 100).toFixed(2)}%`],
     ["spia-inflation", `${(state.inflationRate * 100).toFixed(2)}%`],
     ["spia-load", `${(state.insurerLoad * 100).toFixed(1)}%`],
@@ -186,8 +223,14 @@ function syncSliderAriaValues(
   for (const [id, text] of entries) els.range[id].setAttribute("aria-valuetext", text);
 }
 
-export function updateIncomeReadoutText(els: SpiaElements, pt: TrajectoryPoint | null): void {
-  els.el["spia-income-readout"].textContent = pt ? formatIncomeReadout(pt) : IDLE_INCOME_READOUT;
+export function updateIncomeReadoutText(
+  els: SpiaElements,
+  pt: TrajectoryPoint | null,
+  useBaseNoAnnuity = false
+): void {
+  els.el["spia-income-readout"].textContent = pt
+    ? formatIncomeReadout(pt, useBaseNoAnnuity)
+    : IDLE_INCOME_READOUT;
 }
 
 export function updateLongevityReadoutText(els: SpiaElements, pt: HealthSweepPoint | null): void {
@@ -203,17 +246,11 @@ export function updateLongevityReadoutText(els: SpiaElements, pt: HealthSweepPoi
 }
 
 function renderStrategyCards(els: SpiaElements, ev: SpiaEvaluation, purchaseAge: number): void {
-  const byId = new Map(ev.strategies.map((row) => [row.strategyId, row]));
-  const winnerId = findWinnerStrategyId(ev.strategies);
+  const { strategies, winnerId } = resolveDisplayedStrategies(ev);
+  const byId = new Map(strategies.map((row) => [row.strategyId, row]));
   const midRow = byId.get("pre_ss_bridge") ?? byId.get("tips_ladder");
-
   const slots = [
-    {
-      row: byId.get("equities_100"),
-      card: "spia-card-eq",
-      val: "spia-val-eq",
-      sub: "spia-sub-eq",
-    },
+    { row: byId.get("equities_100"), card: "spia-card-eq", val: "spia-val-eq", sub: "spia-sub-eq" },
     {
       row: byId.get("self_insure_60_40"),
       card: "spia-card-6040",
@@ -286,40 +323,56 @@ export function renderSpiaState(
     state.healthMultiplier
   );
   const spendingText = formatSpendingSummary(state.targetAnnualSpending, state.wealth);
+  const isTaxable = state.accountType === "taxable";
 
   els.el["spia-age-val"].textContent = `Age ${state.purchaseAge}`;
   els.el["spia-wealth-val"].textContent = formatCompactDollars(state.wealth);
   els.el["spia-spending-val"].textContent = spendingText;
+  els.el["spia-account-helper"].textContent = formatAccountHelper(state, ev);
   els.el["spia-health-val"].textContent = healthText;
   els.el["spia-ss-val"].textContent = `${formatDollars(state.ssAnnualReal)}/yr`;
   els.el["spia-bequest-val"].textContent = formatBequestLabel(state.bequestStrength);
   els.el["spia-ltc-prob-val"].textContent = `${Math.round(state.ltcShockProb * 100)}%`;
   els.el["spia-gamma-val"].textContent = formatSafetyLabel(state.riskAversion);
   els.el["spia-ltc-cost-val"].textContent = formatCompactDollars(state.ltcShockCost);
+  els.el["spia-tax-rate-val"].textContent = `${Math.round(state.marginalTaxRate * 100)}%`;
+  els.el["spia-embedded-gain-val"].textContent = isTaxable
+    ? `${Math.round(state.embeddedGainShare * 100)}%`
+    : "N/A";
+  els.range["spia-embedded-gain"].disabled = !isTaxable;
+  els.el["spia-embedded-gain-note"].textContent = isTaxable
+    ? `Triggers ${(ev.pricing.upfrontTaxRate * 100).toFixed(1)}% upfront capital-gains tax when sold`
+    : "Applies only to taxable brokerage accounts";
   els.el["spia-real-rate-val"].textContent = `${(state.realRate * 100).toFixed(2)}%`;
   els.el["spia-inflation-val"].textContent = `${(state.inflationRate * 100).toFixed(2)}%`;
   els.el["spia-load-val"].textContent = `${(state.insurerLoad * 100).toFixed(1)}%`;
   els.el["spia-plan-age-val"].textContent = `Age ${state.planningAge}`;
+  syncAccountButtons(els, state.accountType);
   syncSliderAriaValues(els, state, healthText, spendingText);
 
   const verdict = buildSpiaVerdictCopy(state, ev, activePresetId);
   els.el["spia-verdict-headline"].textContent = verdict.headline;
   els.el["spia-verdict-summary"].textContent = verdict.summary;
+  renderAllocationBar(
+    els.allocSvg,
+    els.el["spia-alloc-legend"],
+    computeAllocationSegments(state, ev)
+  );
 
-  els.el["spia-out-share-label"].textContent = formatShareKpiLabel(ev);
-  els.el["spia-out-share"].textContent = `${Math.round(ev.optimal.optimalAnnuityShare * 100)}%`;
+  const recommended = isAnnuityRecommended(ev);
+  els.el["spia-out-share"].textContent = formatShareKpiValue(ev);
+  els.el["spia-out-share"].classList.toggle("text-accent-bright", recommended);
+  els.el["spia-out-share"].classList.toggle("text-text", !recommended);
   els.el["spia-out-share-note"].textContent = formatShareBreakdown(state, ev);
 
-  els.el["spia-out-mwr"].textContent = formatValuePerDollar(ev.pricing.mwrBuyer);
-  els.el["spia-out-mwr"].classList.toggle("text-sage", ev.pricing.mwrBuyer >= 0.9);
-  els.el["spia-out-mwr"].classList.toggle("text-amber", ev.pricing.mwrBuyer < 0.9);
-  els.el["spia-out-mwr-note"].textContent = formatMwrNote(ev);
+  const paycheck = formatGuaranteedPaycheck(state, ev);
+  els.el["spia-out-paycheck"].textContent = paycheck.value;
+  els.el["spia-out-paycheck-note"].textContent = paycheck.note;
 
-  const gainFrac = ev.optimal.aewOptimal - 1;
-  els.el["spia-out-gain"].textContent = formatSignedPct(gainFrac);
-  els.el["spia-out-gain"].classList.toggle("text-sage", gainFrac >= 0.02);
-  els.el["spia-out-gain"].classList.toggle("text-amber", gainFrac < 0.02);
-  els.el["spia-out-gain-note"].textContent = formatGainNote(ev);
+  els.el["spia-out-mwr"].textContent = formatValuePerDollar(ev.pricing.afterTaxMwrBuyer);
+  els.el["spia-out-mwr"].classList.toggle("text-sage", ev.pricing.afterTaxMwrBuyer >= 0.9);
+  els.el["spia-out-mwr"].classList.toggle("text-amber", ev.pricing.afterTaxMwrBuyer < 0.9);
+  els.el["spia-out-mwr-note"].textContent = formatAfterTaxMwrNote(state, ev);
 
   renderBridgeCallout(els, ev, state.wealth);
   renderStrategyCards(els, ev, state.purchaseAge);
@@ -327,10 +380,11 @@ export function renderSpiaState(
   els.el["spia-legend-comp-label"].textContent =
     ev.earlyBridge !== null ? "Bridge + stocks" : "Bond ladder";
 
-  const incomeGeom = renderIncomeChart(els.incomeSvg, ev.trajectory, state, scrubAge);
+  const useBase = !recommended;
+  const incomeGeom = renderIncomeChart(els.incomeSvg, ev.trajectory, state, scrubAge, useBase);
   const agePt =
     scrubAge !== null ? (ev.trajectory.find((pt) => pt.age === scrubAge) ?? null) : null;
-  updateIncomeReadoutText(els, agePt);
+  updateIncomeReadoutText(els, agePt, useBase);
 
   const longevityGeom = renderLongevityChart(els.longevitySvg, state, ev, scrubHealth, cachedSweep);
   const healthPt = scrubHealth !== null ? evaluateHealthPoint(state, scrubHealth) : null;
