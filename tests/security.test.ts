@@ -278,7 +278,7 @@ describe("Static build CSP & privacy invariants", () => {
 
   it("wraps Markdown tables in scrollable prose-table-wrap containers", () => {
     const astroConfig = fs.readFileSync(path.join(rootDir, "astro.config.mjs"), "utf8");
-    expect(astroConfig).toContain("rehypeWrapTables");
+    expect(astroConfig).toContain("wrapTablesPlugin");
     expect(astroConfig).toContain('"prose-table-wrap"');
 
     const writingHtmlFiles = collectFiles(path.join(distDir, "writing"), ".html");

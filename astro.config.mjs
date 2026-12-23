@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { satteri } from "@astrojs/markdown-satteri";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
@@ -80,30 +81,25 @@ function slimDecisionLabRuntimePlugin() {
   };
 }
 
-function rehypeWrapTables() {
-  return (tree) => {
-    const visit = (node) => {
-      if (!node || !Array.isArray(node.children)) return;
-      for (let i = 0; i < node.children.length; i++) {
-        const child = node.children[i];
-        if (child?.type === "element" && child.tagName === "table") {
-          node.children[i] = {
-            type: "element",
-            tagName: "div",
-            properties: {
-              className: ["prose-table-wrap"],
-              tabIndex: 0,
-              role: "region",
-              ariaLabel: "Scrollable data table",
-            },
-            children: [child],
-          };
-        } else {
-          visit(child);
-        }
-      }
-    };
-    visit(tree);
+function wrapTablesPlugin() {
+  return {
+    name: "wrap-tables",
+    element: {
+      filter: ["table"],
+      visit(node, ctx) {
+        ctx.wrapNode(node, {
+          type: "element",
+          tagName: "div",
+          properties: {
+            className: ["prose-table-wrap"],
+            tabIndex: 0,
+            role: "region",
+            ariaLabel: "Scrollable data table",
+          },
+          children: [],
+        });
+      },
+    },
   };
 }
 
@@ -111,11 +107,14 @@ export default defineConfig({
   site: "https://apadgett.com",
   output: "static",
   trailingSlash: "never",
+  compressHTML: true,
   build: {
     inlineStylesheets: "never",
   },
   markdown: {
-    rehypePlugins: [rehypeWrapTables],
+    processor: satteri({
+      hastPlugins: [wrapTablesPlugin()],
+    }),
   },
   vite: {
     plugins: [slimDecisionLabRuntimePlugin(), tailwindcss()],
@@ -127,6 +126,7 @@ export default defineConfig({
     },
     build: {
       assetsInlineLimit: 0,
+      cssTarget: ["chrome111", "edge111", "firefox114", "safari16.4", "ios16.4"],
     },
   },
 });

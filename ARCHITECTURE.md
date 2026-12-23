@@ -2,7 +2,7 @@
 
 ## 1. System Overview
 - **Purpose:** Personal CV, engineering portfolio, long-form essays, and interactive Decision Lab web studies served at `apadgett.com`.
-- **Runtime:** 100% static Astro 5 build (`output: "static"`) served as Cloudflare Workers Static Assets (`wrangler.jsonc`, `html_handling: "drop-trailing-slash"`, `not_found_handling: "404-page"`). Zero backend runtime, database, cookies, or third-party analytics.
+- **Runtime:** 100% static Astro 7 build (`output: "static"`) served as Cloudflare Workers Static Assets (`wrangler.jsonc`, `html_handling: "drop-trailing-slash"`, `not_found_handling: "404-page"`). Zero backend runtime, database, cookies, or third-party analytics.
 - **Entrypoints:** Static routes in `src/pages/`, shared shell `src/layouts/BaseLayout.astro`, edge headers in `public/_headers`, redirects in `public/_redirects`.
 
 ## 2. Module Layers & Dependency Direction
