@@ -2,7 +2,7 @@
 
 Personal CV, engineering portfolio, long-form writing, and interactive Decision Lab studies for `apadgett.com`.
 
-Built with **Astro 5 (100% static output) + Tailwind CSS v4** and powered by the shared [`@apadgett/design`](https://github.com/padgett-andrew/padgett-design) system (`data-accent="blue"`), governed by [`@apadgett/standards`](https://github.com/padgett-andrew/workflows).
+Built with **Astro 7 (100% static output) + Tailwind CSS v4** and powered by the shared [`@apadgett/design`](https://github.com/padgett-andrew/padgett-design) system (`data-accent="blue"`), governed by [`@apadgett/standards`](https://github.com/padgett-andrew/workflows).
 
 ## Local Development
 
