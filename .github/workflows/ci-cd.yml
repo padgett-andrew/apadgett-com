@@ -43,6 +43,7 @@ jobs:
       require-hsts: true
       require-coop: true
       require-permissions-policy: true
+      capture-screenshots: true
       axe-paths: "/,/projects,/projects/decision-lab/nfl-fourth-down,/projects/decision-lab/screening-thresholds,/projects/decision-lab/spia-annuities,/writing,/cv"
 
   deploy:
