@@ -21,7 +21,7 @@
     "cf:dry-run": "npm run build && npx --no-install wrangler deploy --dry-run"
   },
   "dependencies": {
-    "@apadgett/decision-engine": "github:padgett-andrew/decision-lab#engine-v1.0.0",
+    "@apadgett/decision-engine": "github:padgett-andrew/decision-lab#engine-v1.1.0",
     "@apadgett/design": "github:padgett-andrew/padgett-design#v1.7.0",
     "@astrojs/markdown-satteri": "^0.5.1",
     "@tailwindcss/vite": "^4.3.5",
@@ -29,7 +29,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@apadgett/standards": "github:padgett-andrew/workflows#v2.2.0",
+    "@apadgett/standards": "github:padgett-andrew/workflows#v2.3.0",
     "@astrojs/check": "^0.9.12",
     "@biomejs/biome": "^2.6.11",
     "@fontsource/newsreader": "^5.3.1",
