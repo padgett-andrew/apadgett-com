@@ -40,4 +40,4 @@ For decumulation, the planner supports fixed real spending or toggleable Guyton-
 
 Built with SolidJS, Drizzle ORM, and PostgreSQL, the app runs on Cloudflare Workers in production with a self-hosted Docker option for private hosting. Sign-in pairs Passkeys with email authentication, alongside a one-click hosted live demo preloaded with multi-account household history.
 
-PostgreSQL row-level security enforces household isolation at the database layer, while automated checks verify that every protected endpoint requires authentication before each release.
+Application-layer household scoping isolates every query and write by household, paired with PostgreSQL row-level security policy definitions and automated checks that verify every protected endpoint requires authentication before each release.
