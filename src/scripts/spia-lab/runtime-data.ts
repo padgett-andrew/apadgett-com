@@ -1,4 +1,3 @@
-import type { MortalityAnchors } from "@apadgett/decision-engine";
 import fullSpiaData from "../../data/decision-lab-spia.json";
 
 export interface SpiaRuntimePreset {
@@ -8,7 +7,6 @@ export interface SpiaRuntimePreset {
 }
 
 export interface SpiaRuntimePayload {
-  readonly mortality_table_anchors: MortalityAnchors;
   readonly presets: readonly SpiaRuntimePreset[];
 }
 
@@ -18,7 +16,6 @@ export interface SpiaRuntimePayload {
  * pre-sliced ~3 KB payload instead of bundling the full JSON.
  */
 export const SPIA_RUNTIME_DATA: SpiaRuntimePayload = {
-  mortality_table_anchors: fullSpiaData.meta.mortality_table_anchors,
   presets: fullSpiaData.presets.map((preset) => ({
     id: preset.id,
     short_name: preset.short_name,

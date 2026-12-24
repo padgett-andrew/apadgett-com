@@ -1,0 +1,217 @@
+---
+import { IDLE_MC_READOUT } from "../../scripts/retirement-lab/mc-fan-chart";
+import { formatCompactCurrency, formatCurrency } from "../../scripts/retirement-lab/presets";
+import type { MonteCarloResult, RetirementLabState } from "../../scripts/retirement-lab/types";
+
+interface Props {
+  state: RetirementLabState;
+  mc: MonteCarloResult;
+}
+
+const { state, mc } = Astro.props;
+---
+
+<section class="tonal-panel p-5 sm:p-7" aria-labelledby="ret-panel-mc-heading">
+  <div class="max-w-3xl">
+    <h2 id="ret-panel-mc-heading" class="font-display text-2xl font-medium text-text sm:text-3xl">
+      1928&ndash;2025 Block-Bootstrap Monte Carlo Fan Chart
+    </h2>
+    <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+      Stress-test your 3-bucket portfolio across 500 simulated lifespans drawing 3-year historical
+      market blocks (preserving stagflation and crash clustering), progressive federal and state
+      taxes, RMDs, and dynamic Guyton-Klinger guardrails.
+    </p>
+  </div>
+
+  <!-- Controls -->
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-mc-cur-age" class="text-xs font-medium text-muted">Current age</label>
+        <span id="ret-mc-cur-age-val" class="num font-mono text-xs font-semibold text-text">
+          Age {state.currentAge}
+        </span>
+      </div>
+      <input
+        id="ret-mc-cur-age"
+        type="range"
+        min="40"
+        max="68"
+        step="1"
+        value={state.currentAge}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-mc-ret-age" class="text-xs font-medium text-muted">Target retirement age</label>
+        <span id="ret-mc-ret-age-val" class="num font-mono text-xs font-semibold text-text">
+          Age {state.targetRetirementAge}
+        </span>
+      </div>
+      <input
+        id="ret-mc-ret-age"
+        type="range"
+        min="50"
+        max="72"
+        step="1"
+        value={state.targetRetirementAge}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-mc-spend" class="text-xs font-medium text-muted">Annual real spending</label>
+        <span id="ret-mc-spend-val" class="num font-mono text-xs font-semibold text-text">
+          {formatCurrency(state.annualSpend)}/yr
+        </span>
+      </div>
+      <input
+        id="ret-mc-spend"
+        type="range"
+        min="50000"
+        max="220000"
+        step="5000"
+        value={state.annualSpend}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-mc-eq" class="text-xs font-medium text-muted">Stock allocation</label>
+        <span id="ret-mc-eq-val" class="num font-mono text-xs font-semibold text-text">
+          {state.equityPct}% stocks
+        </span>
+      </div>
+      <input
+        id="ret-mc-eq"
+        type="range"
+        min="30"
+        max="100"
+        step="5"
+        value={state.equityPct}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+  </div>
+
+  <div class="mt-4 grid gap-4 sm:grid-cols-3">
+    <div>
+      <label for="ret-mc-withdrawal" class="block text-xs font-medium text-muted">
+        Withdrawal strategy
+      </label>
+      <select
+        id="ret-mc-withdrawal"
+        class="mt-1.5 min-h-[44px] w-full rounded-lg border border-border bg-surface-sunken px-3 py-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
+      >
+        <option value="guardrails" selected={state.withdrawalStrategy === "guardrails"}>
+          Guyton-Klinger guardrails
+        </option>
+        <option value="fixed_real" selected={state.withdrawalStrategy === "fixed_real"}>
+          Fixed real spending
+        </option>
+      </select>
+    </div>
+
+    <div>
+      <label for="ret-mc-model" class="block text-xs font-medium text-muted">
+        Return generator
+      </label>
+      <select
+        id="ret-mc-model"
+        class="mt-1.5 min-h-[44px] w-full rounded-lg border border-border bg-surface-sunken px-3 py-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
+      >
+        <option value="block_bootstrap" selected={state.returnModel === "block_bootstrap"}>
+          1928&ndash;2025 block bootstrap (3-yr)
+        </option>
+        <option value="parametric" selected={state.returnModel === "parametric"}>
+          Parametric log-normal
+        </option>
+      </select>
+    </div>
+
+    <label
+      for="ret-mc-adopt"
+      class="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-text-secondary sm:mt-5"
+    >
+      <input
+        id="ret-mc-adopt"
+        type="checkbox"
+        checked={state.adoptRothAndSs}
+        class="h-4 w-4 accent-accent"
+      />
+      <span>Apply Roth ladder &amp; SS ages above</span>
+    </label>
+  </div>
+
+  <!-- Live KPI Strip -->
+  <div class="mt-6 grid grid-cols-2 gap-4 border-t border-border/50 pt-5 sm:grid-cols-3 lg:grid-cols-5">
+    <div>
+      <span class="block text-xs text-muted">Success to age 95</span>
+      <span
+        id="ret-out-mc-success"
+        class={`num mt-1 block font-mono text-xl font-semibold ${mc.successRatePct >= 90 ? "text-sage" : "text-amber"}`}
+      >
+        {mc.successRatePct.toFixed(1)}%
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Adjusted FI target</span>
+      <span id="ret-out-mc-fi" class="num mt-1 block font-mono text-xl font-semibold text-text">
+        {formatCompactCurrency(mc.fiNumber)}
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Median at age 95</span>
+      <span id="ret-out-mc-p50-end" class="num mt-1 block font-mono text-xl font-semibold text-text">
+        {formatCompactCurrency(mc.medianAtEnd)}
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Tough-market P10 (95)</span>
+      <span id="ret-out-mc-p10-end" class="num mt-1 block font-mono text-xl font-semibold text-text">
+        {formatCompactCurrency(mc.p10AtEnd)}
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Median lifetime tax</span>
+      <span id="ret-out-mc-tax" class="num mt-1 block font-mono text-xl font-semibold text-text-secondary">
+        {mc.taxSummary ? formatCompactCurrency(mc.taxSummary.medianTotalLifetimeTax) : "$0"}
+      </span>
+    </div>
+  </div>
+
+  <!-- Open-Canvas Monotone Fan Chart -->
+  <div class="mt-5">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+      <span class="inline-flex items-center gap-1.5">
+        <span class="ret-swatch-p50 inline-block h-0.5 w-4" aria-hidden="true"></span>
+        Median (P50) with P25&ndash;P75 &amp; P10&ndash;P90 bands
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="ret-swatch-p10 inline-block h-0.5 w-4" aria-hidden="true"></span>
+        Tough 10% (P10)
+      </span>
+    </div>
+
+    <p id="ret-mc-readout" class="mt-2 min-h-[20px] font-mono text-xs text-text-secondary">
+      {IDLE_MC_READOUT}
+    </p>
+
+    <svg
+      id="ret-mc-svg"
+      class="mt-2 block w-full touch-pan-y cursor-crosshair focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      tabindex="0"
+      role="img"
+      aria-label="1928 to 2025 block-bootstrap Monte Carlo real wealth percentile fan chart through age 95"
+    ></svg>
+    <noscript>
+      <p class="mt-2 text-xs text-muted">
+        Enable JavaScript to render and scrub the interactive Monte Carlo wealth fan chart.
+      </p>
+    </noscript>
+  </div>
+</section>

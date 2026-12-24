@@ -1,4 +1,8 @@
-import { evaluateSpia, type SpiaEvaluation, type SpiaParams } from "@apadgett/decision-engine";
+import {
+  evaluateSpia,
+  type SpiaEvaluation,
+  type SpiaParams,
+} from "@apadgett/decision-engine/studies";
 import { queryByIds } from "../lib/svg";
 import { computeAllocationSegments, renderAllocationBar } from "./allocation-bar";
 import {

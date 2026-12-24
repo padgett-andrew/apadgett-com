@@ -1,13 +1,11 @@
 @import "tailwindcss";
-@import "@apadgett/design/fonts.css";
-@import "@apadgett/design/tailwind.css";
-@import "@apadgett/design/base.css";
-@import "@apadgett/design/primitives.css";
+@import "@apadgett/design/all.css";
 @import "./prose.css";
 @import "./editorial-visuals.css";
 @import "./sports-lab.css";
 @import "./screening-lab.css";
 @import "./spia-lab.css";
+@import "./retirement-lab.css";
 
 @layer base {
   html,

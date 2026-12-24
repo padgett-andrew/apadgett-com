@@ -10,7 +10,7 @@ import {
   LOG_MIN_PREVALENCE,
   MAX_PREVALENCE,
   MIN_PREVALENCE,
-} from "./math";
+} from "./format";
 import type { CurvePoint, RegimeId, ScreeningEvaluation, ScreeningParams } from "./types";
 
 function regimeBandClass(regime: RegimeId): string {
@@ -40,7 +40,7 @@ interface CurveLayout {
 }
 
 export interface RegimeCurveRenderState {
-  curve: CurvePoint[];
+  curve: readonly CurvePoint[];
   layout: CurveLayout;
   focusLayer: SVGGElement;
   padL: number;
@@ -342,12 +342,14 @@ export function renderRegimeCurveChart(
   const twoStagePath = buildChartLinePath(
     curve.map((pt) => pt.ppvTwoStage),
     xAt,
-    yOfPpv
+    yOfPpv,
+    { curve: "monotone" }
   );
   const singlePath = buildChartLinePath(
     curve.map((pt) => pt.ppvSingle),
     xAt,
-    yOfPpv
+    yOfPpv,
+    { curve: "monotone" }
   );
   if (twoStagePath) {
     baseLayer.appendChild(svgEl("path", { d: twoStagePath, class: "scr-curve-twostage" }));

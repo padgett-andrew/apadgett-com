@@ -1,4 +1,7 @@
-import { evaluateQuickAnnuityDollarsBatch, type SpiaParams } from "@apadgett/decision-engine";
+import {
+  evaluateQuickAnnuityDollarsBatch,
+  type SpiaParams,
+} from "@apadgett/decision-engine/studies";
 import { addSvgText, clearSvg, measureSvgWidth, svgEl } from "../lib/svg";
 import { formatCompactDollars } from "./copy";
 import {

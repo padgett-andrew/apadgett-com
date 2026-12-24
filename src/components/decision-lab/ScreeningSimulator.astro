@@ -20,10 +20,13 @@ import {
   evaluateScreening,
   formatPrevalencePct,
   formatRegimeLabel,
+  initDecisionEngine,
   LOG_MAX_PREVALENCE,
   LOG_MIN_PREVALENCE,
-} from "../../scripts/screening-lab/math";
+} from "../../scripts/screening-lab/format";
 import type { RegimeId, ScreeningParams } from "../../scripts/screening-lab/types";
+
+await initDecisionEngine();
 
 const defaultPreset =
   screeningData.presets.find((p) => p.id === DEFAULT_PRESET_ID) ?? screeningData.presets[0];
@@ -65,10 +68,10 @@ const defaultOptimalNote =
     : `Saves ${formatLossWithUnit(defaultEval.optimalSavingsVsNeverPer1000, defaultUnit)} per 1,000 vs. skipping`;
 
 const policyCards: Array<{ cardId: string; lossId: string; regime: RegimeId; loss: number }> = [
-  { cardId: "scr-card-never", lossId: "scr-loss-never", regime: "never_test", loss: defaultEval.lossesPer1000.never_test },
-  { cardId: "scr-card-single", lossId: "scr-loss-single", regime: "single_test", loss: defaultEval.lossesPer1000.single_test },
-  { cardId: "scr-card-twostage", lossId: "scr-loss-twostage", regime: "two_stage_confirm", loss: defaultEval.lossesPer1000.two_stage_confirm },
-  { cardId: "scr-card-always", lossId: "scr-loss-always", regime: "always_intervene", loss: defaultEval.lossesPer1000.always_intervene },
+  { cardId: "scr-card-never", lossId: "scr-loss-never", regime: "never_test", loss: defaultEval.lossesPer1000.neverTest },
+  { cardId: "scr-card-single", lossId: "scr-loss-single", regime: "single_test", loss: defaultEval.lossesPer1000.singleTest },
+  { cardId: "scr-card-twostage", lossId: "scr-loss-twostage", regime: "two_stage_confirm", loss: defaultEval.lossesPer1000.twoStageConfirm },
+  { cardId: "scr-card-always", lossId: "scr-loss-always", regime: "always_intervene", loss: defaultEval.lossesPer1000.alwaysIntervene },
 ];
 
 const outcomeLegend = [

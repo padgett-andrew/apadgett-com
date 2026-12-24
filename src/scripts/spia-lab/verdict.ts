@@ -1,5 +1,4 @@
 import {
-  DEFAULT_MORTALITY_ANCHORS,
   evaluateQuickAnnuityDollars,
   MAX_PURCHASE_AGE,
   type MortalityAnchors,
@@ -7,7 +6,7 @@ import {
   type SpiaEvaluation,
   type SpiaParams,
   totalWealth,
-} from "@apadgett/decision-engine";
+} from "@apadgett/decision-engine/studies";
 import {
   formatCompactDollars,
   formatDollars,
@@ -255,7 +254,7 @@ function buildBuyVerdict(
 /** Earliest integer purchase age (above current age, up to 80) where buying an annuity turns positive. */
 export function findAnnuityCrossoverAge(
   params: SpiaParams,
-  anchors: MortalityAnchors = DEFAULT_MORTALITY_ANCHORS
+  anchors?: MortalityAnchors
 ): number | null {
   if (
     totalWealth(params) < 10_000 ||

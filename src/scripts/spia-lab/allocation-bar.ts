@@ -1,4 +1,8 @@
-import { RISK_NEUTRAL_EPS, type SpiaEvaluation, type SpiaParams } from "@apadgett/decision-engine";
+import {
+  RISK_NEUTRAL_EPS,
+  type SpiaEvaluation,
+  type SpiaParams,
+} from "@apadgett/decision-engine/studies";
 import { clearSvg, svgEl } from "../lib/svg";
 import { formatCompactDollars, isAnnuityRecommended } from "./copy";
 
@@ -73,8 +77,11 @@ export function computeAllocationSegments(
       )
     );
     const drawdownRaw = Math.max(0, 1 - annuityShare - reserveRaw);
-    const hasFitBridge = ev.earlyBridge !== null && ev.earlyBridge.tipsBridgeCost <= wealth;
-    bridgeRaw = hasFitBridge ? Math.min(drawdownRaw, ev.earlyBridge.bridgeShareOfWealth) : 0;
+    const bridge = ev.earlyBridge;
+    bridgeRaw =
+      bridge && bridge.tipsBridgeCost <= wealth
+        ? Math.min(drawdownRaw, bridge.bridgeShareOfWealth)
+        : 0;
     investedRaw = Math.max(0, drawdownRaw - bridgeRaw);
   }
 

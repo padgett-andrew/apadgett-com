@@ -24,8 +24,12 @@
     }
 
     var meta = document.querySelector('meta[name="theme-color"]');
+    var lightColor;
+    var darkColor;
     if (meta) {
-      meta.setAttribute("content", theme === "light" ? "#f6f4ef" : "#0d1016");
+      lightColor = meta.getAttribute("data-color-light") || "#f5f3ee";
+      darkColor = meta.getAttribute("data-color-dark") || "#100f0e";
+      meta.setAttribute("content", theme === "light" ? lightColor : darkColor);
     }
 
     var button = document.getElementById("theme-toggle");

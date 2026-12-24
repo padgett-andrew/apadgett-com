@@ -44,7 +44,7 @@ jobs:
       require-coop: true
       require-permissions-policy: true
       capture-screenshots: true
-      axe-paths: "/,/projects,/projects/decision-lab/nfl-fourth-down,/projects/decision-lab/screening-thresholds,/projects/decision-lab/spia-annuities,/writing,/cv"
+      axe-paths: "/,/projects,/projects/decision-lab/nfl-fourth-down,/projects/decision-lab/screening-thresholds,/projects/decision-lab/spia-annuities,/projects/decision-lab/retirement-tax,/writing,/cv"
 
   deploy:
     name: Deploy (production)

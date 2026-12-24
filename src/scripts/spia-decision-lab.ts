@@ -4,10 +4,11 @@ import {
   type Sex,
   type SpiaEvaluation,
   type SpiaParams,
-} from "@apadgett/decision-engine";
+} from "@apadgett/decision-engine/studies";
 import { bindCopyLinkButton, createDebouncedAnnouncer } from "./lib/a11y";
 import { measureSvgWidth, observeElementWidth, prefersReducedMotion } from "./lib/svg";
 import { createHistoryUrlSync } from "./lib/url-sync";
+import { showWasmLoadError } from "./lib/wasm-status";
 import {
   DEFAULT_SPIA_PRESET_ID,
   formatGuaranteedPaycheck,
@@ -196,13 +197,12 @@ function bindMobileStickyBar(
   observer.observe(verdictPanel);
 }
 
-/** Initialize the browser `@apadgett/decision-engine` WASM module before running calculations. */
+/** Initialize the lean `@apadgett/decision-engine/studies` WASM module before running calculations. */
 function ensureSpiaEngineReady(): Promise<void> {
   return initDecisionEngine();
 }
 
 function syncSliderBounds(els: SpiaElements): void {
-  // Ensure stepped slider max bounds match runtime scales cleanly
   els.range["spia-trad"].max = String(ACCOUNT_SLIDER_MAX);
   els.range["spia-taxb"].max = String(ACCOUNT_SLIDER_MAX);
   els.range["spia-roth"].max = String(ACCOUNT_SLIDER_MAX);
@@ -224,7 +224,6 @@ async function initSpiaLab(): Promise<void> {
   const els = querySpiaElements();
   if (!root || !defaultPreset || !els) return;
 
-  await ensureSpiaEngineReady();
   syncSliderBounds(els);
 
   const hydrated = parseSpiaUrlState(window.location.search, presets, defaultPreset);
@@ -234,6 +233,7 @@ async function initSpiaLab(): Promise<void> {
   const sparkCache: SparklineCache = {};
   let latestEval: SpiaEvaluation | null = null;
   let sparkTimer: ReturnType<typeof setTimeout> | null = null;
+  let engineReady = false;
 
   const announce = createDebouncedAnnouncer(els.liveStatus, 350);
   const urlSync = createHistoryUrlSync({ delayMs: 150 });
@@ -256,6 +256,7 @@ async function initSpiaLab(): Promise<void> {
     announceLabel?: string,
     activeSpark?: SparklineKey
   ): void => {
+    if (!engineReady) return;
     const sparkMode = reuseSparks ? "reuse" : (activeSpark ?? "all");
     const ev = renderSpiaState(els, state, sparkCache, sparkMode, activePresetId);
     latestEval = ev;
@@ -267,6 +268,7 @@ async function initSpiaLab(): Promise<void> {
   };
 
   const scheduleFullSparkRefresh = (): void => {
+    if (!engineReady) return;
     if (sparkTimer !== null) clearTimeout(sparkTimer);
     sparkTimer = setTimeout(() => {
       sparkTimer = null;
@@ -275,6 +277,7 @@ async function initSpiaLab(): Promise<void> {
   };
 
   const flushSparkRefresh = (): void => {
+    if (!engineReady) return;
     if (sparkTimer !== null) {
       clearTimeout(sparkTimer);
       sparkTimer = null;
@@ -301,6 +304,11 @@ async function initSpiaLab(): Promise<void> {
   };
 
   const setActivePresetChip = createPresetChipSetter(root, (id) => loadPreset(id, false));
+
+  // Hydrate controls and bind listeners synchronously before awaiting WASM so
+  // any early user drag or preset click during initial load is preserved.
+  setActivePresetChip(hydrated.activePresetId);
+  syncSpiaControls(els, state);
 
   bindSpiaControls(
     els,
@@ -330,25 +338,34 @@ async function initSpiaLab(): Promise<void> {
     { liveRegion: els.liveStatus }
   );
   bindSpiaJumpButtons((presetId) => loadPreset(presetId, true));
-
   bindMobileStickyBar(els.verdictPanel, els.mobileBar);
   window.addEventListener("pagehide", () => urlSync.flush());
 
-  setActivePresetChip(hydrated.activePresetId);
-  syncSpiaControls(els, state);
-  render(false, "debounced", false);
   observeElementWidth(
     els.sparks.age,
     () => measureSvgWidth(els.sparks.age, 140, 560, 220),
     () => render(false, "none", true),
     2
   );
+  observeElementWidth(
+    els.sparks.traditional,
+    () => measureSvgWidth(els.sparks.traditional, 140, 560, 220),
+    () => render(false, "none", true),
+    2
+  );
+
+  try {
+    await ensureSpiaEngineReady();
+    engineReady = true;
+    render(false, "debounced", false);
+  } catch (err: unknown) {
+    console.error("Failed to initialize SPIA simulator:", err);
+    showWasmLoadError(document.getElementById("spia-simulator") ?? root, "annuity calculator");
+  }
 }
 
 function bootSpiaLab(): void {
-  void initSpiaLab().catch((err: unknown) => {
-    console.error("Failed to initialize SPIA simulator:", err);
-  });
+  void initSpiaLab();
 }
 
 if (document.readyState === "loading") {

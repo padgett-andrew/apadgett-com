@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import screeningData from "../src/data/decision-lab-screening.json";
-import { allocateIconCounts } from "../src/scripts/screening-lab/icon-array-chart";
 import {
   buildPrevalenceCurve,
   evaluateScreening,
   gaussianCopulaJointProb,
-} from "../src/scripts/screening-lab/math";
+  initDecisionEngine,
+} from "../src/scripts/screening-lab/format";
+import { allocateIconCounts } from "../src/scripts/screening-lab/icon-array-chart";
 import { SCREENING_RUNTIME_PRESETS } from "../src/scripts/screening-lab/runtime-data";
 import type { ScreeningParams } from "../src/scripts/screening-lab/types";
 import {
@@ -36,6 +37,10 @@ function presetToParams(
 }
 
 describe("Decision Lab Study 02 (Screening Thresholds) client-Python parity", () => {
+  beforeAll(async () => {
+    await initDecisionEngine();
+  });
+
   it("matches exact single-stage Bayes counts, PPV, NPV, and expected losses across all 7 presets", () => {
     expect(screeningData.presets).toHaveLength(7);
     for (const preset of screeningData.presets) {
@@ -50,15 +55,15 @@ describe("Decision Lab Study 02 (Screening Thresholds) client-Python parity", ()
       expect(ev.single.npv, `${preset.id} NPV`).toBeCloseTo(pySingle.npv, 3);
       expect(ev.thresholdPStar, `${preset.id} p*`).toBeCloseTo(preset.regimes.p_star, 4);
 
-      expect(ev.lossesPerCase.never_test, `${preset.id} L_never`).toBeCloseTo(
+      expect(ev.lossesPerCase.neverTest, `${preset.id} L_never`).toBeCloseTo(
         preset.regimes.expected_loss.never_test,
         4
       );
-      expect(ev.lossesPerCase.always_intervene, `${preset.id} L_always`).toBeCloseTo(
+      expect(ev.lossesPerCase.alwaysIntervene, `${preset.id} L_always`).toBeCloseTo(
         preset.regimes.expected_loss.always_intervene,
         4
       );
-      expect(ev.lossesPerCase.single_test, `${preset.id} L_single`).toBeCloseTo(
+      expect(ev.lossesPerCase.singleTest, `${preset.id} L_single`).toBeCloseTo(
         preset.regimes.expected_loss.single_test,
         4
       );
@@ -79,7 +84,7 @@ describe("Decision Lab Study 02 (Screening Thresholds) client-Python parity", ()
         4
       );
       expect(evIndep.twoStage.ppv, `${preset.id} indep PPV`).toBeCloseTo(pyIndep.ppv, 3);
-      expect(evIndep.lossesPerCase.two_stage_confirm, `${preset.id} indep L_2`).toBeCloseTo(
+      expect(evIndep.lossesPerCase.twoStageConfirm, `${preset.id} indep L_2`).toBeCloseTo(
         preset.regimes.expected_loss.two_stage_independent,
         4
       );
@@ -93,7 +98,7 @@ describe("Decision Lab Study 02 (Screening Thresholds) client-Python parity", ()
       expect(evRho.twoStage.effectiveSe, `${preset.id} rho eff_se`).toBeCloseTo(pyRho.eff_se, 3);
       expect(evRho.twoStage.effectiveSp, `${preset.id} rho eff_sp`).toBeCloseTo(pyRho.eff_sp, 3);
       expect(evRho.twoStage.ppv, `${preset.id} rho PPV`).toBeCloseTo(pyRho.ppv, 2);
-      expect(evRho.lossesPerCase.two_stage_confirm, `${preset.id} rho L_2`).toBeCloseTo(
+      expect(evRho.lossesPerCase.twoStageConfirm, `${preset.id} rho L_2`).toBeCloseTo(
         preset.regimes.expected_loss.two_stage_default_rho,
         3
       );
@@ -112,16 +117,14 @@ describe("Decision Lab Study 02 (Screening Thresholds) client-Python parity", ()
     expect(baseline.single.fpPer1000).toBeCloseTo(295.5, 1);
     expect(baseline.single.tpPer1000).toBeCloseTo(12.75, 1);
     expect(baseline.optimalRegime).toBe("never_test");
-    expect(baseline.lossesPer1000.single_test).toBeGreaterThan(baseline.lossesPer1000.never_test);
-    expect(baseline.lossesPer1000.two_stage_confirm).toBeGreaterThan(
-      baseline.lossesPer1000.never_test
+    expect(baseline.lossesPer1000.singleTest).toBeGreaterThan(baseline.lossesPer1000.neverTest);
+    expect(baseline.lossesPer1000.twoStageConfirm).toBeGreaterThan(
+      baseline.lossesPer1000.neverTest
     );
 
     const elevated = evaluateScreening(presetToParams(mri!, { prevalence: 0.06 }));
     expect(elevated.optimalRegime).toBe("two_stage_confirm");
-    expect(elevated.lossesPer1000.two_stage_confirm).toBeLessThan(
-      elevated.lossesPer1000.never_test
-    );
+    expect(elevated.lossesPer1000.twoStageConfirm).toBeLessThan(elevated.lossesPer1000.neverTest);
   });
 
   it("demonstrates correlated-error attenuation (higher rho reduces two-stage PPV)", () => {

@@ -1,0 +1,199 @@
+---
+import { formatCurrency } from "../../scripts/retirement-lab/presets";
+import type {
+  RetirementLabState,
+  StateTaxSummary,
+  StateTaxSweepResult,
+} from "../../scripts/retirement-lab/types";
+
+interface Props {
+  state: RetirementLabState;
+  schedules: readonly StateTaxSummary[];
+  sweep: StateTaxSweepResult;
+}
+
+const { state, schedules, sweep } = Astro.props;
+const sel = sweep.selected;
+const saveVsMax = Math.max(0, sweep.highest.stateTax - sel.stateTax);
+---
+
+<section class="tonal-panel p-5 sm:p-7" aria-labelledby="ret-panel-state-heading">
+  <div class="max-w-3xl">
+    <h2 id="ret-panel-state-heading" class="font-display text-2xl font-medium text-text sm:text-3xl">
+      50-State 2026 Retirement Tax Comparator
+    </h2>
+    <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+      Compare progressive and flat state income brackets, pension and IRA exclusions (such as
+      Pennsylvania and Illinois), and Social Security tax rules across all 50 states and D.C.
+    </p>
+  </div>
+
+  <!-- Controls -->
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div>
+      <label for="ret-state" class="block text-xs font-medium text-muted">Home state</label>
+      <select
+        id="ret-state"
+        class="mt-1.5 min-h-[44px] w-full rounded-lg border border-border bg-surface-sunken px-3 py-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
+      >
+        {
+          schedules.map((s) => (
+            <option value={s.code} selected={s.code === state.stateCode}>
+              {s.name} ({s.code})
+            </option>
+          ))
+        }
+      </select>
+    </div>
+
+    <div>
+      <label for="ret-filing" class="block text-xs font-medium text-muted">Filing status</label>
+      <select
+        id="ret-filing"
+        class="mt-1.5 min-h-[44px] w-full rounded-lg border border-border bg-surface-sunken px-3 py-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
+      >
+        <option value="mfj" selected={state.filingStatus === "mfj"}>Married filing jointly</option>
+        <option value="single" selected={state.filingStatus === "single"}>Single</option>
+      </select>
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-income" class="text-xs font-medium text-muted">IRA / pension income</label>
+        <span id="ret-income-val" class="num font-mono text-xs font-semibold text-text">
+          {formatCurrency(state.retirementIncome)}/yr
+        </span>
+      </div>
+      <input
+        id="ret-income"
+        type="range"
+        min="40000"
+        max="300000"
+        step="5000"
+        value={state.retirementIncome}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-tax-ss" class="text-xs font-medium text-muted">Annual Social Security</label>
+        <span id="ret-tax-ss-val" class="num font-mono text-xs font-semibold text-text">
+          {formatCurrency(state.taxSsAnnual)}/yr
+        </span>
+      </div>
+      <input
+        id="ret-tax-ss"
+        type="range"
+        min="0"
+        max="80000"
+        step="2000"
+        value={state.taxSsAnnual}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+  </div>
+
+  <!-- Live KPI Summary -->
+  <div class="mt-6 grid grid-cols-2 gap-4 border-t border-border/50 pt-5 sm:grid-cols-4">
+    <div>
+      <span class="block text-xs text-muted">2026 state tax</span>
+      <span
+        id="ret-out-state-tax"
+        class={`num mt-1 block font-mono text-xl font-semibold ${sel.stateTax < 1 ? "text-sage" : "text-text"}`}
+      >
+        {sel.stateTax < 1 ? "$0" : formatCurrency(sel.stateTax)}
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">2026 federal tax</span>
+      <span id="ret-out-fed-tax" class="num mt-1 block font-mono text-xl font-semibold text-text">
+        {formatCurrency(sel.federalTax)}
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Combined effective rate</span>
+      <span id="ret-out-eff-rate" class="num mt-1 block font-mono text-xl font-semibold text-text">
+        {sel.effectiveRatePct.toFixed(1)}%
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">State rank (high to low)</span>
+      <span id="ret-out-state-rank" class="num mt-1 block text-sm font-semibold text-text-secondary">
+        #{sel.rank} of 51 ({saveVsMax > 50 ? `saves ${formatCurrency(saveVsMax)}/yr vs. ${sweep.highest.code}` : "highest-tax state"})
+      </span>
+    </div>
+  </div>
+
+  <p id="ret-out-state-notes" class="mt-4 text-xs leading-relaxed text-muted">
+    {sel.name}: {sel.retirementIncomeNote} {sel.taxesSocialSecurityNote}
+  </p>
+
+  <!-- Ranked Peer Bar Chart -->
+  <div class="mt-5">
+    <svg
+      id="ret-state-svg"
+      class="block w-full touch-pan-y"
+      role="img"
+      aria-label="Ranked 2026 state retirement income tax comparison across selected state and national peers"
+    ></svg>
+    <noscript>
+      <p class="mt-2 text-xs text-muted">
+        Enable JavaScript to render the interactive ranked state tax chart. Full 51-state 2026
+        baseline figures are listed below.
+      </p>
+    </noscript>
+  </div>
+
+  <!-- Full 51-Jurisdiction Collapsible Table -->
+  <details class="mt-5 border-t border-border/50 pt-4">
+    <summary class="min-h-[44px] cursor-pointer py-1 text-sm font-medium text-accent-bright sm:min-h-0">
+      Inspect all 51 U.S. jurisdictions (2026 rules)
+    </summary>
+    <div
+      class="prose-table-wrap ret-table-scroll mt-3"
+      tabindex="0"
+      role="region"
+      aria-label="All 51 U.S. jurisdictions 2026 retirement tax comparison"
+    >
+      <table class="w-full border-collapse text-left text-sm">
+        <thead>
+          <tr class="border-b border-border/60 text-xs text-muted">
+            <th class="py-2 pr-3 font-medium">Rank</th>
+            <th class="py-2 pr-3 font-medium">Jurisdiction</th>
+            <th class="py-2 pr-3 font-medium">Regime</th>
+            <th class="py-2 pr-3 text-right font-medium">State tax</th>
+            <th class="py-2 text-right font-medium">Combined eff.</th>
+          </tr>
+        </thead>
+        <tbody id="ret-state-table-body">
+          {
+            sweep.rows.map((row) => (
+              <tr
+                class={
+                  row.code === sel.code
+                    ? "border-b border-border/40 bg-accent-soft/40 font-medium text-text"
+                    : "border-b border-border/30 text-text-secondary"
+                }
+              >
+                <td class="py-2 pr-3 font-mono text-xs text-muted">#{row.rank}</td>
+                <td class="py-2 pr-3 text-text">
+                  {row.name} ({row.code})
+                </td>
+                <td class="py-2 pr-3 text-xs capitalize text-muted">{row.regime}</td>
+                <td
+                  class={`num py-2 pr-3 text-right font-mono ${row.stateTax < 1 ? "text-sage" : "text-text"}`}
+                >
+                  {row.stateTax < 1 ? "$0" : formatCurrency(row.stateTax)}
+                </td>
+                <td class="num py-2 text-right font-mono text-xs">
+                  {row.effectiveRatePct.toFixed(1)}%
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>

@@ -1,6 +1,7 @@
 import { bindCopyLinkButton, createDebouncedAnnouncer } from "./lib/a11y";
 import { measureSvgWidth, observeElementWidth, prefersReducedMotion } from "./lib/svg";
 import { createHistoryUrlSync } from "./lib/url-sync";
+import { showWasmLoadError } from "./lib/wasm-status";
 import {
   type CalibrationChartGeometry,
   renderCalibrationChart,
@@ -17,7 +18,12 @@ import {
   syncLabControls,
   updateEwpaReadout,
 } from "./sports-lab/dom";
-import { DOME_REFERENCE_ELEVATION_FT, type KickerProfile, type LabState } from "./sports-lab/model";
+import {
+  DOME_REFERENCE_ELEVATION_FT,
+  initDecisionEngine,
+  type KickerProfile,
+  type LabState,
+} from "./sports-lab/engine";
 import {
   createDefaultState,
   createPresets,
@@ -157,6 +163,7 @@ function setupCalibrationAndObservers(
   state: LabState,
   currentKicker: () => KickerProfile,
   getScrubDist: () => number | null,
+  isEngineReady: () => boolean,
   onEwpaResize: (geom: EwpaChartRenderState) => void
 ): void {
   syncFlagshipGapBar(els.flagshipGapSvg);
@@ -191,7 +198,10 @@ function setupCalibrationAndObservers(
   observeElementWidth(
     els.svg,
     () => measureSvgWidth(els.svg, 240, 680, 340),
-    () => onEwpaResize(renderEwpaChart(els.svg, state, currentKicker(), undefined, getScrubDist())),
+    () => {
+      if (!isEngineReady()) return;
+      onEwpaResize(renderEwpaChart(els.svg, state, currentKicker(), undefined, getScrubDist()));
+    },
     8
   );
   if (els.flagshipGapSvg) {
@@ -214,7 +224,7 @@ function setupCalibrationAndObservers(
   }
 }
 
-function initLab(): void {
+async function initLab(): Promise<void> {
   const root = document.getElementById("decision-lab");
   if (!root) return;
 
@@ -231,6 +241,7 @@ function initLab(): void {
   let kickerFallbackNote: string | null = null;
   let scrubDist: number | null = null;
   let ewpaGeom: EwpaChartRenderState | null = null;
+  let engineReady = false;
   let clearScrubPin = (): void => {};
   const announce = createDebouncedAnnouncer(els.liveStatus, 350);
   const urlSync = createHistoryUrlSync({ delayMs: 150 });
@@ -259,6 +270,7 @@ function initLab(): void {
   };
 
   const render = (shouldAnnounce = false, immediateUrl = false): void => {
+    if (!engineReady) return;
     const out = renderLabState(els, state, currentKicker(), scrubDist);
     ewpaGeom = out.geom;
     syncUrlAndReset(immediateUrl);
@@ -338,6 +350,7 @@ function initLab(): void {
     keepOpenInside: els.applyScrubBtn,
     onApply: applyDistance,
     onScrub: (dist) => {
+      if (!engineReady) return;
       scrubDist = dist;
       ewpaGeom = renderEwpaChart(els.svg, state, currentKicker(), undefined, scrubDist);
       updateEwpaReadout(els, scrubDist, ewpaGeom);
@@ -349,16 +362,25 @@ function initLab(): void {
 
   setActivePreset(activePreset);
   syncLabControls(els, state, kickerFallbackNote);
-  render(false, false);
   setupCalibrationAndObservers(
     els,
     state,
     currentKicker,
     () => scrubDist,
+    () => engineReady,
     (nextGeom) => {
       ewpaGeom = nextGeom;
     }
   );
+
+  try {
+    await initDecisionEngine();
+    engineReady = true;
+    render(false, false);
+  } catch (err: unknown) {
+    console.error("Failed to initialize NFL 4th-down simulator:", err);
+    showWasmLoadError(document.getElementById("lab-simulator") ?? root, "4th-down simulator");
+  }
 }
 
-initLab();
+void initLab();

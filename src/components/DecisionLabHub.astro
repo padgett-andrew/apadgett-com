@@ -3,6 +3,14 @@ import nflData from "../data/decision-lab-nfl.json";
 import screeningData from "../data/decision-lab-screening.json";
 import spiaData from "../data/decision-lab-spia.json";
 import { DECISION_LAB_STUDIES } from "../data/decision-lab-studies";
+import { computeAllPanels, initDecisionEngine } from "../scripts/retirement-lab/compute";
+import {
+  clonePresetState,
+  formatCompactCurrency,
+  getDefaultRetirementPreset,
+} from "../scripts/retirement-lab/presets";
+
+await initDecisionEngine();
 
 const actual = nflData.flagship.actual_burn_to;
 const pMakePct = actual.p_make.mean * 100;
@@ -29,17 +37,22 @@ const spiaObservedPct = (spiaObserved?.optimal_annuity_share ?? 0.035) * 100;
 const spiaOptimalPct = Math.round(spiaPreset.optimal.optimal_annuity_share * 100);
 const spiaGainPct = (spiaPreset.optimal.aew_optimal - 1) * 100;
 
+const retirementBase = computeAllPanels(clonePresetState(getDefaultRetirementPreset()));
+const retStateSpread = retirementBase.stateTax.highest.stateTax;
+const retRothSaved = Math.max(0, retirementBase.roth.lifetimeTaxSaved);
+
 const studiesBySlug = new Map(DECISION_LAB_STUDIES.map((study) => [study.slug, study]));
 const nflStudy = studiesBySlug.get("nfl-fourth-down");
 const screeningStudy = studiesBySlug.get("screening-thresholds");
 const spiaStudy = studiesBySlug.get("spia-annuities");
-if (!nflStudy || !screeningStudy || !spiaStudy) {
+const retirementStudy = studiesBySlug.get("retirement-tax");
+if (!nflStudy || !screeningStudy || !spiaStudy || !retirementStudy) {
   throw new Error("Missing expected Decision Lab study definitions");
 }
 ---
 
 <div id="decision-lab">
-  <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+  <div class="grid gap-6 md:grid-cols-2">
     <!-- NFL 4th Downs -->
     <a
       href={nflStudy.path}
@@ -132,7 +145,7 @@ if (!nflStudy || !screeningStudy || !spiaStudy) {
     <!-- Should I Buy an Annuity? -->
     <a
       href={spiaStudy.path}
-      class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-5 sm:p-6 md:col-span-2 lg:col-span-1"
+      class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-5 sm:p-6"
     >
       <div>
         <h2 class="font-display text-2xl font-medium leading-snug text-text">
@@ -166,6 +179,50 @@ if (!nflStudy || !screeningStudy || !spiaStudy) {
               +{spiaGainPct.toFixed(1)}%
             </span>
             <span class="mt-0.5 block text-[11px] text-muted">vs. staying invested</span>
+          </div>
+        </div>
+
+        <p class="mt-4 border-t border-border/40 pt-3.5 text-xs font-medium text-accent-bright">
+          Open study &rarr;
+        </p>
+      </div>
+    </a>
+
+    <!-- Retirement & 50-State Tax Strategy Lab -->
+    <a
+      href={retirementStudy.path}
+      class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-5 sm:p-6"
+    >
+      <div>
+        <h2 class="font-display text-2xl font-medium leading-snug text-text">
+          {retirementStudy.title}
+        </h2>
+
+        <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
+          {retirementStudy.hubDescription}
+        </p>
+      </div>
+
+      <div class="mt-6">
+        <div class="grid grid-cols-3 items-end gap-2.5 border-t border-border/50 pt-4 text-left">
+          <div>
+            <span class="block text-xs leading-tight text-muted">2026 tax spread</span>
+            <span class="num mt-1 block text-base font-semibold text-amber">
+              {formatCompactCurrency(retStateSpread)}/yr
+            </span>
+            <span class="mt-0.5 block text-[11px] text-muted">across 51 states</span>
+          </div>
+          <div>
+            <span class="block text-xs leading-tight text-muted">Roth ladder gain</span>
+            <span class="num mt-1 block text-base font-semibold text-sage">
+              {formatCompactCurrency(retRothSaved)}
+            </span>
+            <span class="mt-0.5 block text-[11px] text-muted">lifetime tax cut</span>
+          </div>
+          <div>
+            <span class="block text-xs leading-tight text-muted">Market history</span>
+            <span class="num mt-1 block text-base font-semibold text-text">98 yrs</span>
+            <span class="mt-0.5 block text-[11px] text-muted">1928&ndash;2025 blocks</span>
           </div>
         </div>
 

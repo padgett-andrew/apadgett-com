@@ -1,6 +1,7 @@
 import { bindCopyLinkButton, createDebouncedAnnouncer } from "./lib/a11y";
 import { measureSvgWidth, observeElementWidth, prefersReducedMotion } from "./lib/svg";
 import { createHistoryUrlSync } from "./lib/url-sync";
+import { showWasmLoadError } from "./lib/wasm-status";
 import { DEFAULT_PRESET_ID, formatPresetName } from "./screening-lab/copy";
 import {
   type INPUT_IDS,
@@ -10,7 +11,12 @@ import {
   syncScreeningControls,
   updateCurveReadoutText,
 } from "./screening-lab/dom";
-import { evaluateScreening, formatPrevalencePct, formatRegimeLabel } from "./screening-lab/math";
+import {
+  evaluateScreening,
+  formatPrevalencePct,
+  formatRegimeLabel,
+  initDecisionEngine,
+} from "./screening-lab/format";
 import {
   type RegimeCurveRenderState,
   renderRegimeCurveChart,
@@ -103,7 +109,7 @@ function createPresetChipSetter(root: HTMLElement, onSelect: (id: string) => voi
   };
 }
 
-function initScreeningLab(): void {
+async function initScreeningLab(): Promise<void> {
   const root = document.getElementById("screening-lab");
   const presets = SCREENING_RUNTIME_PRESETS;
   const defaultPreset = presets.find((p) => p.id === DEFAULT_PRESET_ID) ?? presets[0];
@@ -116,6 +122,7 @@ function initScreeningLab(): void {
   let scrubPrev: number | null = null;
   let curveGeom: RegimeCurveRenderState | null = null;
   let latestEval: ScreeningEvaluation | null = null;
+  let engineReady = false;
   let clearScrubPin = (): void => {};
   const announce = createDebouncedAnnouncer(els.liveStatus, 350);
   const urlSync = createHistoryUrlSync({ delayMs: 150 });
@@ -138,6 +145,7 @@ function initScreeningLab(): void {
     shouldAnnounce = false,
     syncMode: "debounced" | "immediate" | "none" = "debounced"
   ): void => {
+    if (!engineReady) return;
     const out = renderScreeningState(els, state, activePreset, scrubPrev);
     latestEval = out.ev;
     curveGeom = out.geom;
@@ -222,6 +230,7 @@ function initScreeningLab(): void {
     keepOpenInside: els.applyScrubBtn,
     onApply: applyPrevalence,
     onScrub: (prev) => {
+      if (!engineReady) return;
       scrubPrev = prev;
       const ev = latestEval ?? evaluateScreening(state);
       const scrubbedEval =
@@ -237,17 +246,32 @@ function initScreeningLab(): void {
 
   setActivePresetChip(hydrated.activePresetId);
   syncScreeningControls(els, state);
-  render(false, "debounced");
   observeElementWidth(
     els.curveSvg,
     () => measureSvgWidth(els.curveSvg, 240, 680, 340),
     () => render(false, "none"),
     2
   );
+
+  try {
+    await initDecisionEngine();
+    engineReady = true;
+    render(false, "debounced");
+  } catch (err: unknown) {
+    console.error("Failed to initialize screening simulator:", err);
+    showWasmLoadError(
+      document.getElementById("screening-simulator") ?? root,
+      "screening simulator"
+    );
+  }
+}
+
+function bootScreeningLab(): void {
+  void initScreeningLab();
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initScreeningLab);
+  document.addEventListener("DOMContentLoaded", bootScreeningLab, { once: true });
 } else {
-  initScreeningLab();
+  bootScreeningLab();
 }

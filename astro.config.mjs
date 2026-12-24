@@ -19,7 +19,6 @@ function slimDecisionLabRuntimePlugin() {
         this.addWatchFile(SPIA_JSON_PATH);
         const full = JSON.parse(fs.readFileSync(SPIA_JSON_PATH, "utf8"));
         const slim = {
-          mortality_table_anchors: full.meta.mortality_table_anchors,
           presets: full.presets.map((p) => ({
             id: p.id,
             short_name: p.short_name,
@@ -119,10 +118,18 @@ export default defineConfig({
   vite: {
     plugins: [slimDecisionLabRuntimePlugin(), tailwindcss()],
     optimizeDeps: {
-      exclude: ["@apadgett/decision-engine"],
+      exclude: [
+        "@apadgett/decision-engine",
+        "@apadgett/decision-engine/studies",
+        "@apadgett/decision-engine/planning",
+      ],
     },
     ssr: {
-      external: ["@apadgett/decision-engine"],
+      external: [
+        "@apadgett/decision-engine",
+        "@apadgett/decision-engine/studies",
+        "@apadgett/decision-engine/planning",
+      ],
     },
     build: {
       assetsInlineLimit: 0,

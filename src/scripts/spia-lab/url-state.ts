@@ -10,7 +10,7 @@ import {
   MIN_TABLE_AGE,
   type Sex,
   type SpiaParams,
-} from "@apadgett/decision-engine";
+} from "@apadgett/decision-engine/studies";
 import type { SpiaRuntimePreset } from "./runtime-data";
 
 const MAX_BUCKET_BALANCE = 5_000_000;
