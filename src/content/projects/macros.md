@@ -26,4 +26,4 @@ Daily scale noise smooths into a 21-day trend beside resting heart rate and Stra
 
 ## Architecture
 
-Macros pairs a Go and PostgreSQL API with a SolidJS frontend hosted on Cloudflare Workers, backed by typed API contracts and session-authenticated routes. Backend updates ship as versioned Docker containers that verify health automatically and roll back to the previous release if a deploy fails.
+Macros pairs a Go and PostgreSQL API with a SolidJS frontend hosted on Cloudflare Workers, backed by typed API contracts and session-authenticated routes. Backend updates publish as immutable container builds to GitHub Container Registry, paired with health-checked, rollback-ready deployment scripts.

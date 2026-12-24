@@ -1,6 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  FORBIDDEN_IDENTIFIER_DIGESTS,
+  findDenylistedPrivacyViolations,
+  sha256Token,
+} from "./helpers/privacy-denylist";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
@@ -246,13 +251,63 @@ describe("Static build CSP & privacy invariants", () => {
     }
   });
 
+  it("catches synthetic private hostnames, handles, and PRIVACY_DENYLIST_REGEX without storing plaintext literals", () => {
+    expect(FORBIDDEN_IDENTIFIER_DIGESTS.length).toBeGreaterThanOrEqual(2);
+    for (const entry of FORBIDDEN_IDENTIFIER_DIGESTS) {
+      expect(entry.sha256).toMatch(/^[a-f0-9]{64}$/);
+    }
+
+    const syntheticDigests = [
+      { label: "synthetic host", sha256: sha256Token("canary-private-host") },
+      { label: "synthetic handle", sha256: sha256Token("canaryhandle") },
+    ];
+
+    expect(
+      findDenylistedPrivacyViolations(
+        "<p>Clean public portfolio text about Minneapolis weather and Astro builds.</p>",
+        { digests: syntheticDigests, envDenylistRegex: "" }
+      )
+    ).toEqual([]);
+
+    const hostHits = findDenylistedPrivacyViolations(
+      '<a href="https://CANARY-PRIVATE-HOST.example.net/status">Status</a>',
+      { digests: syntheticDigests, envDenylistRegex: "" }
+    );
+    expect(hostHits).toHaveLength(1);
+    expect(hostHits[0]?.source).toBe("digest");
+    expect(hostHits[0]?.label).toContain("synthetic host");
+    expect(hostHits[0]?.label).not.toContain("canary-private-host");
+
+    expect(
+      findDenylistedPrivacyViolations("host=prod-canary-private-host-01", {
+        digests: syntheticDigests,
+        envDenylistRegex: "",
+      })
+    ).toHaveLength(1);
+
+    const handleHits = findDenylistedPrivacyViolations(
+      "Contact: CanaryHandle@example.org / user_canaryhandle_dev",
+      { digests: syntheticDigests, envDenylistRegex: "" }
+    );
+    expect(handleHits).toHaveLength(1);
+    expect(handleHits[0]?.label).toContain("synthetic handle");
+
+    const regexHits = findDenylistedPrivacyViolations(
+      "<p>Leaked internal-secret-token-42 in page</p>",
+      { digests: [], envDenylistRegex: "internal-secret-token-\\d+" }
+    );
+    expect(regexHits).toEqual([{ source: "env-regex", label: "PRIVACY_DENYLIST_REGEX" }]);
+
+    expect(() =>
+      findDenylistedPrivacyViolations("clean", { digests: [], envDenylistRegex: "[unclosed" })
+    ).toThrow(/Invalid PRIVACY_DENYLIST_REGEX/);
+  });
+
   it("does not leak private IPs, homelab hostnames, personal contact PII, or draft posts", () => {
     const forbiddenPatterns = [
       /\b192\.168\.\d{1,3}\.\d{1,3}\b/,
       /\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/,
       /\b172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}\b/,
-      /padgett-server/i,
-      /apadgettski/i,
       /\.local\b/i,
       /\.internal\b/i,
       /@gmail\.com/i,
@@ -271,6 +326,11 @@ describe("Static build CSP & privacy invariants", () => {
       for (const pattern of forbiddenPatterns) {
         expect(pattern.test(content), `forbidden pattern ${pattern} matched in ${rel}`).toBe(false);
       }
+      const privacyViolations = findDenylistedPrivacyViolations(content);
+      expect(
+        privacyViolations,
+        `forbidden private identifier matched in ${rel}: ${privacyViolations.map((v) => v.label).join(", ")}`
+      ).toEqual([]);
     }
 
     expect(fs.existsSync(path.join(distDir, "writing", "welcome-draft", "index.html"))).toBe(false);

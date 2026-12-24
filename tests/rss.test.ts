@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildRssXml, escapeXml } from "../src/lib/rss";
+import { findDenylistedPrivacyViolations } from "./helpers/privacy-denylist";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
@@ -83,7 +84,7 @@ describe("Built dist/rss.xml feed & HTML discovery", () => {
     expect(xml).not.toContain("building-a-shared-design-system");
     expect(xml).not.toContain("nfl-fourth-down-gray-zone");
     expect(xml).not.toContain("welcome-draft");
-    expect(xml).not.toMatch(/padgett-server/i);
+    expect(findDenylistedPrivacyViolations(xml)).toEqual([]);
 
     const items = Array.from(xml.matchAll(/<item>([\s\S]*?)<\/item>/g), (m) => m[1] ?? "");
     expect(items).toHaveLength(4);
