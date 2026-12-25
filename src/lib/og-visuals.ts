@@ -1,4 +1,7 @@
 import { type AccentName, SANCTUARY_TOKENS } from "@apadgett/design/tokens";
+import nflData from "../data/decision-lab-nfl.json";
+import screeningData from "../data/decision-lab-screening.json";
+import spiaData from "../data/decision-lab-spia.json";
 
 export type OgAccent =
   "accent" | "indigo" | "blue" | "sage" | "plum" | "terracotta" | "cerulean" | "amber" | "teal";
@@ -22,11 +25,68 @@ export type SatoriNode = {
   };
 };
 
+export interface StudyOgMetrics {
+  nfl: {
+    tempF: number;
+    pMakePct: number;
+    breakevenPct: number;
+    winImpactPct: number;
+  };
+  screening: {
+    ppvPct: number;
+    fp: number;
+    tp: number;
+  };
+  spia: {
+    observedPct: number;
+    optimalPct: number;
+    gainPct: number;
+  };
+}
+
 export const DARK = SANCTUARY_TOKENS.dark;
 export const PREVIEW_LEFT = 636;
 export const PREVIEW_TOP = 185;
 export const PREVIEW_WIDTH = 476;
 export const PREVIEW_HEIGHT = 298;
+
+export function getStudyOgMetrics(): StudyOgMetrics {
+  const actual = nflData.flagship.actual_burn_to;
+  const mriPreset =
+    screeningData.presets.find((p) => p.id === "whole_body_mri") ?? screeningData.presets[0];
+  if (!mriPreset) {
+    throw new Error("Missing screening presets in decision-lab-screening.json");
+  }
+  const mriSingle = mriPreset.cohort_1000.single_test;
+
+  const spiaPreset =
+    spiaData.presets.find((p) => p.id === "healthy_retiree_65") ?? spiaData.presets[0];
+  if (!spiaPreset) {
+    throw new Error("Missing SPIA presets in decision-lab-spia.json");
+  }
+  const spiaObserved = spiaData.puzzle_waterfall.find(
+    (s) => s.step_id === "observed_market_uptake"
+  );
+
+  return {
+    nfl: {
+      tempF: Math.round(nflData.flagship.metar_obs.temp_f),
+      pMakePct: actual.p_make.mean * 100,
+      breakevenPct: actual.ewpa.breakeven_burn_to_pct,
+      winImpactPct: Math.abs(actual.ewpa.kick_vs_punt_pct),
+    },
+    screening: {
+      ppvPct: mriSingle.ppv * 100,
+      fp: Math.round(mriSingle.fp),
+      tp: Math.round(mriSingle.tp),
+    },
+    spia: {
+      observedPct: (spiaObserved?.optimal_annuity_share ?? 0.035) * 100,
+      optimalPct: Math.round(spiaPreset.optimal.optimal_annuity_share * 100),
+      gainPct: (spiaPreset.optimal.aew_optimal - 1) * 100,
+    },
+  };
+}
 
 export function resolveOgPalette(accent: OgAccent = "indigo"): ResolvedOgPalette {
   const key: AccentName = accent === "accent" ? "indigo" : accent;
@@ -149,6 +209,7 @@ function buildInfraTier(title: string, subtitle: string, subColor: string): Sato
 }
 
 export function buildVisualPanel(kind: OgVisualKind, palette: ResolvedOgPalette): SatoriNode {
+  const metrics = getStudyOgMetrics();
   const innerStyle: Record<string, string | number> = {
     flex: 1,
     display: "flex",
@@ -161,9 +222,12 @@ export function buildVisualPanel(kind: OgVisualKind, palette: ResolvedOgPalette)
   };
 
   if (kind === "nfl") {
+    const { tempF, pMakePct, breakevenPct, winImpactPct } = metrics.nfl;
+    const makeBar = Math.round(pMakePct);
+    const gapBar = Math.max(0, Math.round(breakevenPct - pMakePct));
     return buildPreviewFrame(
       palette,
-      "Lambeau · 59-yd kick at 30°F",
+      `Lambeau · 59-yd kick at ${tempF}°F`,
       box(innerStyle, [
         box({ display: "flex", flexDirection: "column", gap: "10px" }, [
           box({ fontSize: "15px", color: DARK.text.muted }, "Make odds vs. breakeven threshold"),
@@ -180,21 +244,36 @@ export function buildVisualPanel(kind: OgVisualKind, palette: ResolvedOgPalette)
               marginTop: "6px",
             },
             [
-              box({ width: "47%", height: "24px", backgroundColor: palette.base }),
-              box({ width: "13%", height: "24px", backgroundColor: DARK.minerals.amber.base }),
+              box({ width: `${makeBar}%`, height: "24px", backgroundColor: palette.base }),
+              box({
+                width: `${gapBar}%`,
+                height: "24px",
+                backgroundColor: DARK.minerals.amber.base,
+              }),
             ]
           ),
         ]),
         box({ display: "flex", flexDirection: "column", gap: "14px" }, [
-          buildMetricRow("Estimated make odds", "47.4%", DARK.text.text),
-          buildMetricRow("Needed to beat punt", "60.4%", DARK.minerals.amber.base),
-          buildMetricRow("Win probability impact", "−2.9%", DARK.minerals.amber.base),
+          buildMetricRow("Estimated make odds", `${pMakePct.toFixed(1)}%`, DARK.text.text),
+          buildMetricRow(
+            "Needed to beat punt",
+            `${breakevenPct.toFixed(1)}%`,
+            DARK.minerals.amber.base
+          ),
+          buildMetricRow(
+            "Win probability impact",
+            `−${winImpactPct.toFixed(1)}%`,
+            DARK.minerals.amber.base
+          ),
         ]),
       ])
     );
   }
 
   if (kind === "screening") {
+    const { ppvPct, fp, tp } = metrics.screening;
+    const fpShare = Math.round((fp / Math.max(1, fp + tp)) * 100);
+    const tpShare = Math.max(1, 100 - fpShare);
     return buildPreviewFrame(
       palette,
       "1,000 Preventive Full-Body MRIs",
@@ -212,21 +291,38 @@ export function buildVisualPanel(kind: OgVisualKind, palette: ResolvedOgPalette)
               overflow: "hidden",
             },
             [
-              box({ width: "95%", height: "22px", backgroundColor: DARK.minerals.amber.base }),
-              box({ width: "5%", height: "22px", backgroundColor: DARK.minerals.sage.base }),
+              box({
+                width: `${fpShare}%`,
+                height: "22px",
+                backgroundColor: DARK.minerals.amber.base,
+              }),
+              box({
+                width: `${tpShare}%`,
+                height: "22px",
+                backgroundColor: DARK.minerals.sage.base,
+              }),
             ]
           ),
         ]),
         box({ display: "flex", flexDirection: "column", gap: "14px" }, [
-          buildMetricRow("Chance a flag is real", "4.5%", DARK.minerals.amber.base),
-          buildMetricRow("False alarms per 1,000", "297", DARK.text.text),
-          buildMetricRow("True catches per 1,000", "14", DARK.minerals.sage.base),
+          buildMetricRow(
+            "Chance a flag is real",
+            `${ppvPct.toFixed(1)}%`,
+            DARK.minerals.amber.base
+          ),
+          buildMetricRow("False alarms per 1,000", String(fp), DARK.text.text),
+          buildMetricRow("True catches per 1,000", String(tp), DARK.minerals.sage.base),
         ]),
       ])
     );
   }
 
   if (kind === "spia") {
+    const { observedPct, optimalPct, gainPct } = metrics.spia;
+    const remPct = Math.max(0, 100 - optimalPct);
+    const investedPct = Math.round(remPct * 0.56);
+    const bridgePct = Math.round(remPct * 0.24);
+    const reservePct = Math.max(0, remPct - investedPct - bridgePct);
     return buildPreviewFrame(
       palette,
       "After-Tax Retirement Allocation",
@@ -244,17 +340,37 @@ export function buildVisualPanel(kind: OgVisualKind, palette: ResolvedOgPalette)
               gap: "3px",
             },
             [
-              box({ width: "36%", height: "24px", backgroundColor: palette.base }),
-              box({ width: "34%", height: "24px", backgroundColor: DARK.minerals.teal.base }),
-              box({ width: "16%", height: "24px", backgroundColor: DARK.minerals.amber.base }),
-              box({ width: "14%", height: "24px", backgroundColor: DARK.minerals.sage.base }),
+              box({ width: `${optimalPct}%`, height: "24px", backgroundColor: palette.base }),
+              box({
+                width: `${investedPct}%`,
+                height: "24px",
+                backgroundColor: DARK.minerals.teal.base,
+              }),
+              box({
+                width: `${bridgePct}%`,
+                height: "24px",
+                backgroundColor: DARK.minerals.amber.base,
+              }),
+              box({
+                width: `${reservePct}%`,
+                height: "24px",
+                backgroundColor: DARK.minerals.sage.base,
+              }),
             ]
           ),
         ]),
         box({ display: "flex", flexDirection: "column", gap: "14px" }, [
-          buildMetricRow("Observed U.S. uptake", "3.5%", DARK.minerals.amber.base),
-          buildMetricRow("Suggested annuity slice", "36%", DARK.text.text),
-          buildMetricRow("Lifetime utility gain", "+1.8%", DARK.minerals.sage.base),
+          buildMetricRow(
+            "Observed U.S. uptake",
+            `${observedPct.toFixed(1)}%`,
+            DARK.minerals.amber.base
+          ),
+          buildMetricRow("Suggested annuity slice", `${optimalPct}%`, DARK.text.text),
+          buildMetricRow(
+            "Lifetime utility gain",
+            `+${gainPct.toFixed(1)}%`,
+            DARK.minerals.sage.base
+          ),
         ]),
       ])
     );

@@ -58,6 +58,9 @@ describe("Responsive showcase, phone framing, Desktop/Mobile toggle, LCP, and De
       expect(html, `${slug} desktop toggle`).toContain('data-gallery-toggle="desktop"');
       expect(html, `${slug} mobile toggle`).toContain('data-gallery-toggle="mobile"');
       expect(html, `${slug} lightbox mode toggle`).toContain('id="lightbox-mode-toggle"');
+      expect(html, `${slug} desktop panel avoids conflicting Tailwind grid utility`).not.toMatch(
+        /data-gallery-panel="desktop"[^>]*class="[^"]*(?:^|\s)grid(?:\s|")/
+      );
       expect(html, `${slug} mobile-snap-row`).toContain('class="mobile-snap-row"');
       expect(html, `${slug} phone-frame`).toContain("phone-frame");
       expect(html, `${slug} phone-screen`).toContain("phone-screen");
@@ -68,6 +71,14 @@ describe("Responsive showcase, phone framing, Desktop/Mobile toggle, LCP, and De
         gallery!.desktop.length
       );
     }
+
+    const appCss = readRepo("src/styles/app.css");
+    const componentsIdx = appCss.indexOf("@layer components");
+    const themeSwitchIdx = appCss.indexOf("/* Pure-CSS adaptive dark/light screenshot switching");
+    const gallerySwitchIdx = appCss.indexOf('[data-gallery-stage][data-active-view="auto"]');
+    expect(gallerySwitchIdx).toBeGreaterThan(componentsIdx);
+    expect(gallerySwitchIdx).toBeLessThan(themeSwitchIdx);
+    expect(appCss.slice(componentsIdx, gallerySwitchIdx)).toContain("\n}\n");
   });
 
   it("assigns fetchpriority=high to at most one primary visible image per HTML page (zero 4x LCP contention)", () => {

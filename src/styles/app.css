@@ -145,41 +145,6 @@
     }
   }
 
-  /* Attribute-driven Desktop | Mobile gallery switcher (zero inline styles) */
-  [data-gallery-stage][data-active-view="auto"] [data-gallery-panel="mobile"] {
-    display: block;
-  }
-
-  [data-gallery-stage][data-active-view="auto"] [data-gallery-panel="desktop"] {
-    display: none;
-  }
-
-  @media (min-width: 768px) {
-    [data-gallery-stage][data-active-view="auto"] [data-gallery-panel="mobile"] {
-      display: none;
-    }
-
-    [data-gallery-stage][data-active-view="auto"] [data-gallery-panel="desktop"] {
-      display: grid;
-    }
-  }
-
-  [data-gallery-stage][data-active-view="desktop"] [data-gallery-panel="mobile"] {
-    display: none;
-  }
-
-  [data-gallery-stage][data-active-view="desktop"] [data-gallery-panel="desktop"] {
-    display: grid;
-  }
-
-  [data-gallery-stage][data-active-view="mobile"] [data-gallery-panel="desktop"] {
-    display: none;
-  }
-
-  [data-gallery-stage][data-active-view="mobile"] [data-gallery-panel="mobile"] {
-    display: block;
-  }
-
   /* Segmented control track & buttons (Studio Window + Gallery Toggle) */
   .seg-track {
     display: inline-flex;
@@ -282,6 +247,41 @@
     max-width: 100%;
     object-fit: contain;
   }
+}
+
+/* Attribute-driven Desktop | Mobile gallery switcher (unlayered so utilities cannot override) */
+[data-gallery-stage][data-active-view="auto"] [data-gallery-panel="mobile"] {
+  display: block;
+}
+
+[data-gallery-stage][data-active-view="auto"] [data-gallery-panel="desktop"] {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  [data-gallery-stage][data-active-view="auto"] [data-gallery-panel="mobile"] {
+    display: none;
+  }
+
+  [data-gallery-stage][data-active-view="auto"] [data-gallery-panel="desktop"] {
+    display: grid;
+  }
+}
+
+[data-gallery-stage][data-active-view="desktop"] [data-gallery-panel="mobile"] {
+  display: none;
+}
+
+[data-gallery-stage][data-active-view="desktop"] [data-gallery-panel="desktop"] {
+  display: grid;
+}
+
+[data-gallery-stage][data-active-view="mobile"] [data-gallery-panel="desktop"] {
+  display: none;
+}
+
+[data-gallery-stage][data-active-view="mobile"] [data-gallery-panel="mobile"] {
+  display: block;
 }
 
 /* Pure-CSS adaptive dark/light screenshot switching (unlayered to beat Tailwind base/utilities) */
