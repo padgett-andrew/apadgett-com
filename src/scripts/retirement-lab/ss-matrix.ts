@@ -86,7 +86,7 @@ function createMatrixCellButton(cell: SsMatrixCellView): HTMLButtonElement {
   deltaSpan.textContent = `${formatSignedCompact(cell.pvGainVs62)} vs 62`;
 
   const survSpan = document.createElement("span");
-  survSpan.className = "num mt-0.5 block text-[11px] text-muted";
+  survSpan.className = "num mt-0.5 block text-[11px] text-text-secondary";
   survSpan.textContent = `$${Math.round(cell.survivorMonthly).toLocaleString("en-US")}/mo surv.`;
 
   btn.append(topRow, deltaSpan, survSpan);

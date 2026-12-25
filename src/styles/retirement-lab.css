@@ -153,19 +153,19 @@
   }
 
   .ret-heat-1 {
-    background: color-mix(in srgb, var(--color-sage) 8%, var(--color-surface-panel));
+    background: color-mix(in srgb, var(--color-sage) 4%, var(--color-surface-panel));
   }
 
   .ret-heat-2 {
-    background: color-mix(in srgb, var(--color-sage) 15%, var(--color-surface-panel));
+    background: color-mix(in srgb, var(--color-sage) 8%, var(--color-surface-panel));
   }
 
   .ret-heat-3 {
-    background: color-mix(in srgb, var(--color-sage) 22%, var(--color-surface-panel));
+    background: color-mix(in srgb, var(--color-sage) 12%, var(--color-surface-panel));
   }
 
   .ret-heat-4 {
-    background: color-mix(in srgb, var(--color-sage) 30%, var(--color-surface-panel));
+    background: color-mix(in srgb, var(--color-sage) 16%, var(--color-surface-panel));
   }
 
   .ret-ss-cell-selected {
