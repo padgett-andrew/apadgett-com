@@ -1,6 +1,6 @@
 # Repository Engineering Standards (`AGENTS.md`)
 
-**Stack:** Astro 7 (`output: "static"`) + Tailwind CSS v4 + Cloudflare Workers Static Assets · Design via [`@apadgett/design`](https://github.com/padgett-andrew/padgett-design) (`data-accent="blue"`) · Governance via [`@apadgett/standards`](https://github.com/padgett-andrew/workflows) (`v2`).
+**Stack:** Astro 7 (`output: "static"`) + Tailwind CSS v4 + Cloudflare Workers Static Assets · Design via [`@apadgett/design`](https://github.com/padgett-andrew/padgett-design) (`data-accent="indigo"` default, per-project mineral accents) · Governance via [`@apadgett/standards`](https://github.com/padgett-andrew/workflows) (`v2`).
 
 ## 1. Hard Invariants
 - **Strict Static CSP:** Keep `output: "static"` and `inlineStylesheets: "never"` in `astro.config.mjs`. Emit zero inline `<script>`, `<style>`, or `style="..."` attributes in rendered HTML (enforced by `tests/security.test.ts` and `public/_headers` without `'unsafe-inline'`). Place client logic in `src/scripts/` or external scripts in `public/`.

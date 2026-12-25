@@ -1,0 +1,113 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { projectGalleries } from "../data/project-screens";
+import AdaptiveScreenImage from "./AdaptiveScreenImage.astro";
+
+interface Props {
+  project: CollectionEntry<"projects">;
+  headingLevel?: "h2" | "h3";
+}
+
+const { project, headingLevel = "h3" } = Astro.props;
+const { data, id } = project;
+const Heading = headingLevel;
+const gallery = projectGalleries[id];
+---
+
+<article class="tonal-panel overflow-hidden p-5 sm:p-7">
+  <div class="grid items-center gap-7 lg:grid-cols-12 lg:gap-8">
+    <div class="lg:col-span-5">
+      <Heading class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl">
+        <a href={`/projects/${id}`} class="transition-colors hover:text-accent-bright">
+          {data.title}
+        </a>
+      </Heading>
+
+      {
+        data.proofSignal && (
+          <p class="mt-2 flex items-center gap-2 text-xs font-medium text-muted">
+            <span
+              class="inline-block h-2 w-2 shrink-0 rounded-full mineral-dot-indigo"
+              aria-hidden="true"
+            />
+            {data.proofSignal}
+          </p>
+        )
+      }
+
+      <p class="mt-3 text-[15px] leading-relaxed text-text-secondary sm:text-base">
+        {data.summary}
+      </p>
+
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        {
+          data.liveUrl && (
+            <a href={data.liveUrl} target="_blank" rel="noopener" class="btn-primary">
+              {data.liveLabel ?? "Live site"} &nearr;
+            </a>
+          )
+        }
+        {
+          data.portalDemoUrl && (
+            <a href={data.portalDemoUrl} target="_blank" rel="noopener" class="btn-secondary">
+              {data.portalDemoLabel ?? "Try portal demo"} &nearr;
+            </a>
+          )
+        }
+        <a href={`/projects/${id}`} class="btn-secondary">
+          Case study <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </div>
+
+    {
+      gallery && (
+        <div class="lg:col-span-7">
+          <div class="md:hidden">
+            <a
+              href={`/projects/${id}`}
+              class="group grid grid-cols-2 items-start gap-3.5"
+              aria-label={`View ${data.title} case study and mobile screenshots`}
+            >
+              {gallery.mobile.slice(0, 2).map((screen, idx) => (
+                <div
+                  class:list={[
+                    "phone-frame phone-frame-interactive mx-auto w-full max-w-[240px]",
+                    idx === 1 && "mt-5",
+                  ]}
+                >
+                  <div class="phone-screen">
+                    <AdaptiveScreenImage
+                      screen={screen}
+                      widths={[320, 480, 720]}
+                      sizes="(max-width: 767px) 44vw, 240px"
+                      loading="lazy"
+                    />
+                  </div>
+                </div>
+              ))}
+            </a>
+          </div>
+
+          <div class="hidden gap-4 md:grid md:grid-cols-2">
+            {gallery.desktop.slice(0, 2).map((screen) => (
+              <a
+                href={`/projects/${id}`}
+                class="screenshot-frame screenshot-frame-interactive block"
+                aria-label={`View ${data.title}: ${screen.title ?? screen.alt}`}
+              >
+                <AdaptiveScreenImage
+                  screen={screen}
+                  widths={[480, 760, 1080]}
+                  sizes="(max-width: 1024px) 50vw, 340px"
+                  loading="lazy"
+                  imgClass="aspect-[16/10] h-auto w-full object-cover object-top"
+                />
+              </a>
+            ))}
+          </div>
+        </div>
+      )
+    }
+  </div>
+</article>

@@ -132,6 +132,7 @@ export const profile: ProfileConfig = {
       label: "Engineering & Platforms",
       items: [
         "TypeScript",
+        "Rust & WebAssembly",
         "Go",
         "SolidJS",
         "Astro & React",

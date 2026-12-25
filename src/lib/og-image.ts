@@ -1,61 +1,34 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import { type AccentName, SANCTUARY_TOKENS } from "@apadgett/design/tokens";
 import satori, { type Font } from "satori";
 import sharp from "sharp";
 import { profile } from "../data/profile";
+import {
+  box,
+  buildPreviewFrame,
+  buildVisualPanel,
+  DARK,
+  type OgAccent,
+  type OgVisualKind,
+  PREVIEW_HEIGHT,
+  PREVIEW_LEFT,
+  PREVIEW_TOP,
+  PREVIEW_WIDTH,
+  type ResolvedOgPalette,
+  resolveOgPalette,
+  type SatoriNode,
+} from "./og-visuals";
 
-export type OgAccent =
-  "accent" | "blue" | "sage" | "plum" | "terracotta" | "cerulean" | "amber" | "teal";
+export type { OgAccent, OgVisualKind };
 
 export interface OgCardInput {
   title: string;
   description: string;
   meta?: string;
   accent?: OgAccent;
-}
-
-interface ResolvedOgPalette {
-  base: string;
-  bright: string;
-  soft: string;
-  onAccent: string;
-  glowPrimary: string;
-  glowSecondary: string;
-}
-
-const DARK = SANCTUARY_TOKENS.dark;
-
-function resolveOgPalette(accent: OgAccent = "blue"): ResolvedOgPalette {
-  const key: AccentName = accent === "accent" ? "blue" : accent;
-  const mineral = DARK.minerals[key];
-  const glow = DARK.glows[key];
-  return {
-    base: mineral.base,
-    bright: mineral.bright,
-    soft: mineral.soft,
-    onAccent: mineral.on,
-    glowPrimary: glow.primary,
-    glowSecondary: glow.secondary,
-  };
-}
-
-type SatoriNode = {
-  type: string;
-  props: {
-    style: Record<string, string | number>;
-    children?: string | SatoriNode | SatoriNode[];
-  };
-};
-
-function box(
-  style: Record<string, string | number>,
-  children?: string | SatoriNode | SatoriNode[]
-): SatoriNode {
-  return {
-    type: "div",
-    props: children === undefined ? { style } : { style, children },
-  };
+  previewImagePath?: string;
+  previewLabel?: string;
+  visualKind?: OgVisualKind;
 }
 
 let cachedFonts: Font[] | null = null;
@@ -103,7 +76,12 @@ function clampText(text: string, maxChars: number): string {
   return `${boundary.replace(/[,;:\-—\s]+$/, "")}…`;
 }
 
-function titleFontSize(title: string): number {
+function titleFontSize(title: string, compact: boolean): number {
+  if (compact) {
+    if (title.length <= 24) return 46;
+    if (title.length <= 44) return 40;
+    return 34;
+  }
   if (title.length <= 32) return 56;
   if (title.length <= 54) return 46;
   return 40;
@@ -150,12 +128,12 @@ function buildOgHeader(palette: ResolvedOgPalette): SatoriNode {
   );
 }
 
-function buildOgBody(title: string, description: string): SatoriNode {
+function buildOgBody(title: string, description: string, compact: boolean): SatoriNode {
   return box(
     {
       display: "flex",
       flexDirection: "column",
-      gap: "18px",
+      gap: compact ? "14px" : "18px",
       marginTop: "12px",
       marginBottom: "12px",
     },
@@ -164,7 +142,7 @@ function buildOgBody(title: string, description: string): SatoriNode {
         {
           fontFamily: "Newsreader",
           fontWeight: 500,
-          fontSize: `${titleFontSize(title)}px`,
+          fontSize: `${titleFontSize(title, compact)}px`,
           lineHeight: 1.14,
           letterSpacing: "-0.025em",
           color: DARK.text.text,
@@ -173,11 +151,11 @@ function buildOgBody(title: string, description: string): SatoriNode {
       ),
       box(
         {
-          fontSize: "22px",
+          fontSize: compact ? "18px" : "22px",
           fontWeight: 400,
           lineHeight: 1.48,
           color: DARK.text.textSecondary,
-          maxWidth: "960px",
+          maxWidth: compact ? "504px" : "960px",
         },
         description
       ),
@@ -220,20 +198,44 @@ function buildOgFooter(palette: ResolvedOgPalette, meta: string): SatoriNode {
 
 export async function renderOgSvg(input: OgCardInput): Promise<string> {
   const palette = resolveOgPalette(input.accent);
-  const title = clampText(input.title, 96);
-  const description = clampText(input.description, 235);
+  const hasPreviewImage = Boolean(input.previewImagePath && fs.existsSync(input.previewImagePath));
+  const hasSplitVisual = hasPreviewImage || Boolean(input.visualKind);
+  const title = clampText(input.title, hasSplitVisual ? 68 : 96);
+  const description = clampText(input.description, hasSplitVisual ? 205 : 235);
   const trimmedMeta = input.meta?.trim();
   const meta = trimmedMeta ? clampText(trimmedMeta, 68) : profile.location;
+
+  const leftColumn = box(
+    {
+      width: hasSplitVisual ? "512px" : "100%",
+      flex: hasSplitVisual ? "0 0 512px" : 1,
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "space-between",
+    },
+    [
+      buildOgHeader(palette),
+      buildOgBody(title, description, hasSplitVisual),
+      buildOgFooter(palette, meta),
+    ]
+  );
+
+  const rightColumn = hasPreviewImage
+    ? buildPreviewFrame(palette, input.previewLabel ?? meta)
+    : input.visualKind
+      ? buildVisualPanel(input.visualKind, palette)
+      : null;
 
   const cardInner = box(
     {
       flex: 1,
       display: "flex",
-      flexDirection: "column",
+      flexDirection: hasSplitVisual ? "row" : "column",
       justifyContent: "space-between",
-      margin: "42px 48px",
+      gap: hasSplitVisual ? "36px" : "0px",
+      margin: hasSplitVisual ? "36px 40px" : "42px 48px",
     },
-    [buildOgHeader(palette), buildOgBody(title, description), buildOgFooter(palette, meta)]
+    rightColumn ? [leftColumn, rightColumn] : [leftColumn]
   );
 
   const card = box(
@@ -272,7 +274,29 @@ export async function renderOgSvg(input: OgCardInput): Promise<string> {
   });
 }
 
+async function buildRoundedPreviewThumbnail(imagePath: string): Promise<Buffer> {
+  const maskSvg = Buffer.from(
+    `<svg width="${PREVIEW_WIDTH}" height="${PREVIEW_HEIGHT}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${PREVIEW_WIDTH}" height="${PREVIEW_HEIGHT}" rx="12" ry="12" fill="white"/></svg>`
+  );
+
+  return sharp(imagePath)
+    .resize(PREVIEW_WIDTH, PREVIEW_HEIGHT, { fit: "cover", position: "top" })
+    .composite([{ input: maskSvg, blend: "dest-in" }])
+    .png()
+    .toBuffer();
+}
+
 export async function renderOgPng(input: OgCardInput): Promise<Buffer> {
   const svg = await renderOgSvg(input);
-  return sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer();
+  const basePng = await sharp(Buffer.from(svg)).png().toBuffer();
+
+  if (input.previewImagePath && fs.existsSync(input.previewImagePath)) {
+    const thumb = await buildRoundedPreviewThumbnail(input.previewImagePath);
+    return sharp(basePng)
+      .composite([{ input: thumb, left: PREVIEW_LEFT, top: PREVIEW_TOP }])
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+  }
+
+  return sharp(basePng).png({ compressionLevel: 9 }).toBuffer();
 }

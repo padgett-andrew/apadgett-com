@@ -2,12 +2,8 @@
 import decisionLabData from "../data/decision-lab-nfl.json";
 import screeningData from "../data/decision-lab-screening.json";
 import spiaData from "../data/decision-lab-spia.json";
+import "../styles/lab-shared.css";
 
-interface Props {
-  id: string;
-}
-
-const { id } = Astro.props;
 const { flagship } = decisionLabData;
 const actual = flagship.actual_burn_to;
 
@@ -45,7 +41,7 @@ const barX = (pct: number) => barPadL + (Math.max(0, Math.min(100, pct)) / 100) 
 
 <div class="space-y-3.5">
   <a
-    href={`/projects/${id}`}
+    href="/projects/decision-lab/nfl-fourth-down"
     class="tonal-panel tonal-panel-interactive block p-5 sm:p-7"
   >
     <p class="font-display text-xl font-medium leading-snug text-text sm:text-2xl">

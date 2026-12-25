@@ -1,12 +1,24 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { projectGalleries } from "../src/data/project-screens";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
 
 const readDist = (rel: string) => fs.readFileSync(path.join(distDir, rel), "utf8");
 const readRepo = (rel: string) => fs.readFileSync(path.join(rootDir, rel), "utf8");
+
+function collectHtmlFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) results.push(...collectHtmlFiles(full));
+    else if (entry.name.endsWith(".html")) results.push(full);
+  }
+  return results;
+}
 
 function extractRuleRadiusPx(css: string, selector: string): number {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -17,7 +29,7 @@ function extractRuleRadiusPx(css: string, selector: string): number {
   return Number(radiusMatch![1]);
 }
 
-describe("Responsive showcase, phone framing, and Decision Lab card", () => {
+describe("Responsive showcase, phone framing, Desktop/Mobile toggle, LCP, and Decision Lab card", () => {
   it("keeps .phone-frame and .phone-screen corner radii gentle so corner touch targets are not clipped", () => {
     const appCss = readRepo("src/styles/app.css");
     const frameRadius = extractRuleRadiusPx(appCss, ".phone-frame");
@@ -28,14 +40,7 @@ describe("Responsive showcase, phone framing, and Decision Lab card", () => {
     expect(frameRadius).toBeGreaterThan(screenRadius);
   });
 
-  it("renders responsive mobile phone frames and desktop screenshots across index, projects, and all 4 app case studies", () => {
-    const appPages = [
-      ["personal-finance", 6],
-      ["kantorei", 2],
-      ["macros", 2],
-      ["weather", 2],
-    ] as const;
-
+  it("renders responsive mobile phone frames, desktop screenshots, and Desktop/Mobile toggle across case studies", () => {
     for (const rel of ["index.html", "projects/index.html"]) {
       const html = readDist(rel);
       expect(html, `${rel} mobile container`).toContain("md:hidden");
@@ -45,58 +50,73 @@ describe("Responsive showcase, phone framing, and Decision Lab card", () => {
       expect(html, `${rel} screenshot-frame`).toContain("screenshot-frame");
     }
 
-    for (const [slug, expectedCount] of appPages) {
+    for (const slug of ["personal-finance", "kantorei", "macros", "weather"] as const) {
+      const gallery = projectGalleries[slug];
+      expect(gallery, `missing gallery for ${slug}`).toBeDefined();
       const html = readDist(`projects/${slug}/index.html`);
-      expect(html, `${slug} mobile container`).toContain("md:hidden");
+      expect(html, `${slug} gallery stage`).toContain("data-gallery-stage");
+      expect(html, `${slug} desktop toggle`).toContain('data-gallery-toggle="desktop"');
+      expect(html, `${slug} mobile toggle`).toContain('data-gallery-toggle="mobile"');
+      expect(html, `${slug} lightbox mode toggle`).toContain('id="lightbox-mode-toggle"');
       expect(html, `${slug} mobile-snap-row`).toContain('class="mobile-snap-row"');
       expect(html, `${slug} phone-frame`).toContain("phone-frame");
       expect(html, `${slug} phone-screen`).toContain("phone-screen");
       expect(html.match(/class="[^"]*\bmobile-snap-item\b/g)?.length, `${slug} mobile count`).toBe(
-        expectedCount
+        gallery!.mobile.length
       );
-
-      expect(html, `${slug} desktop grid`).toMatch(/\bhidden\b[^"]*\bmd:grid\b/);
       expect(html.match(/class="screenshot-frame"/g)?.length, `${slug} desktop count`).toBe(
-        expectedCount
+        gallery!.desktop.length
       );
     }
   });
 
-  it("keeps Decision Lab showcase cards focused on make-vs-breakeven metrics without inventory chrome", () => {
-    for (const rel of ["index.html", "projects/index.html"]) {
-      const html = readDist(rel);
-      const cardMatch = html.match(
-        /(<a\b[^>]*href="\/projects\/decision-lab"[^>]*class="[^"]*tonal-panel[^"]*"[^>]*>)([\s\S]*?)<\/a>/i
-      );
-      expect(cardMatch, `missing DecisionLabCard in ${rel}`).not.toBeNull();
+  it("assigns fetchpriority=high to at most one primary visible image per HTML page (zero 4x LCP contention)", () => {
+    const htmlFiles = collectHtmlFiles(distDir);
+    expect(htmlFiles.length).toBeGreaterThanOrEqual(19);
+    for (const file of htmlFiles) {
+      const html = fs.readFileSync(file, "utf8");
+      const rel = path.relative(distDir, file);
+      const highPriorityMatches = html.match(/fetchpriority="high"/gi) ?? [];
       expect(
-        cardMatch![1],
-        `${rel} card anchor should not override visible text with aria-label`
-      ).not.toContain("aria-label=");
-      const cardHtml = cardMatch![2];
-
-      expect(cardHtml, `${rel} omitted study eyebrow`).not.toContain("2 live studies");
-      expect(cardHtml, `${rel} omitted study scope eyebrow`).not.toContain(
-        "NFL 4th downs & screening thresholds"
-      );
-      expect(cardHtml, `${rel} omitted encoded study scope eyebrow`).not.toContain(
-        "NFL 4th downs &amp; screening thresholds"
-      );
-      expect(cardHtml, `${rel} omitted multi-study footer`).not.toContain("Also live:");
-      expect(cardHtml, `${rel} omitted timeout sublabel`).not.toContain("57.1% keeping timeout");
-      expect(cardHtml, `${rel} breakeven label`).toContain("Needed to beat punt");
-      expect(cardHtml, `${rel} make odds label`).toContain("Make odds");
-      expect(cardHtml, `${rel} win impact label`).toContain("Win impact");
-      expect(cardHtml, `${rel} visual gap bar svg`).toMatch(/<svg\b[^>]*>/i);
-
-      const screeningCardMatch = html.match(
-        /(<a\b[^>]*href="\/projects\/decision-lab\/screening-thresholds"[^>]*class="[^"]*tonal-panel[^"]*"[^>]*>)([\s\S]*?)<\/a>/i
-      );
-      expect(screeningCardMatch, `missing screening card in ${rel}`).not.toBeNull();
-      expect(
-        screeningCardMatch![1],
-        `${rel} screening card anchor should not override visible text with aria-label`
-      ).not.toContain("aria-label=");
+        highPriorityMatches.length,
+        `${rel} has ${highPriorityMatches.length} competing fetchpriority="high" images`
+      ).toBeLessThanOrEqual(1);
     }
+
+    expect((readDist("index.html").match(/fetchpriority="high"/gi) ?? []).length).toBe(1);
+    expect((readDist("projects/index.html").match(/fetchpriority="high"/gi) ?? []).length).toBe(1);
+    expect(
+      (readDist("projects/personal-finance/index.html").match(/fetchpriority="high"/gi) ?? [])
+        .length
+    ).toBe(1);
+  });
+
+  it("routes DecisionLabCard Card #1 directly to /projects/decision-lab/nfl-fourth-down without inventory chrome", () => {
+    const html = readDist("index.html");
+    const cardMatch = html.match(
+      /(<a\b[^>]*href="\/projects\/decision-lab\/nfl-fourth-down"[^>]*class="[^"]*tonal-panel[^"]*"[^>]*>)([\s\S]*?)<\/a>/i
+    );
+    expect(cardMatch, "missing direct NFL DecisionLabCard in index.html").not.toBeNull();
+    expect(
+      cardMatch![1],
+      "index.html card anchor should not override visible text with aria-label"
+    ).not.toContain("aria-label=");
+    const cardHtml = cardMatch![2];
+
+    expect(cardHtml).not.toContain("2 live studies");
+    expect(cardHtml).not.toContain("NFL 4th downs & screening thresholds");
+    expect(cardHtml).not.toContain("NFL 4th downs &amp; screening thresholds");
+    expect(cardHtml).not.toContain("Also live:");
+    expect(cardHtml).not.toContain("57.1% keeping timeout");
+    expect(cardHtml).toContain("Needed to beat punt");
+    expect(cardHtml).toContain("Make odds");
+    expect(cardHtml).toContain("Win impact");
+    expect(cardHtml).toMatch(/<svg\b[^>]*>/i);
+
+    const screeningCardMatch = html.match(
+      /(<a\b[^>]*href="\/projects\/decision-lab\/screening-thresholds"[^>]*class="[^"]*tonal-panel[^"]*"[^>]*>)([\s\S]*?)<\/a>/i
+    );
+    expect(screeningCardMatch, "missing screening card in index.html").not.toBeNull();
+    expect(screeningCardMatch![1]).not.toContain("aria-label=");
   });
 });

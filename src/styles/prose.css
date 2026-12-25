@@ -1,4 +1,5 @@
 /* Editorial prose typography, scrollable Markdown tables, and print polish */
+@layer properties, theme, base, components, utilities;
 
 @layer components {
   .prose-editorial {

@@ -49,6 +49,12 @@ const retirementStudy = studiesBySlug.get("retirement-tax");
 if (!nflStudy || !screeningStudy || !spiaStudy || !retirementStudy) {
   throw new Error("Missing expected Decision Lab study definitions");
 }
+interface Props {
+  headingLevel?: "h2" | "h3";
+}
+
+const { headingLevel = "h2" } = Astro.props;
+const Heading = headingLevel;
 ---
 
 <div id="decision-lab">
@@ -59,9 +65,9 @@ if (!nflStudy || !screeningStudy || !spiaStudy || !retirementStudy) {
       class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-5 sm:p-6"
     >
       <div>
-        <h2 class="font-display text-2xl font-medium leading-snug text-text">
+        <Heading class="font-display text-2xl font-medium leading-snug text-text">
           {nflStudy.title}
-        </h2>
+        </Heading>
 
         <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
           {nflStudy.hubDescription}
@@ -103,9 +109,9 @@ if (!nflStudy || !screeningStudy || !spiaStudy || !retirementStudy) {
       class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-5 sm:p-6"
     >
       <div>
-        <h2 class="font-display text-2xl font-medium leading-snug text-text">
+        <Heading class="font-display text-2xl font-medium leading-snug text-text">
           {screeningStudy.title}
-        </h2>
+        </Heading>
 
         <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
           {screeningStudy.hubDescription}
@@ -148,9 +154,9 @@ if (!nflStudy || !screeningStudy || !spiaStudy || !retirementStudy) {
       class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-5 sm:p-6"
     >
       <div>
-        <h2 class="font-display text-2xl font-medium leading-snug text-text">
+        <Heading class="font-display text-2xl font-medium leading-snug text-text">
           {spiaStudy.title}
-        </h2>
+        </Heading>
 
         <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
           {spiaStudy.hubDescription}
@@ -194,9 +200,9 @@ if (!nflStudy || !screeningStudy || !spiaStudy || !retirementStudy) {
       class="tonal-panel tonal-panel-interactive flex flex-col justify-between p-5 sm:p-6"
     >
       <div>
-        <h2 class="font-display text-2xl font-medium leading-snug text-text">
+        <Heading class="font-display text-2xl font-medium leading-snug text-text">
           {retirementStudy.title}
-        </h2>
+        </Heading>
 
         <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
           {retirementStudy.hubDescription}

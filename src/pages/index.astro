@@ -1,7 +1,8 @@
 ---
 import { getCollection } from "astro:content";
-import ProjectCompactCard from "../components/ProjectCompactCard.astro";
+import ClientShowcase from "../components/ClientShowcase.astro";
 import ProjectShowcase from "../components/ProjectShowcase.astro";
+import StudioWindowHero from "../components/StudioWindowHero.astro";
 import { profile } from "../data/profile";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { formatUtcDate } from "../lib/dates";
@@ -10,127 +11,72 @@ import { estimateReadingMinutes } from "../lib/reading-time";
 const allProjects = (await getCollection("projects")).sort(
   (a, b) => a.data.order - b.data.order
 );
-const featuredProjects = allProjects.filter((p) => p.data.featured);
-const additionalProjects = allProjects.filter((p) => !p.data.featured);
+const flagshipProjects = allProjects.filter((p) => p.data.featured);
+const clientProjects = allProjects.filter((p) => !p.data.featured);
 
 const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
   .sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime())
-  .slice(0, 3);
+  .slice(0, 2);
 ---
 
 <BaseLayout ogImage="/og/home.png">
-  <!-- Editorial Hero -->
-  <section class="max-w-3xl pt-1 pb-10 sm:pt-6 sm:pb-16">
-    <h1 class="font-display text-4xl font-medium tracking-tight text-text sm:text-6xl">
-      {profile.name}
-    </h1>
+  <StudioWindowHero />
 
-    <p class="mt-2.5 text-base font-medium text-accent-bright sm:text-lg">
-      {profile.headline} &middot;{" "}
-      <span class="font-normal text-muted">{profile.location}</span>
-    </p>
-
-    <p class="mt-5 text-base leading-relaxed text-text-secondary sm:text-lg">
-      {profile.homeBio}
-    </p>
-
-    <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-      {
-        profile.links.email && (
-          <a
-            href={`mailto:${profile.links.email}`}
-            class="btn-primary"
-            title={profile.links.email}
-          >
-            Get in touch
-          </a>
-        )
-      }
-      <a href="/cv" class="btn-secondary">View CV</a>
-      <a
-        href={profile.links.linkedin}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex min-h-[44px] items-center text-sm font-medium text-muted transition-colors hover:text-text sm:min-h-0"
-      >
-        LinkedIn &nearr;
-      </a>
-      <a
-        href={profile.links.github}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex min-h-[44px] items-center text-sm font-medium text-muted transition-colors hover:text-text sm:min-h-0"
-      >
-        GitHub &nearr;
-      </a>
-    </div>
-  </section>
-
-  <!-- Featured Projects -->
+  <!-- Tier-1 Flagship Work -->
   <section id="projects" class="scroll-mt-24" aria-labelledby="projects-heading">
     <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6">
       <h2
         id="projects-heading"
         class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl"
       >
-        Projects
+        Flagship Work
       </h2>
       <a
         href="/projects"
         class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
       >
-        All projects &rarr;
+        Full studio catalog &rarr;
       </a>
     </div>
 
     <div class="space-y-12 sm:space-y-16">
-      {featuredProjects.map((project, idx) => <ProjectShowcase project={project} eager={idx === 0} />)}
+      {flagshipProjects.map((project) => <ProjectShowcase project={project} eager={false} />)}
     </div>
-
-    {
-      additionalProjects.length > 0 && (
-        <div class="mt-14 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12">
-          <div class="grid gap-6 md:grid-cols-2">
-            {additionalProjects.map((project) => (
-              <ProjectCompactCard project={project} />
-            ))}
-          </div>
-        </div>
-      )
-    }
   </section>
 
-  <!-- Concise Career Strip -->
-  <section
-    class="mt-14 border-t border-border/60 pt-10 sm:mt-20 sm:pt-12"
-    aria-labelledby="background-heading"
-  >
-    <div class="flex flex-wrap items-baseline justify-between gap-4">
-      <h2 id="background-heading" class="font-display text-2xl font-medium tracking-tight text-text">
-        Experience
-      </h2>
-      <a
-        href="/cv"
-        class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+  <!-- Tier-2 Real-World Community & Client Work -->
+  {
+    clientProjects.length > 0 && (
+      <section
+        id="client-work"
+        class="mt-14 border-t border-border/60 pt-10 sm:mt-20 sm:pt-12"
+        aria-labelledby="client-heading"
       >
-        Full CV &rarr;
-      </a>
-    </div>
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6">
+          <h2
+            id="client-heading"
+            class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl"
+          >
+            Real-World Community &amp; Client Work
+          </h2>
+          <a
+            href="/projects#client"
+            class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+          >
+            See all work &rarr;
+          </a>
+        </div>
 
-    <div class="mt-7 grid gap-6 sm:grid-cols-3">
-      {
-        profile.experience.map((item) => (
-          <div class="border-l-2 border-border-strong pl-4">
-            <p class="num text-xs font-medium text-muted">{item.period}</p>
-            <h3 class="mt-1 text-base font-semibold text-text">{item.organization}</h3>
-            <p class="mt-0.5 text-sm text-accent-bright">{item.role}</p>
-          </div>
-        ))
-      }
-    </div>
-  </section>
+        <div class="space-y-6">
+          {clientProjects.map((project) => (
+            <ClientShowcase project={project} />
+          ))}
+        </div>
+      </section>
+    )
+  }
 
-  <!-- Recent Writing -->
+  <!-- Top 2 Essays -->
   {
     recentPosts.length > 0 && (
       <section
@@ -177,4 +123,34 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
       </section>
     )
   }
+
+  <!-- Concise Career Strip -->
+  <section
+    class="mt-14 border-t border-border/60 pt-10 sm:mt-20 sm:pt-12"
+    aria-labelledby="background-heading"
+  >
+    <div class="flex flex-wrap items-baseline justify-between gap-4">
+      <h2 id="background-heading" class="font-display text-2xl font-medium tracking-tight text-text">
+        Experience
+      </h2>
+      <a
+        href="/cv"
+        class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+      >
+        Full CV &rarr;
+      </a>
+    </div>
+
+    <div class="mt-7 grid gap-6 sm:grid-cols-3">
+      {
+        profile.experience.map((item) => (
+          <div class="border-l-2 border-border-strong pl-4">
+            <p class="num text-xs font-medium text-muted">{item.period}</p>
+            <h3 class="mt-1 text-base font-semibold text-text">{item.organization}</h3>
+            <p class="mt-0.5 text-sm text-accent-bright">{item.role}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
 </BaseLayout>

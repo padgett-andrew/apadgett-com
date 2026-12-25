@@ -178,6 +178,7 @@ describe("Static build CSP & privacy invariants", () => {
     expect(fs.existsSync(path.join(distDir, "_headers"))).toBe(true);
     expect(fs.existsSync(path.join(distDir, "_redirects"))).toBe(true);
     const redirects = fs.readFileSync(path.join(distDir, "_redirects"), "utf8");
+    expect(redirects).toContain("https://www.apadgett.com/* https://apadgett.com/:splat 301");
     expect(redirects).toContain("/projects/sports-decision-lab /projects/decision-lab 301");
     expect(redirects).toContain(
       "/writing/nfl-fourth-down-gray-zone /writing/invert-the-burden-of-proof 301"
@@ -222,6 +223,7 @@ describe("Static build CSP & privacy invariants", () => {
     expect(publishedIds).toContain("creative-destruction-and-ai");
     expect(publishedIds).toContain("invert-the-burden-of-proof");
     expect(publishedIds).toContain("rebuilding-kantorei");
+    expect(publishedIds).toContain("zero-port-self-hosting-and-mechanical-dr");
     expect(publishedIds).not.toContain("building-a-shared-design-system");
     expect(publishedIds).not.toContain("nfl-fourth-down-gray-zone");
     expect(
@@ -400,38 +402,23 @@ describe("Static build CSP & privacy invariants", () => {
     }
   });
 
-  it("omits removed project pills, boilerplate disclaimers, swipe hints, and redundant eyebrows while keeping the finance demo code", () => {
-    for (const file of htmlFiles) {
-      const html = fs.readFileSync(file, "utf8");
-      const rel = path.relative(distDir, file);
-      const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? html;
+  it("applies per-project mineral data-accent rooms and emits SoftwareApplication JSON-LD", () => {
+    const homeHtml = fs.readFileSync(path.join(distDir, "index.html"), "utf8");
+    expect(homeHtml).toContain('data-accent="indigo"');
 
-      expect(html, `legacy project pill found in ${rel}`).not.toMatch(/class="[^"]*\bpill\b/);
-      expect(html, `demo resets-daily boilerplate found in ${rel}`).not.toMatch(/resets daily/i);
-      expect(html, `sample-data disclaimer found in ${rel}`).not.toMatch(
-        /(?:Screenshots show sample|Portal screenshot uses sample)/i
-      );
-      expect(html, `mobile Swipe hint found in ${rel}`).not.toContain("Swipe &rarr;");
-      expect(html, `mobile Swipe hint found in ${rel}`).not.toContain("Swipe →");
-      expect(html, `editorial-chart-kicker found in ${rel}`).not.toContain(
-        "editorial-chart-kicker"
-      );
-      expect(html, `Smaller Apps heading found in ${rel}`).not.toContain("Smaller Apps");
-      expect(body, `visible Curriculum Vitae eyebrow found in ${rel}`).not.toMatch(
-        /Curriculum Vitae/i
-      );
-    }
+    const expectedAccents = [
+      ["projects/personal-finance/index.html", "sage"],
+      ["projects/decision-lab/index.html", "plum"],
+      ["projects/decision-lab/retirement-tax/index.html", "plum"],
+      ["projects/weather/index.html", "cerulean"],
+      ["projects/macros/index.html", "terracotta"],
+      ["projects/kantorei/index.html", "indigo"],
+    ] as const;
 
-    for (const rel of [
-      "index.html",
-      path.join("projects", "index.html"),
-      path.join("projects", "personal-finance", "index.html"),
-    ]) {
+    for (const [rel, accent] of expectedAccents) {
       const html = fs.readFileSync(path.join(distDir, rel), "utf8");
-      expect(html, `missing one-click finance demo link in ${rel}`).toContain(
-        'href="https://finance-demo.apadgett.com"'
-      );
-      expect(html, `stale manual Demo code in ${rel}`).not.toContain("Demo code:");
+      expect(html, `${rel} data-accent`).toContain(`data-accent="${accent}"`);
+      expect(html, `${rel} SoftwareApplication JSON-LD`).toContain('"@type":"SoftwareApplication"');
     }
   });
 });

@@ -52,7 +52,38 @@ export function resolveTriggerImage(
   return { src, alt: img.alt };
 }
 
+function initGalleryViewToggle(): void {
+  const stage = document.querySelector<HTMLElement>("[data-gallery-stage]");
+  if (!stage) return;
+
+  const buttons = Array.from(stage.querySelectorAll<HTMLButtonElement>("[data-gallery-toggle]"));
+  if (buttons.length === 0) return;
+
+  const syncButtons = (active: "desktop" | "mobile"): void => {
+    for (const btn of buttons) {
+      const isSelected = btn.dataset.galleryToggle === active;
+      btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+    }
+  };
+
+  const isDesktopViewport =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(min-width: 768px)").matches
+      : true;
+  syncButtons(isDesktopViewport ? "desktop" : "mobile");
+
+  for (const btn of buttons) {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.galleryToggle === "mobile" ? "mobile" : "desktop";
+      stage.dataset.activeView = mode;
+      syncButtons(mode);
+    });
+  }
+}
+
 function initProjectLightbox(): void {
+  initGalleryViewToggle();
+
   const dialog = document.getElementById("screenshot-lightbox");
   const imgEl = document.getElementById("lightbox-img");
   const titleEl = document.getElementById("lightbox-title");
@@ -61,6 +92,7 @@ function initProjectLightbox(): void {
   const closeBtn = document.getElementById("lightbox-close");
   const prevBtn = document.getElementById("lightbox-prev");
   const nextBtn = document.getElementById("lightbox-next");
+  const modeToggleBtn = document.getElementById("lightbox-mode-toggle");
 
   if (
     !(dialog instanceof HTMLDialogElement) ||
@@ -91,6 +123,7 @@ function initProjectLightbox(): void {
     });
   }
 
+  let activeMode: "desktop" | "mobile" = "desktop";
   let activeList: LightboxItem[] = byMode.desktop;
   let activeIndex = 0;
   let lastTrigger: HTMLButtonElement | null = null;
@@ -106,15 +139,24 @@ function initProjectLightbox(): void {
     titleEl.textContent = item.title || "Screenshot preview";
     captionEl.textContent = item.caption;
     captionEl.classList.toggle("hidden", item.caption.length === 0);
-    counterEl.textContent = `${activeIndex + 1} / ${activeList.length}`;
+    const modeLabel = activeMode === "mobile" ? "Mobile" : "Desktop";
+    counterEl.textContent = `${modeLabel} · ${activeIndex + 1} / ${activeList.length}`;
     const hasMultiple = activeList.length > 1;
     prevBtn.classList.toggle("hidden", !hasMultiple);
     nextBtn.classList.toggle("hidden", !hasMultiple);
+
+    if (modeToggleBtn instanceof HTMLButtonElement) {
+      const otherMode = activeMode === "desktop" ? "mobile" : "desktop";
+      const hasOther = byMode[otherMode].length > 0;
+      modeToggleBtn.classList.toggle("hidden", !hasOther);
+      modeToggleBtn.textContent = otherMode === "mobile" ? "Mobile view" : "Desktop view";
+    }
   };
 
   const openAt = (mode: "desktop" | "mobile", index: number, opener: HTMLButtonElement): void => {
     const list = byMode[mode];
     if (list.length === 0) return;
+    activeMode = mode;
     activeList = list;
     activeIndex = ((index % list.length) + list.length) % list.length;
     lastTrigger = opener;
@@ -133,6 +175,18 @@ function initProjectLightbox(): void {
     activeIndex = (activeIndex + delta + activeList.length) % activeList.length;
     renderSlide();
   };
+
+  if (modeToggleBtn instanceof HTMLButtonElement) {
+    modeToggleBtn.addEventListener("click", () => {
+      const nextMode: "desktop" | "mobile" = activeMode === "desktop" ? "mobile" : "desktop";
+      const nextList = byMode[nextMode];
+      if (nextList.length === 0) return;
+      activeMode = nextMode;
+      activeList = nextList;
+      activeIndex = Math.min(activeIndex, nextList.length - 1);
+      renderSlide();
+    });
+  }
 
   prevBtn.addEventListener("click", () => step(-1));
   nextBtn.addEventListener("click", () => step(1));
