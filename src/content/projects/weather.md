@@ -5,7 +5,6 @@ summary: "Looks past vague '30% chance of rain' icons with a sky-reactive briefi
 accent: "cerulean"
 featured: true
 order: 3
-proofSignal: "Zero-login live app"
 liveUrl: "https://weather.apadgett.com/"
 liveLabel: "Try live"
 repoUrl: "https://github.com/padgett-andrew/weather"

@@ -1,6 +1,8 @@
 import type { ImageMetadata } from "astro";
 import designSpecimenDark from "../assets/projects/design-specimen-dark.webp";
 import designSpecimenLight from "../assets/projects/design-specimen-light.webp";
+import designSpecimenMobileDark from "../assets/projects/design-specimen-mobile-dark.webp";
+import designSpecimenMobileLight from "../assets/projects/design-specimen-mobile-light.webp";
 import financeDesktopAccountsDark from "../assets/projects/finance-desktop-accounts-dark.webp";
 import financeDesktopAccountsLight from "../assets/projects/finance-desktop-accounts-light.webp";
 import financeDesktopDecisionsDark from "../assets/projects/finance-desktop-decisions-dark.webp";
@@ -74,6 +76,14 @@ export const designSpecimenScreen: ProjectScreen = {
   darkSrc: designSpecimenDark,
   lightSrc: designSpecimenLight,
   alt: "@apadgett/design interactive specimen showing Dark and Light 50/50 split-screen surface ladder comparator and five signature mineral accents",
+};
+
+export const designSpecimenMobileScreen: ProjectScreen = {
+  title: "@apadgett/design Mobile Specimen",
+  caption: "Mobile view of the Dark and Light surface ladder and Mineral Blue controls.",
+  darkSrc: designSpecimenMobileDark,
+  lightSrc: designSpecimenMobileLight,
+  alt: "@apadgett/design mobile specimen showing Mineral Blue controls, warm surface tokens, and the Dark and Light parity comparator",
 };
 
 export const projectGalleries: Record<string, ProjectGallery> = {

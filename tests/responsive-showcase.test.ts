@@ -43,12 +43,44 @@ describe("Responsive showcase, phone framing, Desktop/Mobile toggle, LCP, and De
   it("renders responsive mobile phone frames, desktop screenshots, and Desktop/Mobile toggle across case studies", () => {
     for (const rel of ["index.html", "projects/index.html"]) {
       const html = readDist(rel);
+      expect(html, `${rel} unlayered mobile wrapper`).toContain("preview-mobile-only");
+      expect(html, `${rel} unlayered desktop wrapper`).toContain("preview-desktop-only");
       expect(html, `${rel} mobile container`).toContain("md:hidden");
       expect(html, `${rel} phone-frame`).toContain("phone-frame");
       expect(html, `${rel} phone-screen`).toContain("phone-screen");
       expect(html, `${rel} desktop container`).toMatch(/\bhidden\b[^"]*\bmd:(?:block|grid)\b/);
       expect(html, `${rel} screenshot-frame`).toContain("screenshot-frame");
     }
+
+    const homeHtml = readDist("index.html");
+    for (const [panelId, expectedMobileAsset] of [
+      ["finance", "finance-mobile-today-"],
+      ["weather", "weather-mobile-overview-"],
+      ["macros", "macros-mobile-today-"],
+    ] as const) {
+      const panelMatch = homeHtml.match(
+        new RegExp(
+          `<div[^>]*id="studio-panel-${panelId}"[^>]*>([\\s\\S]*?)<div[^>]*border-t border-border\\/50`,
+          "i"
+        )
+      );
+      expect(panelMatch, `missing studio-panel-${panelId} in index.html`).not.toBeNull();
+      const panelHtml = panelMatch![1] ?? "";
+      expect(panelHtml, `studio-panel-${panelId} mobile wrapper`).toContain("preview-mobile-only");
+      expect(panelHtml, `studio-panel-${panelId} phone frame`).toContain("phone-frame");
+      expect(panelHtml, `studio-panel-${panelId} mobile asset`).toContain(expectedMobileAsset);
+      expect(panelHtml, `studio-panel-${panelId} desktop wrapper`).toContain(
+        "preview-desktop-only"
+      );
+    }
+
+    const projectsHtml = readDist("projects/index.html");
+    expect(projectsHtml, "projects/index.html mobile design specimen").toContain(
+      "design-specimen-mobile-dark"
+    );
+    expect(projectsHtml, "projects/index.html mobile design specimen light").toContain(
+      "design-specimen-mobile-light"
+    );
 
     for (const slug of ["personal-finance", "kantorei", "macros", "weather"] as const) {
       const gallery = projectGalleries[slug];
@@ -75,10 +107,12 @@ describe("Responsive showcase, phone framing, Desktop/Mobile toggle, LCP, and De
     const appCss = readRepo("src/styles/app.css");
     const componentsIdx = appCss.indexOf("@layer components");
     const themeSwitchIdx = appCss.indexOf("/* Pure-CSS adaptive dark/light screenshot switching");
+    const previewSwitchIdx = appCss.indexOf(".preview-mobile-only");
     const gallerySwitchIdx = appCss.indexOf('[data-gallery-stage][data-active-view="auto"]');
-    expect(gallerySwitchIdx).toBeGreaterThan(componentsIdx);
+    expect(previewSwitchIdx).toBeGreaterThan(componentsIdx);
+    expect(previewSwitchIdx).toBeLessThan(gallerySwitchIdx);
     expect(gallerySwitchIdx).toBeLessThan(themeSwitchIdx);
-    expect(appCss.slice(componentsIdx, gallerySwitchIdx)).toContain("\n}\n");
+    expect(appCss.slice(componentsIdx, previewSwitchIdx)).toContain("\n}\n");
   });
 
   it("assigns fetchpriority=high to at most one primary visible image per HTML page (zero 4x LCP contention)", () => {

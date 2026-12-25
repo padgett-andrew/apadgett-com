@@ -5,11 +5,46 @@ import { projectGalleries } from "../data/project-screens";
 import "../styles/lab-shared.css";
 import AdaptiveScreenImage from "./AdaptiveScreenImage.astro";
 
-const financeHero =
-  projectGalleries["personal-finance"]?.desktop[1] ??
-  projectGalleries["personal-finance"]?.desktop[0];
-const weatherHero = projectGalleries.weather?.desktop[0];
-const macrosHero = projectGalleries.macros?.desktop[0];
+const studioAppPanels = [
+  {
+    id: "finance",
+    liveUrl: "https://finance-demo.apadgett.com/",
+    ariaLabel: "Open Household Finance live demo",
+    caseStudyHref: "/projects/personal-finance",
+    caption: "Two-partner accounts & WebAssembly retirement studio",
+    desktopScreen:
+      projectGalleries["personal-finance"]?.desktop[1] ??
+      projectGalleries["personal-finance"]?.desktop[0],
+    mobileScreen: projectGalleries["personal-finance"]?.mobile[0],
+    eager: true,
+    highPriority: true,
+    hidden: false,
+  },
+  {
+    id: "weather",
+    liveUrl: "https://weather.apadgett.com/",
+    ariaLabel: "Open Weather live app",
+    caseStudyHref: "/projects/weather",
+    caption: "122-member ensemble spread & live sandwiched radar",
+    desktopScreen: projectGalleries.weather?.desktop[0],
+    mobileScreen: projectGalleries.weather?.mobile[0],
+    eager: false,
+    highPriority: false,
+    hidden: true,
+  },
+  {
+    id: "macros",
+    liveUrl: "https://macros.apadgett.com/?demo=1",
+    ariaLabel: "Open Macros live demo",
+    caseStudyHref: "/projects/macros",
+    caption: "Flexible calorie band, protein floor & 21-day trends",
+    desktopScreen: projectGalleries.macros?.desktop[0],
+    mobileScreen: projectGalleries.macros?.mobile[0],
+    eager: false,
+    highPriority: false,
+    hidden: true,
+  },
+];
 
 const actual = decisionLabData.flagship.actual_burn_to;
 const pMakePct = actual.p_make.mean * 100;
@@ -155,149 +190,80 @@ const barX = (pct: number) => barPadL + (Math.max(0, Math.min(100, pct)) / 100) 
         </div>
       </div>
 
-      <!-- Panel 1: Household Finance (sole primary LCP hero image on homepage) -->
-      <div
-        id="studio-panel-finance"
-        role="tabpanel"
-        aria-labelledby="studio-tab-finance"
-        data-studio-panel="finance"
-      >
-        {
-          financeHero && (
-            <a
-              href="https://finance-demo.apadgett.com/"
-              target="_blank"
-              rel="noopener"
-              class="block aspect-[16/10] w-full overflow-hidden bg-bg"
-              aria-label="Open Household Finance live demo"
-            >
-              <AdaptiveScreenImage
-                screen={financeHero}
-                widths={[560, 880, 1200]}
-                sizes="(max-width: 1024px) 100vw, 580px"
-                loading="eager"
-                fetchpriority="high"
-                imgClass="h-full w-full object-cover object-top"
-              />
-            </a>
-          )
-        }
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/50 px-4 py-3 text-sm">
-          <p class="text-text-secondary">Two-partner accounts &amp; WebAssembly retirement studio</p>
-          <div class="flex items-center gap-4 font-medium">
-            <a
-              href="https://finance-demo.apadgett.com/"
-              target="_blank"
-              rel="noopener"
-              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
-            >
-              Try live &nearr;
-            </a>
-            <a
-              href="/projects/personal-finance"
-              class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
-            >
-              Case study &rarr;
-            </a>
+      <!-- Panels 1–3: Finance (primary LCP hero image), Weather, and Macros -->
+      {
+        studioAppPanels.map((panel) => (
+          <div
+            id={`studio-panel-${panel.id}`}
+            role="tabpanel"
+            aria-labelledby={`studio-tab-${panel.id}`}
+            data-studio-panel={panel.id}
+            hidden={panel.hidden || undefined}
+          >
+            {panel.mobileScreen && (
+              <div class="preview-mobile-only md:hidden">
+                <a
+                  href={panel.liveUrl}
+                  target="_blank"
+                  rel="noopener"
+                  class="flex justify-center bg-bg/80 px-6 py-5"
+                  aria-label={panel.ariaLabel}
+                >
+                  <div class="phone-frame phone-frame-interactive w-full max-w-[236px] sm:max-w-[260px]">
+                    <div class="phone-screen">
+                      <AdaptiveScreenImage
+                        screen={panel.mobileScreen}
+                        widths={[360, 520, 780]}
+                        sizes="(max-width: 767px) 236px, 260px"
+                        loading={panel.eager ? "eager" : "lazy"}
+                      />
+                    </div>
+                  </div>
+                </a>
+              </div>
+            )}
+            {panel.desktopScreen && (
+              <div class="preview-desktop-only hidden md:block">
+                <a
+                  href={panel.liveUrl}
+                  target="_blank"
+                  rel="noopener"
+                  class="block aspect-[16/10] w-full overflow-hidden bg-bg"
+                  aria-label={panel.ariaLabel}
+                >
+                  <AdaptiveScreenImage
+                    screen={panel.desktopScreen}
+                    widths={[560, 880, 1200]}
+                    sizes="(max-width: 1024px) 100vw, 580px"
+                    loading={panel.eager ? "eager" : "lazy"}
+                    fetchpriority={panel.highPriority ? "high" : undefined}
+                    imgClass="h-full w-full object-cover object-top"
+                  />
+                </a>
+              </div>
+            )}
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/50 px-4 py-3 text-sm">
+              <p class="text-text-secondary">{panel.caption}</p>
+              <div class="flex items-center gap-4 font-medium">
+                <a
+                  href={panel.liveUrl}
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+                >
+                  Try live &nearr;
+                </a>
+                <a
+                  href={panel.caseStudyHref}
+                  class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
+                >
+                  Case study &rarr;
+                </a>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-
-      <!-- Panel 2: Weather -->
-      <div
-        id="studio-panel-weather"
-        role="tabpanel"
-        aria-labelledby="studio-tab-weather"
-        data-studio-panel="weather"
-        hidden
-      >
-        {
-          weatherHero && (
-            <a
-              href="https://weather.apadgett.com/"
-              target="_blank"
-              rel="noopener"
-              class="block aspect-[16/10] w-full overflow-hidden bg-bg"
-              aria-label="Open Weather live app"
-            >
-              <AdaptiveScreenImage
-                screen={weatherHero}
-                widths={[560, 880, 1200]}
-                sizes="(max-width: 1024px) 100vw, 580px"
-                loading="lazy"
-                imgClass="h-full w-full object-cover object-top"
-              />
-            </a>
-          )
-        }
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/50 px-4 py-3 text-sm">
-          <p class="text-text-secondary">122-member ensemble spread &amp; live sandwiched radar</p>
-          <div class="flex items-center gap-4 font-medium">
-            <a
-              href="https://weather.apadgett.com/"
-              target="_blank"
-              rel="noopener"
-              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
-            >
-              Try live &nearr;
-            </a>
-            <a
-              href="/projects/weather"
-              class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
-            >
-              Case study &rarr;
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Panel 3: Macros -->
-      <div
-        id="studio-panel-macros"
-        role="tabpanel"
-        aria-labelledby="studio-tab-macros"
-        data-studio-panel="macros"
-        hidden
-      >
-        {
-          macrosHero && (
-            <a
-              href="https://macros.apadgett.com/?demo=1"
-              target="_blank"
-              rel="noopener"
-              class="block aspect-[16/10] w-full overflow-hidden bg-bg"
-              aria-label="Open Macros live edge demo"
-            >
-              <AdaptiveScreenImage
-                screen={macrosHero}
-                widths={[560, 880, 1200]}
-                sizes="(max-width: 1024px) 100vw, 580px"
-                loading="lazy"
-                imgClass="h-full w-full object-cover object-top"
-              />
-            </a>
-          )
-        }
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/50 px-4 py-3 text-sm">
-          <p class="text-text-secondary">Flexible calorie band &amp; instant edge demo</p>
-          <div class="flex items-center gap-4 font-medium">
-            <a
-              href="https://macros.apadgett.com/?demo=1"
-              target="_blank"
-              rel="noopener"
-              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
-            >
-              Try live &nearr;
-            </a>
-            <a
-              href="/projects/macros"
-              class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
-            >
-              Case study &rarr;
-            </a>
-          </div>
-        </div>
-      </div>
+        ))
+      }
 
       <!-- Panel 4: Live Interactive 2-Slider WASM Mini-Simulator -->
       <div

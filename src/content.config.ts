@@ -13,7 +13,6 @@ const projects = defineCollection({
       .default("blue"),
     featured: z.boolean().default(true),
     order: z.number().int().default(10),
-    proofSignal: z.string().optional(),
     liveUrl: z.url().optional(),
     liveLabel: z.string().optional(),
     portalDemoUrl: z.url().optional(),

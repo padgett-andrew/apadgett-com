@@ -203,8 +203,7 @@
   }
 
   /* Semantic mineral accent dots */
-  .mineral-dot-blue,
-  .mineral-dot-indigo {
+  .mineral-dot-blue {
     background: var(--pd-color-blue-solid, var(--color-blue));
   }
 
@@ -247,6 +246,25 @@
     width: auto;
     max-width: 100%;
     object-fit: contain;
+  }
+}
+
+/* Viewport-switched app preview frames (unlayered so utilities cannot override display: none) */
+.preview-mobile-only {
+  display: block;
+}
+
+.preview-desktop-only {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .preview-mobile-only {
+    display: none;
+  }
+
+  .preview-desktop-only {
+    display: block;
   }
 }
 

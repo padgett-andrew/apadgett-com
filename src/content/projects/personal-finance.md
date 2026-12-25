@@ -5,7 +5,6 @@ summary: "Built to solve two gaps in consumer finance apps: tracking joint and i
 accent: "sage"
 featured: true
 order: 1
-proofSignal: "Instant sandbox"
 liveUrl: "https://finance-demo.apadgett.com/"
 liveLabel: "Try live"
 ---

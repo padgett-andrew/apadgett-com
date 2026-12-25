@@ -13,16 +13,6 @@ const { project, headingLevel = "h3", eager = false } = Astro.props;
 const { data, id } = project;
 const Heading = headingLevel;
 const gallery = projectGalleries[id];
-
-const DOT_CLASS_BY_ACCENT: Record<string, string> = {
-  blue: "mineral-dot-blue",
-  indigo: "mineral-dot-blue",
-  sage: "mineral-dot-sage",
-  plum: "mineral-dot-plum",
-  cerulean: "mineral-dot-cerulean",
-  terracotta: "mineral-dot-terracotta",
-};
-const dotClass = DOT_CLASS_BY_ACCENT[data.accent] ?? "mineral-dot-blue";
 ---
 
 <article class="tonal-panel tonal-panel-interactive flex flex-col overflow-hidden">
@@ -33,36 +23,40 @@ const dotClass = DOT_CLASS_BY_ACCENT[data.accent] ?? "mineral-dot-blue";
         class="block bg-surface-elevated/40"
         aria-label={`View ${data.title} case study and screenshots`}
       >
-        <div class="grid grid-cols-2 items-start gap-3 px-4 pt-5 pb-4 md:hidden">
-          {gallery.mobile.slice(0, 2).map((screen, idx) => (
-            <div
-              class:list={[
-                "phone-frame phone-frame-interactive mx-auto w-full max-w-[210px]",
-                idx === 1 && "mt-4",
-              ]}
-            >
-              <div class="phone-screen">
-                <AdaptiveScreenImage
-                  screen={screen}
-                  widths={[320, 480, 780]}
-                  sizes="(max-width: 767px) 42vw, 210px"
-                  loading="lazy"
-                />
+        <div class="preview-mobile-only md:hidden">
+          <div class="grid grid-cols-2 items-start gap-3 px-4 pt-5 pb-4">
+            {gallery.mobile.slice(0, 2).map((screen, idx) => (
+              <div
+                class:list={[
+                  "phone-frame phone-frame-interactive mx-auto w-full max-w-[210px]",
+                  idx === 1 && "mt-4",
+                ]}
+              >
+                <div class="phone-screen">
+                  <AdaptiveScreenImage
+                    screen={screen}
+                    widths={[320, 480, 780]}
+                    sizes="(max-width: 767px) 42vw, 210px"
+                    loading={eager && idx === 0 ? "eager" : "lazy"}
+                  />
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
         {gallery.desktop[0] && (
-          <div class="hidden aspect-[16/10] w-full overflow-hidden bg-bg md:block">
-            <AdaptiveScreenImage
-              screen={gallery.desktop[0]}
-              widths={[480, 760, 1080]}
-              sizes="(max-width: 1024px) 50vw, 480px"
-              loading={eager ? "eager" : "lazy"}
-              fetchpriority={eager ? "high" : undefined}
-              imgClass="h-full w-full object-cover object-top"
-            />
+          <div class="preview-desktop-only hidden md:block">
+            <div class="aspect-[16/10] w-full overflow-hidden bg-bg">
+              <AdaptiveScreenImage
+                screen={gallery.desktop[0]}
+                widths={[480, 760, 1080]}
+                sizes="(max-width: 1024px) 50vw, 480px"
+                loading={eager ? "eager" : "lazy"}
+                fetchpriority={eager ? "high" : undefined}
+                imgClass="h-full w-full object-cover object-top"
+              />
+            </div>
           </div>
         )}
       </a>
@@ -75,18 +69,6 @@ const dotClass = DOT_CLASS_BY_ACCENT[data.accent] ?? "mineral-dot-blue";
         {data.title}
       </a>
     </Heading>
-
-    {
-      data.proofSignal && (
-        <p class="mt-1.5 flex items-center gap-2 text-xs font-medium text-muted">
-          <span
-            class:list={["inline-block h-2 w-2 shrink-0 rounded-full", dotClass]}
-            aria-hidden="true"
-          />
-          {data.proofSignal}
-        </p>
-      )
-    }
 
     <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
       {data.summary}

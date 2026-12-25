@@ -5,7 +5,6 @@ summary: "A public concert website and tablet-friendly singer portal powered by 
 accent: "blue"
 featured: false
 order: 5
-proofSignal: "Live nonprofit & demo portal"
 liveUrl: "https://kantoreimn.org"
 liveLabel: "Live site"
 portalDemoUrl: "https://demo.kantorei.apadgett.com/portal"
