@@ -15,14 +15,14 @@ const Heading = headingLevel;
 const gallery = projectGalleries[id];
 
 const DOT_CLASS_BY_ACCENT: Record<string, string> = {
-  indigo: "mineral-dot-indigo",
-  blue: "mineral-dot-indigo",
+  blue: "mineral-dot-blue",
+  indigo: "mineral-dot-blue",
   sage: "mineral-dot-sage",
   plum: "mineral-dot-plum",
   cerulean: "mineral-dot-cerulean",
   terracotta: "mineral-dot-terracotta",
 };
-const dotClass = DOT_CLASS_BY_ACCENT[data.accent] ?? "mineral-dot-indigo";
+const dotClass = DOT_CLASS_BY_ACCENT[data.accent] ?? "mineral-dot-blue";
 ---
 
 <article class="tonal-panel tonal-panel-interactive flex flex-col overflow-hidden">

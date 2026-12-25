@@ -18,14 +18,14 @@ const isDecisionLab = id === "decision-lab";
 const gallery = projectGalleries[id];
 
 const DOT_CLASS_BY_ACCENT: Record<string, string> = {
-  indigo: "mineral-dot-indigo",
-  blue: "mineral-dot-indigo",
+  blue: "mineral-dot-blue",
+  indigo: "mineral-dot-blue",
   sage: "mineral-dot-sage",
   plum: "mineral-dot-plum",
   cerulean: "mineral-dot-cerulean",
   terracotta: "mineral-dot-terracotta",
 };
-const dotClass = DOT_CLASS_BY_ACCENT[data.accent] ?? "mineral-dot-indigo";
+const dotClass = DOT_CLASS_BY_ACCENT[data.accent] ?? "mineral-dot-blue";
 ---
 
 <article class="grid items-center gap-7 border-t border-border/60 pt-9 lg:grid-cols-12 lg:gap-10 lg:pt-12">

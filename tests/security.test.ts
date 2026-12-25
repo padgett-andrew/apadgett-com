@@ -415,7 +415,7 @@ describe("Static build CSP & privacy invariants", () => {
 
   it("applies per-project mineral data-accent rooms and emits SoftwareApplication JSON-LD", () => {
     const homeHtml = fs.readFileSync(path.join(distDir, "index.html"), "utf8");
-    expect(homeHtml).toContain('data-accent="indigo"');
+    expect(homeHtml).toContain('data-accent="blue"');
 
     const expectedAccents = [
       ["projects/personal-finance/index.html", "sage"],
@@ -423,7 +423,7 @@ describe("Static build CSP & privacy invariants", () => {
       ["projects/decision-lab/retirement-tax/index.html", "plum"],
       ["projects/weather/index.html", "cerulean"],
       ["projects/macros/index.html", "terracotta"],
-      ["projects/kantorei/index.html", "indigo"],
+      ["projects/kantorei/index.html", "blue"],
     ] as const;
 
     for (const [rel, accent] of expectedAccents) {

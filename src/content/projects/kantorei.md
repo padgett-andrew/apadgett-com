@@ -2,7 +2,7 @@
 title: "Kantorei"
 subtitle: "Public concert site and singer portal for a 501(c)(3) chamber choir"
 summary: "A public concert website and tablet-friendly singer portal powered by the choir's existing Google Sheet and Shared Drive at $0 recurring hosting cost, paired with a fail-closed public portal demo."
-accent: "indigo"
+accent: "blue"
 featured: false
 order: 5
 proofSignal: "Live nonprofit & demo portal"

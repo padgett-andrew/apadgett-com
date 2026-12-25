@@ -88,8 +88,8 @@ export function getStudyOgMetrics(): StudyOgMetrics {
   };
 }
 
-export function resolveOgPalette(accent: OgAccent = "indigo"): ResolvedOgPalette {
-  const key: AccentName = accent === "accent" ? "indigo" : accent;
+export function resolveOgPalette(accent: OgAccent = "blue"): ResolvedOgPalette {
+  const key: AccentName = accent === "accent" ? "blue" : accent;
   const mineral = DARK.minerals[key];
   const glow = DARK.glows[key];
   return {
