@@ -5,7 +5,6 @@ summary: "Tracks a daily protein floor, a flexible ±10% calorie band, smoothed 
 accent: "terracotta"
 featured: true
 order: 4
-proofSignal: "Instant edge demo"
 liveUrl: "https://macros.apadgett.com/?demo=1"
 liveLabel: "Try live"
 ---

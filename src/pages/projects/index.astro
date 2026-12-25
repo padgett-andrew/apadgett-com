@@ -4,7 +4,7 @@ import AdaptiveScreenImage from "../../components/AdaptiveScreenImage.astro";
 import ClientShowcase from "../../components/ClientShowcase.astro";
 import DecisionLabHub from "../../components/DecisionLabHub.astro";
 import ProjectCompactCard from "../../components/ProjectCompactCard.astro";
-import { designSpecimenScreen } from "../../data/project-screens";
+import { designSpecimenMobileScreen, designSpecimenScreen } from "../../data/project-screens";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 const allProjects = (await getCollection("projects")).sort(
@@ -144,14 +144,30 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
           class="block border-b border-border/60 bg-bg"
           aria-label="Open @apadgett/design live specimen"
         >
-          <div class="aspect-[16/10] w-full overflow-hidden">
-            <AdaptiveScreenImage
-              screen={designSpecimenScreen}
-              widths={[400, 680]}
-              sizes="(max-width: 1024px) 100vw, 320px"
-              loading="lazy"
-              imgClass="h-full w-full object-cover object-top"
-            />
+          <div class="preview-mobile-only md:hidden">
+            <div class="flex justify-center bg-surface-elevated/40 px-6 py-5">
+              <div class="phone-frame phone-frame-interactive w-full max-w-[220px]">
+                <div class="phone-screen">
+                  <AdaptiveScreenImage
+                    screen={designSpecimenMobileScreen}
+                    widths={[320, 480, 780]}
+                    sizes="(max-width: 767px) 220px, 220px"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="preview-desktop-only hidden md:block">
+            <div class="aspect-[16/10] w-full overflow-hidden">
+              <AdaptiveScreenImage
+                screen={designSpecimenScreen}
+                widths={[400, 680]}
+                sizes="(max-width: 1024px) 100vw, 320px"
+                loading="lazy"
+                imgClass="h-full w-full object-cover object-top"
+              />
+            </div>
           </div>
           <div class="grid grid-cols-5 gap-1.5 bg-surface-sunken/80 px-3 py-2" aria-hidden="true">
             <span class="h-1.5 rounded-[3px] mineral-dot-blue" />

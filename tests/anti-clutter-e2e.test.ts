@@ -133,17 +133,17 @@ describe("Anti-clutter & editorial hygiene", () => {
         /—\s*(?:Finance|Weather|Fitness|Nonprofit|Decision Science)\b/i
       );
       expect(frontmatter(readRepo(`src/content/projects/${slug}.md`)), slug).not.toMatch(
-        /^(?:category|timeframe|demoNote|privacyNote|demoCode)\s*:/m
+        /^(?:category|timeframe|demoNote|privacyNote|demoCode|proofSignal)\s*:/m
       );
     }
 
     expect(fs.existsSync(path.join(rootDir, "src", "lib", "project-ui.ts"))).toBe(false);
     expect(readRepo("src/content.config.ts")).not.toMatch(
-      /\b(?:category|timeframe|demoNote|privacyNote|demoCode)\b/
+      /\b(?:category|timeframe|demoNote|privacyNote|demoCode|proofSignal)\b/
     );
   });
 
-  it("strips boilerplate disclaimers, swipe hints, duplicate RSS, filler eyebrows, dead Demo code, and codenames", () => {
+  it("strips boilerplate disclaimers, proof-signal pills, swipe hints, duplicate RSS, filler eyebrows, dead Demo code, and codenames", () => {
     const banned = [
       /sample\s+household/i,
       /resets\s+daily/i,
@@ -151,6 +151,11 @@ describe("Anti-clutter & editorial hygiene", () => {
       /Portal screenshot uses sample choir data/i,
       /Screenshots show sample demo data/i,
       /Warm Midnight Sanctuary|Alabaster Linen/i,
+      /\bInstant sandbox\b/i,
+      /\bZero-login live app\b/i,
+      /\bInstant edge demo\b/i,
+      /\bInteractive WASM lab\b/i,
+      /\bLive nonprofit & demo portal\b/i,
     ];
     for (const rel of ALL_HTML_PAGES) {
       const html = readDist(rel);

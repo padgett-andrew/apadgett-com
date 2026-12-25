@@ -148,7 +148,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: project.data.title,
           description: project.data.summary,
-          meta: project.data.proofSignal ?? profile.location,
+          meta: profile.location,
           accent: project.data.accent as OgAccent,
           previewImagePath: preview.path,
           previewLabel: preview.label,

@@ -5,7 +5,6 @@ summary: "Four interactive browser simulators powered by a shared Rust and WebAs
 accent: "plum"
 featured: true
 order: 2
-proofSignal: "Interactive WASM lab"
 repoUrl: "https://github.com/padgett-andrew/decision-lab"
 ---
 
