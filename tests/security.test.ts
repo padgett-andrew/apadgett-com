@@ -178,7 +178,18 @@ describe("Static build CSP & privacy invariants", () => {
     expect(fs.existsSync(path.join(distDir, "_headers"))).toBe(true);
     expect(fs.existsSync(path.join(distDir, "_redirects"))).toBe(true);
     const redirects = fs.readFileSync(path.join(distDir, "_redirects"), "utf8");
-    expect(redirects).toContain("https://www.apadgett.com/* https://apadgett.com/:splat 301");
+    const redirectLines = redirects
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith("#"));
+    expect(redirectLines.length).toBeGreaterThanOrEqual(4);
+    for (const line of redirectLines) {
+      const source = line.split(/\s+/)[0] ?? "";
+      expect(
+        source.startsWith("/"),
+        `Cloudflare Workers _redirects requires relative source URLs (got: ${line})`
+      ).toBe(true);
+    }
     expect(redirects).toContain("/projects/sports-decision-lab /projects/decision-lab 301");
     expect(redirects).toContain(
       "/writing/nfl-fourth-down-gray-zone /writing/invert-the-burden-of-proof 301"
