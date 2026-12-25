@@ -1,11 +1,5 @@
 @import "tailwindcss";
 @import "@apadgett/design/all.css";
-@import "./prose.css";
-@import "./editorial-visuals.css";
-@import "./sports-lab.css";
-@import "./screening-lab.css";
-@import "./spia-lab.css";
-@import "./retirement-lab.css";
 
 @layer base {
   html,
@@ -145,22 +139,90 @@
     }
   }
 
-  /* Pure-CSS adaptive dark/light screenshot switching following the site theme */
-  .theme-img-dark {
-    display: block;
+  @media (min-width: 1024px) {
+    .mobile-snap-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
-  .theme-img-light {
-    display: none;
+  /* Segmented control track & buttons (Studio Window + Gallery Toggle) */
+  .seg-track {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--pd-radius-control, 10px);
+    background: var(--color-surface-sunken);
+    border: 1px solid var(--color-border);
   }
 
-  html.light .theme-img-dark {
-    display: none;
+  .seg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.4rem 0.75rem;
+    border-radius: calc(var(--pd-radius-control, 10px) - 2px);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color 0.16s ease,
+      color 0.16s ease,
+      border-color 0.16s ease,
+      box-shadow 0.16s ease;
   }
 
-  html.light .theme-img-light {
-    display: block;
+  .seg-btn:hover {
+    color: var(--color-text);
   }
+
+  .seg-btn[aria-selected="true"],
+  .seg-btn[aria-pressed="true"] {
+    background: var(--color-surface-raised);
+    border-color: var(--color-border-strong);
+    color: var(--color-text);
+    box-shadow: 0 1px 3px color-mix(in srgb, black 14%, transparent);
+  }
+
+  html.light .seg-btn[aria-selected="true"],
+  html.light .seg-btn[aria-pressed="true"] {
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--color-text) 10%, transparent);
+  }
+
+  @media (min-width: 640px) {
+    .seg-btn {
+      min-height: 36px;
+      padding: 0.35rem 0.75rem;
+    }
+  }
+
+  /* Semantic mineral accent dots */
+  .mineral-dot-indigo {
+    background: var(--pd-color-indigo-solid, var(--color-indigo));
+  }
+
+  .mineral-dot-sage {
+    background: var(--pd-color-sage-solid, var(--color-sage));
+  }
+
+  .mineral-dot-plum {
+    background: var(--pd-color-plum-solid, var(--color-plum));
+  }
+
+  .mineral-dot-cerulean {
+    background: var(--pd-color-cerulean-solid, var(--color-cerulean));
+  }
+
+  .mineral-dot-terracotta {
+    background: var(--pd-color-terracotta-solid, var(--color-terracotta));
+  }
+
   /* Native <dialog> screenshot lightbox (strict CSP, semantic tokens only) */
   .lightbox-dialog {
     margin: auto;
@@ -187,6 +249,58 @@
   }
 }
 
+/* Attribute-driven Desktop | Mobile gallery switcher (unlayered so utilities cannot override) */
+[data-gallery-stage][data-active-view="auto"] [data-gallery-panel="mobile"] {
+  display: block;
+}
+
+[data-gallery-stage][data-active-view="auto"] [data-gallery-panel="desktop"] {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  [data-gallery-stage][data-active-view="auto"] [data-gallery-panel="mobile"] {
+    display: none;
+  }
+
+  [data-gallery-stage][data-active-view="auto"] [data-gallery-panel="desktop"] {
+    display: grid;
+  }
+}
+
+[data-gallery-stage][data-active-view="desktop"] [data-gallery-panel="mobile"] {
+  display: none;
+}
+
+[data-gallery-stage][data-active-view="desktop"] [data-gallery-panel="desktop"] {
+  display: grid;
+}
+
+[data-gallery-stage][data-active-view="mobile"] [data-gallery-panel="desktop"] {
+  display: none;
+}
+
+[data-gallery-stage][data-active-view="mobile"] [data-gallery-panel="mobile"] {
+  display: block;
+}
+
+/* Pure-CSS adaptive dark/light screenshot switching (unlayered to beat Tailwind base/utilities) */
+.theme-img-dark {
+  display: block;
+}
+
+.theme-img-light {
+  display: none;
+}
+
+html.light .theme-img-dark {
+  display: none;
+}
+
+html.light .theme-img-light {
+  display: block;
+}
+
 /* Theme toggle icon visibility without inline styles */
 .theme-icon-sun {
   display: block;
@@ -206,7 +320,8 @@ html.light .theme-icon-moon {
 
 @media (prefers-reduced-motion: reduce) {
   .screenshot-frame,
-  .phone-frame {
+  .phone-frame,
+  .seg-btn {
     transition: none;
   }
 

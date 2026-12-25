@@ -4,16 +4,37 @@ import AdaptiveScreenImage from "../../components/AdaptiveScreenImage.astro";
 import DecisionLabHub from "../../components/DecisionLabHub.astro";
 import { projectGalleries } from "../../data/project-screens";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import "../../styles/prose.css";
 
 const RELATED_ESSAYS: Record<string, { href: string; label: string }> = {
-  kantorei: {
-    href: "/writing/rebuilding-kantorei",
-    label: "Read the case study essay",
+  "personal-finance": {
+    href: "/writing/building-production-software-with-ai-agents",
+    label: "Read how I govern AI agents across repos",
   },
   "decision-lab": {
     href: "/writing/invert-the-burden-of-proof",
     label: "Read Invert the Burden of Proof",
   },
+  weather: {
+    href: "/writing/building-production-software-with-ai-agents",
+    label: "Read how I govern AI agents across repos",
+  },
+  macros: {
+    href: "/writing/zero-port-self-hosting-and-mechanical-dr",
+    label: "Read Zero-Port Self-Hosting & Mechanical DR",
+  },
+  kantorei: {
+    href: "/writing/rebuilding-kantorei",
+    label: "Read Rebuilding Kantorei",
+  },
+};
+
+const APP_CATEGORIES: Record<string, string> = {
+  "personal-finance": "FinanceApplication",
+  "decision-lab": "EducationalApplication",
+  weather: "WeatherApplication",
+  macros: "HealthApplication",
+  kantorei: "LifestyleApplication",
 };
 
 export async function getStaticPaths() {
@@ -36,6 +57,7 @@ const isDecisionLab = id === "decision-lab";
 const gallery = projectGalleries[id];
 const galleryLabel = isDecisionLab ? "Decision Lab studies" : "Product screenshots";
 const relatedEssay = RELATED_ESSAYS[id];
+const appUrl = data.liveUrl ?? `https://apadgett.com/projects/${id}`;
 ---
 
 <BaseLayout
@@ -43,6 +65,14 @@ const relatedEssay = RELATED_ESSAYS[id];
   description={data.summary}
   ogImage={`/og/projects/${id}.png`}
   ogImageAlt={`${data.title} — case study by Andrew Padgett`}
+  accent={data.accent}
+  softwareApp={{
+    name: data.title,
+    description: data.summary,
+    url: appUrl,
+    applicationCategory: APP_CATEGORIES[id] ?? "WebApplication",
+    codeRepository: data.repoUrl,
+  }}
 >
   <article>
     <a
@@ -63,11 +93,16 @@ const relatedEssay = RELATED_ESSAYS[id];
       </p>
 
       {
-        (data.liveUrl || data.repoUrl) && (
+        (data.liveUrl || data.portalDemoUrl || data.repoUrl) && (
           <div class="mt-6 flex flex-wrap items-center gap-3">
             {data.liveUrl && (
               <a href={data.liveUrl} target="_blank" rel="noopener" class="btn-primary">
-                {data.liveLabel ?? "Live site"} &nearr;
+                {data.liveLabel ?? "Try live"} &nearr;
+              </a>
+            )}
+            {data.portalDemoUrl && (
+              <a href={data.portalDemoUrl} target="_blank" rel="noopener" class="btn-secondary">
+                {data.portalDemoLabel ?? "Try portal demo"} &nearr;
               </a>
             )}
             {data.repoUrl && (
@@ -83,17 +118,6 @@ const relatedEssay = RELATED_ESSAYS[id];
           </div>
         )
       }
-
-      {
-        data.demoCode && (
-          <p class="mt-4 text-xs text-muted">
-            Demo code:{" "}
-            <code class="rounded bg-surface-elevated px-1.5 py-0.5 font-mono font-semibold text-text">
-              {data.demoCode}
-            </code>
-          </p>
-        )
-      }
     </header>
 
     <!-- Visual Product Gallery or Interactive Showcase -->
@@ -102,10 +126,34 @@ const relatedEssay = RELATED_ESSAYS[id];
         isDecisionLab ? (
           <DecisionLabHub />
         ) : gallery ? (
-          <>
-            <div class="md:hidden">
+          <div data-gallery-stage data-active-view="auto">
+            {gallery.desktop.length > 0 && gallery.mobile.length > 0 && (
+              <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div class="seg-track" role="group" aria-label="Screenshot viewport">
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    data-gallery-toggle="desktop"
+                    aria-pressed="true"
+                  >
+                    Desktop
+                  </button>
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    data-gallery-toggle="mobile"
+                    aria-pressed="false"
+                  >
+                    Mobile
+                  </button>
+                </div>
+                <p class="text-xs text-muted">Select any screen to inspect full size</p>
+              </div>
+            )}
+
+            <div data-gallery-panel="mobile">
               <div class="mobile-snap-row">
-                {gallery.mobile.map((screen, idx) => (
+                {gallery.mobile.map((screen) => (
                   <figure class="mobile-snap-item flex flex-col items-center">
                     <div class="phone-frame w-full max-w-[290px]">
                       <div class="phone-screen">
@@ -122,8 +170,7 @@ const relatedEssay = RELATED_ESSAYS[id];
                             screen={screen}
                             widths={[360, 560, 780]}
                             sizes="(max-width: 640px) 82vw, 290px"
-                            loading={idx === 0 ? "eager" : "lazy"}
-                            fetchpriority={idx === 0 ? "high" : undefined}
+                            loading="lazy"
                           />
                         </button>
                       </div>
@@ -139,7 +186,7 @@ const relatedEssay = RELATED_ESSAYS[id];
               </div>
             </div>
 
-            <div class="hidden gap-6 md:grid md:grid-cols-2">
+            <div data-gallery-panel="desktop" class="grid-cols-1 gap-6 md:grid-cols-2">
               {gallery.desktop.map((screen, idx) => (
                 <figure>
                   <div class="screenshot-frame">
@@ -170,7 +217,7 @@ const relatedEssay = RELATED_ESSAYS[id];
                 </figure>
               ))}
             </div>
-          </>
+          </div>
         ) : null
       }
     </section>
@@ -244,7 +291,17 @@ const relatedEssay = RELATED_ESSAYS[id];
             </h2>
             <p id="lightbox-counter" aria-live="polite" class="num text-xs text-muted" />
           </div>
-          <div class="flex shrink-0 items-center gap-2">
+          <div class="flex shrink-0 flex-wrap items-center gap-2">
+            {gallery.desktop.length > 0 && gallery.mobile.length > 0 && (
+              <button
+                type="button"
+                id="lightbox-mode-toggle"
+                class="btn-secondary min-h-[44px] px-3 py-1.5 text-xs"
+                aria-label="Switch between desktop and mobile screenshots"
+              >
+                View Mobile
+              </button>
+            )}
             <button
               type="button"
               id="lightbox-prev"

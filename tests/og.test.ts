@@ -2,7 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { SANCTUARY_TOKENS } from "@apadgett/design/tokens";
 import { describe, expect, it } from "vitest";
+import nflBundle from "../src/data/decision-lab-nfl.json";
+import screeningBundle from "../src/data/decision-lab-screening.json";
+import spiaBundle from "../src/data/decision-lab-spia.json";
 import { type OgAccent, renderOgPng, renderOgSvg } from "../src/lib/og-image";
+import { getStudyOgMetrics } from "../src/lib/og-visuals";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(rootDir, "dist");
@@ -75,6 +79,7 @@ describe("Build-time OpenGraph PNG generator", () => {
 
     const accents: ReadonlyArray<OgAccent> = [
       "accent",
+      "indigo",
       "blue",
       "sage",
       "plum",
@@ -94,11 +99,72 @@ describe("Build-time OpenGraph PNG generator", () => {
     });
   });
 
+  it("composites a real product UI thumbnail onto 1200x630 OG PNG cards via Sharp", async () => {
+    const assetsDir = path.join(rootDir, "src", "assets", "projects");
+    const sampleAsset = fs
+      .readdirSync(assetsDir)
+      .find((f) => f.endsWith(".webp") || f.endsWith(".png"));
+    expect(sampleAsset, "expected at least one project screenshot asset").toBeTruthy();
+    const previewImagePath = path.join(assetsDir, sampleAsset!);
+
+    const [plainPng, visualPng] = await Promise.all([
+      renderOgPng({
+        title: "Household Finance",
+        description: "Two-partner budgeting and look-through portfolio analytics.",
+        accent: "sage",
+      }),
+      renderOgPng({
+        title: "Household Finance",
+        description: "Two-partner budgeting and look-through portfolio analytics.",
+        accent: "sage",
+        previewImagePath,
+        previewLabel: "finance-demo.apadgett.com",
+      }),
+    ]);
+
+    assertValidOgPng(plainPng, "plain OG PNG");
+    assertValidOgPng(visualPng, "visual thumbnail OG PNG");
+    expect(visualPng.equals(plainPng)).toBe(false);
+  });
+
+  it("derives Study 01-03 OG visual metrics directly from live Decision Lab JSON bundles", async () => {
+    const metrics = getStudyOgMetrics();
+    const nflActual = nflBundle.flagship.actual_burn_to;
+    const mriSingle = screeningBundle.presets.find((p) => p.id === "whole_body_mri")!.cohort_1000
+      .single_test;
+    const spiaPreset = spiaBundle.presets.find((p) => p.id === "healthy_retiree_65")!;
+    const spiaObserved = spiaBundle.puzzle_waterfall.find(
+      (s) => s.step_id === "observed_market_uptake"
+    )!;
+
+    expect(metrics.nfl.pMakePct).toBeCloseTo(nflActual.p_make.mean * 100, 6);
+    expect(metrics.nfl.breakevenPct).toBeCloseTo(nflActual.ewpa.breakeven_burn_to_pct, 6);
+    expect(metrics.nfl.winImpactPct).toBeCloseTo(Math.abs(nflActual.ewpa.kick_vs_punt_pct), 6);
+    expect(metrics.screening.ppvPct).toBeCloseTo(mriSingle.ppv * 100, 6);
+    expect(metrics.screening.fp).toBe(Math.round(mriSingle.fp));
+    expect(metrics.screening.tp).toBe(Math.round(mriSingle.tp));
+    expect(metrics.spia.observedPct).toBeCloseTo(spiaObserved.optimal_annuity_share * 100, 6);
+    expect(metrics.spia.optimalPct).toBe(
+      Math.round(spiaPreset.optimal.optimal_annuity_share * 100)
+    );
+    expect(metrics.spia.gainPct).toBeCloseTo((spiaPreset.optimal.aew_optimal - 1) * 100, 6);
+
+    for (const visualKind of ["nfl", "screening", "spia", "infra"] as const) {
+      const svg = await renderOgSvg({
+        title: "Decision Lab",
+        description: "Models.",
+        accent: "plum",
+        visualKind,
+      });
+      expect(svg.startsWith("<svg") && svg.endsWith("</svg>"), visualKind).toBe(true);
+    }
+  });
+
   it("falls back to profile.location for whitespace-only meta and trims/clamps padded custom meta", async () => {
     const baseInput = {
       title: "Household Finance",
       description: "Two-partner budgeting and look-through portfolio analytics.",
-      accent: "blue" as const,
+      accent: "indigo" as const,
     };
     const longPaddedMeta = `  ${Array.from({ length: 14 }, () => "minneapolis").join(" ")}  `;
     const expectedClampedMeta = `${Array.from({ length: 5 }, () => "minneapolis").join(" ")}…`;
@@ -125,8 +191,8 @@ describe("Build-time OpenGraph PNG generator", () => {
       renderOgSvg({ ...baseInput, meta: "  Custom Meta  " }),
       renderOgSvg({ ...baseInput, meta: longPaddedMeta }),
       renderOgSvg({ ...baseInput, meta: expectedClampedMeta }),
-      renderOgSvg({ title: "Test", description: "", meta: "   ", accent: "blue" }),
-      renderOgSvg({ title: "Test", description: "", meta: "Minneapolis, MN", accent: "blue" }),
+      renderOgSvg({ title: "Test", description: "", meta: "   ", accent: "indigo" }),
+      renderOgSvg({ title: "Test", description: "", meta: "Minneapolis, MN", accent: "indigo" }),
     ]);
 
     expect(svgOmitted).toBe(svgDefault);
@@ -149,7 +215,7 @@ describe("Build-time OpenGraph PNG generator", () => {
 
   it("wires valid 1200x630 OG PNG cards and summary_large_image onto every built HTML page", () => {
     const htmlFiles = collectHtmlFiles(distDir);
-    expect(htmlFiles.length).toBeGreaterThanOrEqual(15);
+    expect(htmlFiles.length).toBeGreaterThanOrEqual(19);
 
     const verifiedImages = new Set<string>();
 
@@ -182,6 +248,6 @@ describe("Build-time OpenGraph PNG generator", () => {
       }
     }
 
-    expect(verifiedImages.size).toBe(17);
+    expect(verifiedImages.size).toBe(18);
   });
 });

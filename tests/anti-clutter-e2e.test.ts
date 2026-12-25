@@ -12,16 +12,17 @@ const DEMO_PAGES = ["index.html", "projects/index.html", "projects/personal-fina
 const INDEX_PAGES = ["index.html", "projects/index.html", "cv/index.html"];
 const PROJECTS = [
   ["personal-finance", "Household Finance"],
-  ["kantorei", "Kantorei"],
   ["decision-lab", "Decision Lab"],
+  ["weather", "Weather"],
   ["macros", "Macros"],
-  ["weather", "Minneapolis Weather"],
+  ["kantorei", "Kantorei"],
 ] as const;
 const ESSAYS = [
   "building-production-software-with-ai-agents",
   "creative-destruction-and-ai",
   "invert-the-burden-of-proof",
   "rebuilding-kantorei",
+  "zero-port-self-hosting-and-mechanical-dr",
 ] as const;
 const STUDY_SLUGS = DECISION_LAB_STUDIES.map((s) => s.slug);
 const ALL_HTML_PAGES = [
@@ -103,9 +104,9 @@ const findTailwindPills = (fragment: string) =>
 
 describe("Anti-clutter & editorial hygiene", () => {
   it("omits category pills, pre-heading tags, dead frontmatter fields, and stale project-ui module", () => {
-    for (const [rel, headingTag] of [
-      ["index.html", /<h3\b/i],
-      ["projects/index.html", /<h2\b/i],
+    for (const [rel, headingTag, expectedArticles] of [
+      ["index.html", /<h3\b/i, 5],
+      ["projects/index.html", /<h3\b/i, 4],
     ] as const) {
       const main = mainOf(rel);
       expect(main, rel).not.toMatch(PILL_RE);
@@ -114,7 +115,7 @@ describe("Anti-clutter & editorial hygiene", () => {
         main.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/gi),
         (m) => m[1] ?? ""
       );
-      expect(articles, rel).toHaveLength(PROJECTS.length);
+      expect(articles, rel).toHaveLength(expectedArticles);
       for (const art of articles) {
         const headingIdx = art.search(headingTag);
         expect(headingIdx, rel).toBeGreaterThanOrEqual(0);
@@ -132,17 +133,17 @@ describe("Anti-clutter & editorial hygiene", () => {
         /—\s*(?:Finance|Weather|Fitness|Nonprofit|Decision Science)\b/i
       );
       expect(frontmatter(readRepo(`src/content/projects/${slug}.md`)), slug).not.toMatch(
-        /^(?:category|timeframe|demoNote|privacyNote)\s*:/m
+        /^(?:category|timeframe|demoNote|privacyNote|demoCode)\s*:/m
       );
     }
 
     expect(fs.existsSync(path.join(rootDir, "src", "lib", "project-ui.ts"))).toBe(false);
     expect(readRepo("src/content.config.ts")).not.toMatch(
-      /\b(?:category|timeframe|demoNote|privacyNote)\b/
+      /\b(?:category|timeframe|demoNote|privacyNote|demoCode)\b/
     );
   });
 
-  it("strips boilerplate disclaimers, swipe hints, duplicate RSS, filler eyebrows, and codenames while keeping Demo code: DEMO", () => {
+  it("strips boilerplate disclaimers, swipe hints, duplicate RSS, filler eyebrows, dead Demo code, and codenames", () => {
     const banned = [
       /sample\s+household/i,
       /resets\s+daily/i,
@@ -165,7 +166,7 @@ describe("Anti-clutter & editorial hygiene", () => {
 
     for (const rel of DEMO_PAGES) {
       const main = mainOf(rel);
-      expect(main, rel).toContain('href="https://finance-demo.apadgett.com"');
+      expect(main, rel).toContain('href="https://finance-demo.apadgett.com/"');
       expect(visibleText(main), rel).not.toContain("Demo code:");
     }
     for (const slug of ["kantorei", "decision-lab", "macros", "weather"]) {
@@ -250,9 +251,10 @@ describe("Anti-clutter & editorial hygiene", () => {
     expect(visibleText(extractMain(cvHtml))).toMatch(
       /Experience[\s\S]*Projects[\s\S]*Education[\s\S]*Skills/
     );
+    expect(visibleText(extractMain(cvHtml))).toContain("Rust & WebAssembly");
   });
 
-  it("navigates all 18 built pages, checks route landmarks, and verifies every internal link resolves in dist/", () => {
+  it("navigates all 19 built pages, checks route landmarks, and verifies every internal link resolves in dist/", () => {
     expect(
       collectFiles(distDir, [".html"])
         .map((f) => path.relative(distDir, f))
@@ -264,7 +266,7 @@ describe("Anti-clutter & editorial hygiene", () => {
       const html = readDist(rel);
       const body = extractBody(html);
       const main = extractMain(html);
-      for (const nav of ["/", "/projects", "/writing", "/cv"]) {
+      for (const nav of ["/", "/projects", "/projects/decision-lab", "/writing", "/cv"]) {
         expect(body, `${rel} nav ${nav}`).toContain(`href="${nav}"`);
       }
       expect(main.match(/<h1\b/gi)?.length, `${rel} single <h1>`).toBe(1);
@@ -303,6 +305,11 @@ describe("Anti-clutter & editorial hygiene", () => {
     }
 
     expect(visibleText(mainOf("index.html"))).toContain("Andrew Padgett");
+    expect(mainOf("index.html")).toContain("data-studio-window");
+    expect(mainOf("projects/index.html")).toContain("@apadgett/design");
+    expect(mainOf("projects/index.html")).toContain("@apadgett/decision-engine");
+    expect(mainOf("projects/index.html")).toContain("@apadgett/standards");
+    expect(mainOf("projects/index.html")).toContain('id="infrastructure"');
     expect(mainOf("projects/decision-lab/index.html")).toContain('id="decision-lab"');
     expect(mainOf("projects/decision-lab/nfl-fourth-down/index.html")).toContain(
       'id="decision-lab"'

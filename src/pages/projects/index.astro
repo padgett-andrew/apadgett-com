@@ -1,99 +1,347 @@
 ---
 import { getCollection } from "astro:content";
+import AdaptiveScreenImage from "../../components/AdaptiveScreenImage.astro";
+import ClientShowcase from "../../components/ClientShowcase.astro";
+import DecisionLabHub from "../../components/DecisionLabHub.astro";
 import ProjectCompactCard from "../../components/ProjectCompactCard.astro";
-import ProjectShowcase from "../../components/ProjectShowcase.astro";
+import { designSpecimenScreen } from "../../data/project-screens";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 const allProjects = (await getCollection("projects")).sort(
   (a, b) => a.data.order - b.data.order
 );
-const featuredProjects = allProjects.filter((p) => p.data.featured);
-const additionalProjects = allProjects.filter((p) => !p.data.featured);
+const flagshipApps = allProjects.filter((p) => p.data.featured && p.id !== "decision-lab");
+const decisionLabProject = allProjects.find((p) => p.id === "decision-lab");
+const clientProjects = allProjects.filter((p) => !p.data.featured);
 ---
 
 <BaseLayout
   title="Projects"
-  description="Apps, interactive models, and tools built by Andrew Padgett."
+  description="Complete 10-repository studio catalog: flagship web apps, interactive WebAssembly Decision Lab studies, nonprofit client work, shared open-source platforms, and self-hosted architecture."
   ogImage="/og/projects.png"
 >
-  <section>
-    <div class="pb-8">
-      <h1 class="font-display text-3xl font-medium tracking-tight text-text sm:text-5xl">
-        Projects
-      </h1>
+  <!-- Catalog Header -->
+  <header class="max-w-3xl pb-10">
+    <h1 class="font-display text-3xl font-medium tracking-tight text-text sm:text-5xl">
+      Projects
+    </h1>
+    <p class="mt-3 text-base leading-relaxed text-text-secondary sm:text-lg">
+      My full ten-repository catalog spanning live consumer applications, interactive WebAssembly
+      decision studies, nonprofit client work, open-source platform libraries, and single-host
+      operations.
+    </p>
+  </header>
+
+  <!-- Tier 1: Flagship Applications -->
+  <section id="apps" aria-labelledby="apps-heading">
+    <div class="pb-6">
+      <h2 id="apps-heading" class="font-display text-2xl font-medium tracking-tight text-text">
+        Flagship Applications
+      </h2>
     </div>
 
-    <div class="space-y-14 sm:space-y-16">
+    <div class="grid gap-6 md:grid-cols-3">
       {
-        featuredProjects.map((project, idx) => (
-          <ProjectShowcase project={project} headingLevel="h2" eager={idx === 0} />
+        flagshipApps.map((project, idx) => (
+          <ProjectCompactCard project={project} headingLevel="h3" eager={idx === 0} />
         ))
       }
     </div>
-
-    {
-      additionalProjects.length > 0 && (
-        <div
-          id="more-projects"
-          class="mt-14 scroll-mt-24 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12"
-        >
-          <div class="grid gap-6 md:grid-cols-2">
-            {additionalProjects.map((project) => (
-              <ProjectCompactCard project={project} headingLevel="h2" />
-            ))}
-          </div>
-        </div>
-      )
-    }
   </section>
 
+  <!-- Tier 1: Decision Lab Interactive Studies -->
+  {
+    decisionLabProject && (
+      <section
+        id="lab"
+        aria-labelledby="lab-heading"
+        class="mt-14 scroll-mt-24 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12"
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6">
+          <div class="max-w-2xl">
+            <h2 id="lab-heading" class="font-display text-2xl font-medium tracking-tight text-text">
+              <a
+                href={`/projects/${decisionLabProject.id}`}
+                class="transition-colors hover:text-accent-bright"
+              >
+                {decisionLabProject.data.title}
+              </a>
+            </h2>
+            <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+              {decisionLabProject.data.summary}
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 text-sm font-medium">
+            <a
+              href="/projects/decision-lab"
+              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+            >
+              Case study &rarr;
+            </a>
+            {decisionLabProject.data.repoUrl && (
+              <a
+                href={decisionLabProject.data.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
+              >
+                GitHub &nearr;
+              </a>
+            )}
+          </div>
+        </div>
+
+        <DecisionLabHub headingLevel="h3" />
+      </section>
+    )
+  }
+
+  <!-- Tier 2: Real-World Community & Client Work -->
+  {
+    clientProjects.length > 0 && (
+      <section
+        id="client"
+        aria-labelledby="client-catalog-heading"
+        class="mt-14 scroll-mt-24 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12"
+      >
+        <div class="pb-6">
+          <h2
+            id="client-catalog-heading"
+            class="font-display text-2xl font-medium tracking-tight text-text"
+          >
+            Real-World Community &amp; Client Work
+          </h2>
+        </div>
+
+        <div class="space-y-6">
+          {clientProjects.map((project) => (
+            <ClientShowcase project={project} headingLevel="h3" />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Tier 3: Open-Source Platforms & Shared Engines -->
   <section
     id="systems"
     aria-labelledby="systems-heading"
     class="mt-14 scroll-mt-24 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12"
   >
-    <h2 id="systems-heading" class="font-display text-2xl font-medium tracking-tight text-text">
-      Shared Libraries
-    </h2>
+    <div class="pb-6">
+      <h2 id="systems-heading" class="font-display text-2xl font-medium tracking-tight text-text">
+        Open-Source Platforms &amp; Shared Engines
+      </h2>
+    </div>
 
-    <div class="mt-6 grid gap-5 md:grid-cols-2">
-      <div class="tonal-tile flex flex-col p-5 sm:p-6">
-        <h3 class="font-display text-lg font-medium tracking-tight text-text">
-          @apadgett/design
-        </h3>
-        <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-          Shared color tokens, self-hosted typography, responsive SVG charts, and UI components with
-          automated contrast and accessibility tests.
-        </p>
-        <div class="mt-auto pt-4">
-          <a
-            href="https://github.com/padgett-andrew/padgett-design"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
-          >
-            GitHub &nearr;
-          </a>
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Platform Card 1: @apadgett/design -->
+      <div class="tonal-panel flex flex-col overflow-hidden">
+        <a
+          href="https://design.apadgett.com/"
+          target="_blank"
+          rel="noopener"
+          class="block border-b border-border/60 bg-bg"
+          aria-label="Open @apadgett/design live specimen"
+        >
+          <div class="aspect-[16/10] w-full overflow-hidden">
+            <AdaptiveScreenImage
+              screen={designSpecimenScreen}
+              widths={[400, 680]}
+              sizes="(max-width: 1024px) 100vw, 320px"
+              loading="lazy"
+              imgClass="h-full w-full object-cover object-top"
+            />
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 bg-surface-sunken/80 px-3 py-2" aria-hidden="true">
+            <span class="h-1.5 rounded-[3px] mineral-dot-indigo" />
+            <span class="h-1.5 rounded-[3px] mineral-dot-sage" />
+            <span class="h-1.5 rounded-[3px] mineral-dot-plum" />
+            <span class="h-1.5 rounded-[3px] mineral-dot-cerulean" />
+            <span class="h-1.5 rounded-[3px] mineral-dot-terracotta" />
+          </div>
+        </a>
+        <div class="flex flex-1 flex-col p-5 sm:p-6">
+          <h3 class="font-display text-xl font-medium tracking-tight text-text">
+            @apadgett/design
+          </h3>
+          <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+            Four-tier surface tokens, dual-role mineral accents, self-hosted editorial typography,
+            smooth monotone-spline SolidJS charts, and automated WCAG contrast tests powering every
+            personal app.
+          </p>
+          <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-sm font-medium">
+            <a
+              href="https://design.apadgett.com/"
+              target="_blank"
+              rel="noopener"
+              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+            >
+              Live specimen &nearr;
+            </a>
+            <a
+              href="https://github.com/padgett-andrew/padgett-design"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
+            >
+              GitHub &nearr;
+            </a>
+          </div>
         </div>
       </div>
 
-      <div class="tonal-tile flex flex-col p-5 sm:p-6">
-        <h3 class="font-display text-lg font-medium tracking-tight text-text">
-          @apadgett/standards
-        </h3>
-        <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-          Shared code-quality rules and reusable GitHub Actions workflows for builds, preview
-          deployments, health checks, and automated rollbacks.
-        </p>
-        <div class="mt-auto pt-4">
-          <a
-            href="https://github.com/padgett-andrew/workflows"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
-          >
-            GitHub &nearr;
-          </a>
+      <!-- Platform Card 2: @apadgett/decision-engine -->
+      <div class="tonal-panel flex flex-col overflow-hidden">
+        <div class="border-b border-border/60 bg-surface-sunken/70 p-4">
+          <div class="grid grid-cols-3 gap-2 text-left">
+            <div>
+              <span class="block text-[11px] text-muted">Studies</span>
+              <span class="num mt-0.5 block text-sm font-semibold text-text">233 KB</span>
+            </div>
+            <div>
+              <span class="block text-[11px] text-muted">Planning</span>
+              <span class="num mt-0.5 block text-sm font-semibold text-text">866 KB</span>
+            </div>
+            <div>
+              <span class="block text-[11px] text-muted">500 paths</span>
+              <span class="num mt-0.5 block text-sm font-semibold text-sage">~12 ms</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-1 flex-col p-5 sm:p-6">
+          <h3 class="font-display text-xl font-medium tracking-tight text-text">
+            @apadgett/decision-engine
+          </h3>
+          <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+            Pure safe-only Rust compiled to feature-split WebAssembly with auto-generated TypeScript
+            contracts, powering both Decision Lab studies and Household Finance&rsquo;s 50-state
+            retirement studio.
+          </p>
+          <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-sm font-medium">
+            <a
+              href="/projects/decision-lab/retirement-tax"
+              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+            >
+              Try Retirement Lab &rarr;
+            </a>
+            <a
+              href="https://github.com/padgett-andrew/decision-lab"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
+            >
+              GitHub &nearr;
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Platform Card 3: @apadgett/standards -->
+      <div class="tonal-panel flex flex-col overflow-hidden">
+        <div class="border-b border-border/60 bg-surface-sunken/70 p-4 font-mono text-xs leading-relaxed">
+          <p class="text-sage">&check; padgett-check --all</p>
+          <p class="text-text-secondary">&check; compose-dr · migrations · workflows</p>
+          <p class="text-muted">&check; browser-verify · CSP · axe</p>
+        </div>
+        <div class="flex flex-1 flex-col p-5 sm:p-6">
+          <h3 class="font-display text-xl font-medium tracking-tight text-text">
+            @apadgett/standards
+          </h3>
+          <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+            Zero-dependency fitness CLI and SHA-pinned reusable GitHub Actions workflows for logical
+            size budgets, Docker Compose backup parity, headless browser security checks, and atomic
+            Cloudflare rollbacks.
+          </p>
+          <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-sm font-medium">
+            <a
+              href="/writing/building-production-software-with-ai-agents"
+              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+            >
+              Read governance essay &rarr;
+            </a>
+            <a
+              href="https://github.com/padgett-andrew/workflows"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
+            >
+              GitHub &nearr;
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tier 4: Sanitized Self-Hosted Infrastructure Architecture Study -->
+  <section
+    id="infrastructure"
+    aria-labelledby="infra-heading"
+    class="mt-14 scroll-mt-24 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12"
+  >
+    <div class="pb-6">
+      <h2 id="infra-heading" class="font-display text-2xl font-medium tracking-tight text-text">
+        Self-Hosted Infrastructure &amp; Operations
+      </h2>
+    </div>
+
+    <div class="tonal-panel p-5 sm:p-7">
+      <div class="grid items-center gap-7 lg:grid-cols-12 lg:gap-8">
+        <div class="lg:col-span-6">
+          <h3 class="font-display text-xl font-medium tracking-tight text-text sm:text-2xl">
+            Zero-Port Single-Host Cloud &amp; Mechanical DR
+          </h3>
+          <p class="mt-2.5 text-sm leading-relaxed text-text-secondary sm:text-[15px]">
+            My private host and fleet repositories stay off public GitHub, yet their operational
+            patterns are documented openly. Outbound-only Cloudflare Tunnels eliminate open router
+            ports, Caddy and Sablier scale idle tools to zero, canonical Linux file locks serialize
+            backups and digest-pinned rollbacks, and CI blocks any PostgreSQL stack missing dump and
+            restore coverage.
+          </p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
+            <a
+              href="/writing/zero-port-self-hosting-and-mechanical-dr"
+              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+            >
+              Read the architecture essay &rarr;
+            </a>
+            <a
+              href="https://github.com/padgett-andrew/workflows"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
+            >
+              Inspect compose-dr check &nearr;
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <ol class="space-y-3 text-sm" aria-label="Sanitized three-stage infrastructure topology">
+            <li class="border-l-2 border-accent pl-4 py-1">
+              <p class="font-semibold text-text">1. Zero-Port Edge Ingress</p>
+              <p class="mt-0.5 text-xs leading-relaxed text-text-secondary">
+                Cloudflare Edge &rarr; Outbound Tunnel (0 open inbound ports) &rarr; Caddy TLS &amp;
+                Sablier on-demand container wake
+              </p>
+            </li>
+            <li class="border-l-2 border-sage pl-4 py-1">
+              <p class="font-semibold text-text">2. Loopback Stacks &amp; Canonical Locks</p>
+              <p class="mt-0.5 text-xs leading-relaxed text-text-secondary">
+                127.0.0.1 Docker Compose services &middot; digest-pinned deploys with automatic
+                rollback &middot; unified flock ordering
+              </p>
+            </li>
+            <li class="border-l-2 border-amber pl-4 py-1">
+              <p class="font-semibold text-text">3. Mechanical DR &amp; Three-Zone Split</p>
+              <p class="mt-0.5 text-xs leading-relaxed text-text-secondary">
+                Logical pg_dump + encrypted offsite Restic gated by{" "}
+                <code class="whitespace-nowrap font-mono text-text">padgett-check --compose-dr</code> &middot;
+                isolated CI, host, and fleet zones
+              </p>
+            </li>
+          </ol>
         </div>
       </div>
     </div>

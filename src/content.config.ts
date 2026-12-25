@@ -9,13 +9,15 @@ const projects = defineCollection({
     subtitle: z.string(),
     summary: z.string(),
     accent: z
-      .enum(["accent", "sage", "plum", "amber", "teal", "terracotta", "cerulean"])
-      .default("accent"),
+      .enum(["indigo", "blue", "sage", "plum", "amber", "teal", "terracotta", "cerulean", "violet"])
+      .default("indigo"),
     featured: z.boolean().default(true),
     order: z.number().int().default(10),
+    proofSignal: z.string().optional(),
     liveUrl: z.url().optional(),
     liveLabel: z.string().optional(),
-    demoCode: z.string().optional(),
+    portalDemoUrl: z.url().optional(),
+    portalDemoLabel: z.string().optional(),
     repoUrl: z.url().optional(),
   }),
 });

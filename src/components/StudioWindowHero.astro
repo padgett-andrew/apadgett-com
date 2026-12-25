@@ -1,0 +1,452 @@
+---
+import decisionLabData from "../data/decision-lab-nfl.json";
+import { profile } from "../data/profile";
+import { projectGalleries } from "../data/project-screens";
+import "../styles/lab-shared.css";
+import AdaptiveScreenImage from "./AdaptiveScreenImage.astro";
+
+const financeHero =
+  projectGalleries["personal-finance"]?.desktop[1] ??
+  projectGalleries["personal-finance"]?.desktop[0];
+const weatherHero = projectGalleries.weather?.desktop[0];
+const macrosHero = projectGalleries.macros?.desktop[0];
+
+const actual = decisionLabData.flagship.actual_burn_to;
+const pMakePct = actual.p_make.mean * 100;
+const pLoPct = actual.p_make.p05 * 100;
+const pHiPct = actual.p_make.p95 * 100;
+const bePct = actual.ewpa.breakeven_burn_to_pct;
+const winImpactPct = Math.abs(actual.ewpa.kick_vs_punt_pct);
+
+const barW = 420;
+const barH = 28;
+const barPadL = 6;
+const barTrackW = 408;
+const barX = (pct: number) => barPadL + (Math.max(0, Math.min(100, pct)) / 100) * barTrackW;
+---
+
+<section class="grid items-center gap-8 pt-1 pb-12 sm:pt-5 sm:pb-16 lg:grid-cols-12 lg:gap-10">
+  <!-- Editorial Positioning & Actions -->
+  <div class="lg:col-span-5">
+    <h1 class="font-display text-4xl font-medium tracking-tight text-text sm:text-5xl">
+      {profile.name}
+    </h1>
+
+    <p class="mt-2.5 text-base font-medium text-accent-bright sm:text-lg">
+      {profile.headline} &middot;{" "}
+      <span class="font-normal text-muted">{profile.location}</span>
+    </p>
+
+    <p class="mt-4 text-[15px] leading-relaxed text-text-secondary sm:text-base">
+      {profile.homeBio}
+    </p>
+
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+      <a href="#projects" class="btn-primary">
+        Explore the work <span aria-hidden="true">&darr;</span>
+      </a>
+      <a href="/projects/decision-lab" class="btn-secondary">
+        Try Decision Lab <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+
+    <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-medium text-muted">
+      <a
+        href="/cv"
+        class="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
+      >
+        View CV
+      </a>
+      {
+        profile.links.email && (
+          <a
+            href={`mailto:${profile.links.email}`}
+            class="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
+            title={profile.links.email}
+          >
+            Email
+          </a>
+        )
+      }
+      <a
+        href={profile.links.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
+      >
+        LinkedIn &nearr;
+      </a>
+      <a
+        href={profile.links.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
+      >
+        GitHub &nearr;
+      </a>
+    </div>
+  </div>
+
+  <!-- Interactive Tabbed Studio Window -->
+  <div class="lg:col-span-7">
+    <div class="tonal-panel overflow-hidden" data-studio-window data-accent="sage">
+      <div class="border-b border-border/60 bg-surface-sunken/70 px-2.5 py-2 sm:px-4 sm:py-2.5">
+        <div
+          role="tablist"
+          aria-label="Featured studio previews"
+          class="flex items-center gap-1 overflow-x-auto"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="studio-tab-finance"
+            aria-controls="studio-panel-finance"
+            aria-selected="true"
+            tabindex="0"
+            data-studio-tab="finance"
+            data-studio-accent="sage"
+            class="seg-btn"
+          >
+            <span class="inline-block h-2 w-2 shrink-0 rounded-full mineral-dot-sage" aria-hidden="true" />
+            Finance
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="studio-tab-weather"
+            aria-controls="studio-panel-weather"
+            aria-selected="false"
+            tabindex="-1"
+            data-studio-tab="weather"
+            data-studio-accent="cerulean"
+            class="seg-btn"
+          >
+            <span class="inline-block h-2 w-2 shrink-0 rounded-full mineral-dot-cerulean" aria-hidden="true" />
+            Weather
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="studio-tab-macros"
+            aria-controls="studio-panel-macros"
+            aria-selected="false"
+            tabindex="-1"
+            data-studio-tab="macros"
+            data-studio-accent="terracotta"
+            class="seg-btn"
+          >
+            <span class="inline-block h-2 w-2 shrink-0 rounded-full mineral-dot-terracotta" aria-hidden="true" />
+            Macros
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="studio-tab-lab"
+            aria-controls="studio-panel-lab"
+            aria-selected="false"
+            tabindex="-1"
+            data-studio-tab="lab"
+            data-studio-accent="plum"
+            class="seg-btn"
+          >
+            <span class="inline-block h-2 w-2 shrink-0 rounded-full mineral-dot-plum" aria-hidden="true" />
+            Live Lab
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel 1: Household Finance (sole primary LCP hero image on homepage) -->
+      <div
+        id="studio-panel-finance"
+        role="tabpanel"
+        aria-labelledby="studio-tab-finance"
+        data-studio-panel="finance"
+      >
+        {
+          financeHero && (
+            <a
+              href="https://finance-demo.apadgett.com/"
+              target="_blank"
+              rel="noopener"
+              class="block aspect-[16/10] w-full overflow-hidden bg-bg"
+              aria-label="Open Household Finance live demo"
+            >
+              <AdaptiveScreenImage
+                screen={financeHero}
+                widths={[560, 880, 1200]}
+                sizes="(max-width: 1024px) 100vw, 580px"
+                loading="eager"
+                fetchpriority="high"
+                imgClass="h-full w-full object-cover object-top"
+              />
+            </a>
+          )
+        }
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/50 px-4 py-3 text-sm">
+          <p class="text-text-secondary">Two-partner accounts &amp; WebAssembly retirement studio</p>
+          <div class="flex items-center gap-4 font-medium">
+            <a
+              href="https://finance-demo.apadgett.com/"
+              target="_blank"
+              rel="noopener"
+              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+            >
+              Try live &nearr;
+            </a>
+            <a
+              href="/projects/personal-finance"
+              class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
+            >
+              Case study &rarr;
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Weather -->
+      <div
+        id="studio-panel-weather"
+        role="tabpanel"
+        aria-labelledby="studio-tab-weather"
+        data-studio-panel="weather"
+        hidden
+      >
+        {
+          weatherHero && (
+            <a
+              href="https://weather.apadgett.com/"
+              target="_blank"
+              rel="noopener"
+              class="block aspect-[16/10] w-full overflow-hidden bg-bg"
+              aria-label="Open Weather live app"
+            >
+              <AdaptiveScreenImage
+                screen={weatherHero}
+                widths={[560, 880, 1200]}
+                sizes="(max-width: 1024px) 100vw, 580px"
+                loading="lazy"
+                imgClass="h-full w-full object-cover object-top"
+              />
+            </a>
+          )
+        }
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/50 px-4 py-3 text-sm">
+          <p class="text-text-secondary">122-member ensemble spread &amp; live sandwiched radar</p>
+          <div class="flex items-center gap-4 font-medium">
+            <a
+              href="https://weather.apadgett.com/"
+              target="_blank"
+              rel="noopener"
+              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+            >
+              Try live &nearr;
+            </a>
+            <a
+              href="/projects/weather"
+              class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
+            >
+              Case study &rarr;
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 3: Macros -->
+      <div
+        id="studio-panel-macros"
+        role="tabpanel"
+        aria-labelledby="studio-tab-macros"
+        data-studio-panel="macros"
+        hidden
+      >
+        {
+          macrosHero && (
+            <a
+              href="https://macros.apadgett.com/?demo=1"
+              target="_blank"
+              rel="noopener"
+              class="block aspect-[16/10] w-full overflow-hidden bg-bg"
+              aria-label="Open Macros live edge demo"
+            >
+              <AdaptiveScreenImage
+                screen={macrosHero}
+                widths={[560, 880, 1200]}
+                sizes="(max-width: 1024px) 100vw, 580px"
+                loading="lazy"
+                imgClass="h-full w-full object-cover object-top"
+              />
+            </a>
+          )
+        }
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/50 px-4 py-3 text-sm">
+          <p class="text-text-secondary">Flexible calorie band &amp; instant edge demo</p>
+          <div class="flex items-center gap-4 font-medium">
+            <a
+              href="https://macros.apadgett.com/?demo=1"
+              target="_blank"
+              rel="noopener"
+              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+            >
+              Try live &nearr;
+            </a>
+            <a
+              href="/projects/macros"
+              class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
+            >
+              Case study &rarr;
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 4: Live Interactive 2-Slider WASM Mini-Simulator -->
+      <div
+        id="studio-panel-lab"
+        role="tabpanel"
+        aria-labelledby="studio-tab-lab"
+        data-studio-panel="lab"
+        hidden
+      >
+        <div class="p-5 sm:p-6">
+          <p id="studio-lab-question" class="font-display text-xl font-medium text-text sm:text-2xl">
+            59-yard field goal in 30&deg;F air and 9 mph wind
+          </p>
+          <p id="studio-lab-verdict" class="mt-1 text-sm text-text-secondary">
+            Punt beats kicking here
+          </p>
+
+          <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div>
+              <div class="flex items-baseline justify-between gap-2 text-xs">
+                <label for="studio-lab-distance" class="font-medium text-text-secondary">
+                  Kick distance
+                </label>
+                <output id="studio-lab-distance-val" class="num font-semibold text-text">
+                  59 yd
+                </output>
+              </div>
+              <input
+                id="studio-lab-distance"
+                type="range"
+                min="35"
+                max="65"
+                step="1"
+                value="59"
+                class="lab-range mt-1 w-full"
+              />
+            </div>
+
+            <div>
+              <div class="flex items-baseline justify-between gap-2 text-xs">
+                <label for="studio-lab-wind" class="font-medium text-text-secondary">
+                  Wind speed
+                </label>
+                <output id="studio-lab-wind-val" class="num font-semibold text-text">
+                  9 mph
+                </output>
+              </div>
+              <input
+                id="studio-lab-wind"
+                type="range"
+                min="0"
+                max="25"
+                step="1"
+                value="9"
+                class="lab-range mt-1 w-full"
+              />
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <svg
+              id="studio-lab-svg"
+              viewBox={`0 0 ${barW} ${barH}`}
+              class="block h-auto w-full"
+              role="img"
+              aria-label={`Estimated make odds ${pMakePct.toFixed(1)}% (range ${pLoPct.toFixed(0)}% to ${pHiPct.toFixed(0)}%) versus ${bePct.toFixed(1)}% needed to beat punting`}
+            >
+              <rect x={barPadL} y="8" width={barTrackW} height="12" rx="6" class="lab-bar-track" />
+              <rect
+                id="studio-lab-range-bar"
+                x={barX(pLoPct).toFixed(1)}
+                y="6"
+                width={(barX(pHiPct) - barX(pLoPct)).toFixed(1)}
+                height="16"
+                rx="8"
+                class="lab-gap-range"
+              />
+              <circle
+                id="studio-lab-mean-dot"
+                cx={barX(pMakePct).toFixed(1)}
+                cy="14"
+                r="5.5"
+                class="lab-cal-dot"
+              />
+              <line
+                id="studio-lab-be-line"
+                x1={barX(bePct).toFixed(1)}
+                y1="2"
+                x2={barX(bePct).toFixed(1)}
+                y2="26"
+                class="lab-gap-breakeven-line"
+              />
+            </svg>
+          </div>
+
+          <div class="mt-4 grid grid-cols-3 gap-3 border-t border-border/50 pt-4">
+            <div>
+              <span class="block text-xs text-muted">Make odds</span>
+              <span id="studio-lab-make" class="num mt-0.5 block text-lg font-semibold text-text">
+                {pMakePct.toFixed(1)}%
+              </span>
+            </div>
+            <div>
+              <span class="block text-xs text-muted">Needed to beat punt</span>
+              <span
+                id="studio-lab-breakeven"
+                class="num mt-0.5 block text-lg font-semibold text-text"
+              >
+                {bePct.toFixed(1)}%
+              </span>
+            </div>
+            <div>
+              <span class="block text-xs text-muted">Win impact</span>
+              <span
+                id="studio-lab-impact"
+                class="num mt-0.5 block text-lg font-semibold text-amber"
+              >
+                &minus;{winImpactPct.toFixed(1)}%
+              </span>
+            </div>
+          </div>
+
+          <p id="studio-lab-status" class="num mt-3 text-xs text-muted" aria-live="polite">
+            Drag either slider to recalculate locally in WebAssembly
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/50 px-4 py-3 text-sm">
+          <p class="text-text-secondary">Rust &amp; WebAssembly study engine</p>
+          <div class="flex items-center gap-4 font-medium">
+            <a
+              href="/projects/decision-lab/nfl-fourth-down"
+              class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
+            >
+              Full study &rarr;
+            </a>
+            <a
+              href="/projects/decision-lab/retirement-tax"
+              class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
+            >
+              Retirement Lab &rarr;
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import "../scripts/studio-window";
+</script>

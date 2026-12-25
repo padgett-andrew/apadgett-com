@@ -6,12 +6,23 @@ import AdaptiveScreenImage from "./AdaptiveScreenImage.astro";
 interface Props {
   project: CollectionEntry<"projects">;
   headingLevel?: "h2" | "h3";
+  eager?: boolean;
 }
 
-const { project, headingLevel = "h3" } = Astro.props;
+const { project, headingLevel = "h3", eager = false } = Astro.props;
 const { data, id } = project;
 const Heading = headingLevel;
 const gallery = projectGalleries[id];
+
+const DOT_CLASS_BY_ACCENT: Record<string, string> = {
+  indigo: "mineral-dot-indigo",
+  blue: "mineral-dot-indigo",
+  sage: "mineral-dot-sage",
+  plum: "mineral-dot-plum",
+  cerulean: "mineral-dot-cerulean",
+  terracotta: "mineral-dot-terracotta",
+};
+const dotClass = DOT_CLASS_BY_ACCENT[data.accent] ?? "mineral-dot-indigo";
 ---
 
 <article class="tonal-panel tonal-panel-interactive flex flex-col overflow-hidden">
@@ -48,7 +59,8 @@ const gallery = projectGalleries[id];
               screen={gallery.desktop[0]}
               widths={[480, 760, 1080]}
               sizes="(max-width: 1024px) 50vw, 480px"
-              loading="lazy"
+              loading={eager ? "eager" : "lazy"}
+              fetchpriority={eager ? "high" : undefined}
               imgClass="h-full w-full object-cover object-top"
             />
           </div>
@@ -64,7 +76,19 @@ const gallery = projectGalleries[id];
       </a>
     </Heading>
 
-    <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+    {
+      data.proofSignal && (
+        <p class="mt-1.5 flex items-center gap-2 text-xs font-medium text-muted">
+          <span
+            class:list={["inline-block h-2 w-2 shrink-0 rounded-full", dotClass]}
+            aria-hidden="true"
+          />
+          {data.proofSignal}
+        </p>
+      )
+    }
+
+    <p class="mt-2.5 text-sm leading-relaxed text-text-secondary">
       {data.summary}
     </p>
 
@@ -77,7 +101,7 @@ const gallery = projectGalleries[id];
             rel="noopener"
             class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
           >
-            {data.liveLabel ?? "Live app"} &nearr;
+            {data.liveLabel ?? "Try live"} &nearr;
           </a>
         )
       }
@@ -87,6 +111,18 @@ const gallery = projectGalleries[id];
       >
         Case study <span aria-hidden="true">&rarr;</span>
       </a>
+      {
+        data.repoUrl && (
+          <a
+            href={data.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
+          >
+            GitHub &nearr;
+          </a>
+        )
+      }
     </div>
   </div>
 </article>

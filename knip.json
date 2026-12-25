@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/capture-portfolio-screens.mjs"],
   "ignore": ["public/**"],
   "ignoreDependencies": ["@fontsource/newsreader", "@fontsource/plus-jakarta-sans"]
 }

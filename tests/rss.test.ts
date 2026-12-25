@@ -81,13 +81,14 @@ describe("Built dist/rss.xml feed & HTML discovery", () => {
     expect(xml).toContain("https://apadgett.com/writing/creative-destruction-and-ai");
     expect(xml).toContain("https://apadgett.com/writing/rebuilding-kantorei");
     expect(xml).toContain("https://apadgett.com/writing/invert-the-burden-of-proof");
+    expect(xml).toContain("https://apadgett.com/writing/zero-port-self-hosting-and-mechanical-dr");
     expect(xml).not.toContain("building-a-shared-design-system");
     expect(xml).not.toContain("nfl-fourth-down-gray-zone");
     expect(xml).not.toContain("welcome-draft");
     expect(findDenylistedPrivacyViolations(xml)).toEqual([]);
 
     const items = Array.from(xml.matchAll(/<item>([\s\S]*?)<\/item>/g), (m) => m[1] ?? "");
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
     for (const item of items) {
       expect(item, "every published essay item should carry <category> tags").toContain(
         "<category>"

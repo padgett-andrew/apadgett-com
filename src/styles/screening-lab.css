@@ -1,4 +1,5 @@
 /* Interactive Study 02 (Screening Thresholds) SVG charts & regime bands */
+@layer properties, theme, base, components, utilities;
 
 @layer components {
   .scr-cell-tp {

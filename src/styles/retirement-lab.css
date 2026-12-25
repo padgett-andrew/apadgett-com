@@ -1,4 +1,5 @@
 /* Study 04: Retirement & 50-State Tax Strategy Lab (semantic @apadgett/design tokens only) */
+@layer properties, theme, base, components, utilities;
 
 @layer components {
   .ret-timing-readout {

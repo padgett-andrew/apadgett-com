@@ -1,9 +1,17 @@
 ---
-import { THEME_META_COLORS } from "@apadgett/design/tokens";
+import { type AccentName, THEME_META_COLORS } from "@apadgett/design/tokens";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import { profile } from "../data/profile";
 import "../styles/app.css";
+
+interface SoftwareAppMeta {
+  name: string;
+  description: string;
+  url: string;
+  applicationCategory: string;
+  codeRepository?: string;
+}
 
 interface Props {
   title?: string;
@@ -12,10 +20,12 @@ interface Props {
   ogImage?: string;
   ogImageAlt?: string;
   ogType?: "website" | "article";
+  accent?: AccentName;
   noindex?: boolean;
   datePublished?: Date;
   dateModified?: Date;
   tags?: string[];
+  softwareApp?: SoftwareAppMeta;
 }
 
 const {
@@ -25,10 +35,12 @@ const {
   ogImage = "/og/home.png",
   ogImageAlt,
   ogType = "website",
+  accent = "indigo",
   noindex = false,
   datePublished,
   dateModified,
   tags,
+  softwareApp,
 } = Astro.props;
 
 const siteBase = Astro.site ?? "https://apadgett.com";
@@ -80,6 +92,28 @@ if (ogType === "article" && title && datePublished) {
   graphNodes.push(articleNode);
 }
 
+if (softwareApp) {
+  const appNode: Record<string, unknown> = {
+    "@type": "SoftwareApplication",
+    "@id": `${canonicalUrl}#software`,
+    name: softwareApp.name,
+    description: softwareApp.description,
+    url: softwareApp.url,
+    applicationCategory: softwareApp.applicationCategory,
+    operatingSystem: "Web",
+    author: { "@id": "https://apadgett.com/#person" },
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
+  };
+  if (softwareApp.codeRepository) {
+    appNode.codeRepository = softwareApp.codeRepository;
+  }
+  graphNodes.push(appNode);
+}
+
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": graphNodes,
@@ -87,7 +121,7 @@ const structuredData = {
 ---
 
 <!doctype html>
-<html lang="en" class="dark" data-theme="dark" data-accent="blue">
+<html lang="en" class="dark" data-theme="dark" data-accent={accent}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

@@ -24,12 +24,14 @@
     }
 
     var meta = document.querySelector('meta[name="theme-color"]');
-    var lightColor;
-    var darkColor;
+    var themeColor;
     if (meta) {
-      lightColor = meta.getAttribute("data-color-light") || "#f5f3ee";
-      darkColor = meta.getAttribute("data-color-dark") || "#100f0e";
-      meta.setAttribute("content", theme === "light" ? lightColor : darkColor);
+      themeColor =
+        meta.getAttribute(theme === "light" ? "data-color-light" : "data-color-dark") ||
+        getComputedStyle(root).getPropertyValue("--pd-bg").trim();
+      if (themeColor) {
+        meta.setAttribute("content", themeColor);
+      }
     }
 
     var button = document.getElementById("theme-toggle");

@@ -4,8 +4,14 @@ import EssayChartsScript from "../../components/EssayChartsScript.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { formatUtcDate } from "../../lib/dates";
 import { estimateReadingMinutes } from "../../lib/reading-time";
+import "../../styles/editorial-visuals.css";
+import "../../styles/prose.css";
 
 const RELATED_PROJECTS: Record<string, { href: string; label: string }> = {
+  "zero-port-self-hosting-and-mechanical-dr": {
+    href: "/projects#infrastructure",
+    label: "Explore self-hosted architecture & Macros",
+  },
   "invert-the-burden-of-proof": {
     href: "/projects/decision-lab/nfl-fourth-down",
     label: "Try the NFL 4th-Down simulator",
@@ -15,8 +21,12 @@ const RELATED_PROJECTS: Record<string, { href: string; label: string }> = {
     label: "View Kantorei case study",
   },
   "building-production-software-with-ai-agents": {
-    href: "/projects",
-    label: "Explore the projects",
+    href: "/projects#systems",
+    label: "Explore the shared platforms",
+  },
+  "creative-destruction-and-ai": {
+    href: "/projects/decision-lab/retirement-tax",
+    label: "Explore the Retirement & Tax Lab",
   },
 };
 

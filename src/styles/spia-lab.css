@@ -1,4 +1,5 @@
 /* Interactive Annuity Calculator (NYT-style inline sparklines, allocation bar, and editorial visuals) */
+@layer properties, theme, base, components, utilities;
 
 @layer components {
   .spia-spark-svg {

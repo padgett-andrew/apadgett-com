@@ -1,12 +1,13 @@
 ---
 title: "Household Finance"
-subtitle: "Two-partner budgeting and look-through portfolio analytics"
-summary: "Built to solve two gaps in consumer finance apps: tracking joint and individual accounts in a two-partner household, and seeing true asset allocation across 401(k) plans and brokerage windows without double-counting."
+subtitle: "Two-partner budgeting, look-through portfolio analytics, and WebAssembly retirement planning"
+summary: "Built to solve two gaps in consumer finance apps: tracking joint and individual accounts in a two-partner household, and running look-through allocation and retirement tax strategy across 401(k) plans and brokerage windows."
 accent: "sage"
 featured: true
 order: 1
-liveUrl: "https://finance-demo.apadgett.com"
-liveLabel: "Live demo"
+proofSignal: "Instant sandbox"
+liveUrl: "https://finance-demo.apadgett.com/"
+liveLabel: "Try live"
 ---
 
 ## Why I Built It
@@ -20,24 +21,24 @@ I designed Household Finance around a 10-second daily check-in inspired by moder
 ### Read-only rebalancing instead of brokerage execution
 Link-and-trade automation raises security liability without improving allocation decisions. Parent retirement accounts link directly to nested brokerage sub-accounts to eliminate double-counting, and ETFs and collective investment trusts decompose into underlying US, international, and fixed-income weights for a buy-only rebalancing calculator. Those same look-through weights feed straight into the retirement planner.
 
-### Dual ingestion instead of single-aggregator lock-in
-Bank aggregators break unpredictably. Supporting both automated bank sync and structured CSV import on the same daily pipeline means a stalled bank connection never freezes household tracking.
+### Copy-on-write multi-persona sandbox instead of a static tour
+Financial tools are hard to evaluate from screenshots alone, yet cloning dozens of relational tables on every anonymous page load collapses under traffic spikes. The live demo serves three complete household personas—a young two-partner family, a pre-retiree couple near Medicare and Social Security decisions, and a solo optimizer—directly from read-only templates, cloning an isolated sandbox lazily only when a visitor makes an edit.
 
-### Guarded sync instead of naive balance ingestion
-Raw bank feeds drop to $0 during weekend maintenance windows and duplicate pending restaurant tips. A weekend circuit breaker rejects implausible zero-balance drops, tip reconciliation pairs pending charges to posted totals, internal transfers neutralize automatically, and raw sync payloads prune after 30 days.
+### Dual ingestion and guarded bank sync
+Bank aggregators break unpredictably, and raw feeds drop to $0 during weekend maintenance windows or duplicate pending restaurant tips. Supporting automated bank sync alongside structured CSV imports on the same daily pipeline means a stalled bank connection never freezes tracking. A weekend circuit breaker rejects implausible zero-balance drops, tip reconciliation pairs pending charges to posted totals, internal transfers neutralize automatically, and raw sync payloads prune after 30 days.
 
-## Evaluation & Methodology
+## Evaluation & Quantitative Modeling
 
 ### Deterministic-first, tool-grounded AI
-Accounting math, recurring bill rules, transfer matching, and merchant memory learned from prior edits run deterministically first. Language models only step in where rules run out, handling confidence-gated categorization for unfamiliar merchants, optional briefings, metric explainers, and natural-language what-if planning. Each AI path is tested offline for numeric accuracy and prompt-injection defense, and generated briefings verify dollar figures and percentages against source records before display. When AI is off or unavailable, every view falls back cleanly to deterministic summaries.
+Accounting math, recurring bill rules, transfer matching, and merchant memory learned from prior edits run deterministically first. Language models step in only where rules run out, handling confidence-gated categorization for unfamiliar merchants, optional briefings, and natural-language what-if checks. Each AI path is tested offline for numeric accuracy and prompt-injection defense, and generated briefings verify dollar figures and percentages against source records before display. When AI is off or unavailable, every view falls back cleanly to deterministic summaries.
 
-### Historical block-bootstrap & Guyton-Klinger withdrawals
-Rather than assuming flat average returns, the retirement planner pulls look-through portfolio weights across US equities, international equities, and bonds, simulating tax-bucket-aware decumulation across taxable, tax-deferred, and Roth accounts. Users can compare parametric projections against historical real-return blocks from 1928–2025, preserving crash clusters, inflation regimes, and fat tails.
+### Local WebAssembly retirement studio
+Rather than assuming flat average returns or blocking the browser thread, the retirement studio runs the shared Rust and WebAssembly engine from [Decision Lab](/projects/decision-lab) inside a dedicated Web Worker. It pulls live look-through portfolio weights across US equities, international equities, and bonds, then models tax-bucket decumulation across taxable, tax-deferred, and Roth accounts using progressive 50-state tax schedules, Medicare IRMAA thresholds, couples Social Security claiming grids, and 1928–2025 historical block-bootstrap returns.
 
-For decumulation, the planner supports fixed real spending or toggleable Guyton-Klinger dynamic withdrawal guardrails. When enabled, those rules trim spending temporarily if withdrawal rates spike during downturns, raise it when portfolios outperform, and pause inflation adjustments after down years.
+For decumulation, the planner compares fixed real spending against toggleable Guyton-Klinger dynamic withdrawal guardrails that trim spending temporarily if withdrawal rates spike during downturns, raise it when portfolios outperform, and pause inflation adjustments after down years.
 
 ## Architecture & Security
 
-Built with SolidJS, Drizzle ORM, and PostgreSQL, the app runs on Cloudflare Workers in production with a self-hosted Docker option for private hosting. Sign-in pairs Passkeys with email authentication, alongside a one-click hosted live demo preloaded with multi-account household history.
+Built with SolidJS, Drizzle ORM, and PostgreSQL, the app runs natively on Cloudflare Workers. Sign-in pairs Passkeys with email authentication, alongside the zero-login multi-persona sandbox.
 
-Application-layer household scoping isolates every query and write by household, paired with PostgreSQL row-level security policy definitions and automated checks that verify every protected endpoint requires authentication before each release.
+All 110 tenant server endpoints route through household-scoped PostgreSQL transactions that stamp session context for every read and write, verified mechanically before release alongside auth-coverage tests and PostgreSQL row-level security policies prepared for a non-owner enforced cutover.
