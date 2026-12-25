@@ -10,7 +10,7 @@ const projects = defineCollection({
     summary: z.string(),
     accent: z
       .enum(["indigo", "blue", "sage", "plum", "amber", "teal", "terracotta", "cerulean", "violet"])
-      .default("indigo"),
+      .default("blue"),
     featured: z.boolean().default(true),
     order: z.number().int().default(10),
     proofSignal: z.string().optional(),

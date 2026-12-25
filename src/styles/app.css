@@ -203,8 +203,9 @@
   }
 
   /* Semantic mineral accent dots */
+  .mineral-dot-blue,
   .mineral-dot-indigo {
-    background: var(--pd-color-indigo-solid, var(--color-indigo));
+    background: var(--pd-color-blue-solid, var(--color-blue));
   }
 
   .mineral-dot-sage {

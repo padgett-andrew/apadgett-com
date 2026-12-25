@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@apadgett/decision-engine": "github:padgett-andrew/decision-lab#engine-v2.0.0",
-    "@apadgett/design": "github:padgett-andrew/padgett-design#v2.0.0",
+    "@apadgett/design": "github:padgett-andrew/padgett-design#v2.0.1",
     "@astrojs/markdown-satteri": "^0.5.1",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.3",

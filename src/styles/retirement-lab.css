@@ -23,7 +23,7 @@
   }
 
   .ret-bar-mid {
-    fill: var(--color-indigo);
+    fill: var(--color-blue);
     fill-opacity: 0.78;
   }
 
@@ -33,7 +33,7 @@
   }
 
   .ret-roth-base {
-    fill: var(--color-indigo);
+    fill: var(--color-blue);
     fill-opacity: 0.52;
   }
 
@@ -106,7 +106,7 @@
   }
 
   .ret-swatch-base {
-    background: color-mix(in srgb, var(--color-indigo) 65%, transparent);
+    background: color-mix(in srgb, var(--color-blue) 65%, transparent);
   }
 
   .ret-swatch-conv {
