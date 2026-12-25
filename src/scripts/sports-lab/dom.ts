@@ -1,6 +1,6 @@
 import { queryByIds } from "../lib/svg";
 import { type EwpaChartRenderState, fmtSigned, formatClock, renderEwpaChart } from "./chart";
-import { evaluateState, type KickerProfile, type LabState } from "./model";
+import { evaluateState, type KickerProfile, type LabState } from "./engine";
 
 const IDLE_EWPA_READOUT =
   "Hover, tap, or use arrow keys to inspect distances · Click or press Enter to set";

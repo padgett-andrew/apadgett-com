@@ -1,0 +1,323 @@
+---
+import {
+  formatCompactCurrency,
+  formatSignedCompact,
+  formatSignedCurrency,
+  VALID_ROTH_BRACKETS,
+} from "../../scripts/retirement-lab/presets";
+import { IDLE_ROTH_READOUT } from "../../scripts/retirement-lab/roth-chart";
+import type {
+  RetirementLabState,
+  RothConversionLabResult,
+} from "../../scripts/retirement-lab/types";
+
+interface Props {
+  state: RetirementLabState;
+  roth: RothConversionLabResult;
+}
+
+const { state, roth } = Astro.props;
+const wealthDelta = roth.afterTaxWealthAt90Converted - roth.afterTaxWealthAt90Baseline;
+const winStart = Math.min(state.rothStartAge, state.rothEndAge);
+const winEnd = Math.max(state.rothStartAge, state.rothEndAge);
+---
+
+<section class="tonal-panel p-5 sm:p-7" aria-labelledby="ret-panel-roth-heading">
+  <div class="max-w-3xl">
+    <h2 id="ret-panel-roth-heading" class="font-display text-2xl font-medium text-text sm:text-3xl">
+      Roth Conversion Ladder &amp; Medicare IRMAA Cliffs
+    </h2>
+    <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+      Fill lower federal brackets during early retirement gap years before required minimum
+      distributions begin, while enforcing Medicare&rsquo;s 2-year IRMAA MAGI lookback cliff.
+    </p>
+  </div>
+
+  <!-- Controls -->
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div>
+      <label for="ret-bracket" class="block text-xs font-medium text-muted">
+        Target federal bracket
+      </label>
+      <select
+        id="ret-bracket"
+        class="mt-1.5 min-h-[44px] w-full rounded-lg border border-border bg-surface-sunken px-3 py-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
+      >
+        {
+          VALID_ROTH_BRACKETS.map((rate) => (
+            <option value={rate} selected={rate === state.targetBracketRatePct}>
+              {rate === 0 ? "0% (No conversions)" : `Fill up to ${rate}% bracket`}
+            </option>
+          ))
+        }
+      </select>
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-trad" class="text-xs font-medium text-muted">Traditional IRA / 401(k)</label>
+        <span id="ret-trad-val" class="num font-mono text-xs font-semibold text-text">
+          {formatCompactCurrency(state.traditionalBalance)}
+        </span>
+      </div>
+      <input
+        id="ret-trad"
+        type="range"
+        min="200000"
+        max="3000000"
+        step="50000"
+        value={state.traditionalBalance}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-taxable" class="text-xs font-medium text-muted">Taxable brokerage</label>
+        <span id="ret-taxable-val" class="num font-mono text-xs font-semibold text-text">
+          {formatCompactCurrency(state.taxableBalance)}
+        </span>
+      </div>
+      <input
+        id="ret-taxable"
+        type="range"
+        min="0"
+        max="1500000"
+        step="25000"
+        value={state.taxableBalance}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-roth" class="text-xs font-medium text-muted">Roth IRA</label>
+        <span id="ret-roth-val" class="num font-mono text-xs font-semibold text-text">
+          {formatCompactCurrency(state.rothBalance)}
+        </span>
+      </div>
+      <input
+        id="ret-roth"
+        type="range"
+        min="0"
+        max="1000000"
+        step="25000"
+        value={state.rothBalance}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+  </div>
+
+  <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-roth-start" class="text-xs font-medium text-muted">Conversion start age</label>
+        <span id="ret-roth-window-val" class="num font-mono text-xs font-semibold text-text">
+          Ages {winStart}&ndash;{winEnd}
+        </span>
+      </div>
+      <input
+        id="ret-roth-start"
+        type="range"
+        min="55"
+        max="72"
+        step="1"
+        value={state.rothStartAge}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+
+    <div>
+      <label for="ret-roth-end" class="block text-xs font-medium text-muted">Conversion end age</label>
+      <input
+        id="ret-roth-end"
+        type="range"
+        min="62"
+        max="75"
+        step="1"
+        value={state.rothEndAge}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+
+    <label
+      for="ret-avoid-irmaa"
+      class="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-text-secondary"
+    >
+      <input
+        id="ret-avoid-irmaa"
+        type="checkbox"
+        checked={state.avoidIrmaaCliff}
+        class="h-4 w-4 accent-accent"
+      />
+      <span>Cap below Medicare IRMAA cliff</span>
+    </label>
+
+    <label
+      for="ret-pay-taxable"
+      class="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-text-secondary"
+    >
+      <input
+        id="ret-pay-taxable"
+        type="checkbox"
+        checked={state.payTaxFromTaxable}
+        class="h-4 w-4 accent-accent"
+      />
+      <span>Pay conversion tax from taxable</span>
+    </label>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="mt-6 grid grid-cols-2 gap-4 border-t border-border/50 pt-5 sm:grid-cols-3 lg:grid-cols-6">
+    <div>
+      <span class="block text-xs text-muted">Lifetime tax saved</span>
+      <span
+        id="ret-out-roth-saved"
+        class={`num mt-1 block font-mono text-lg font-semibold ${roth.lifetimeTaxSaved >= 0 ? "text-sage" : "text-amber"}`}
+      >
+        {formatSignedCurrency(roth.lifetimeTaxSaved)}
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Total converted</span>
+      <span id="ret-out-roth-converted" class="num mt-1 block font-mono text-lg font-semibold text-text">
+        {formatCompactCurrency(roth.totalConverted)}
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Age-90 wealth delta</span>
+      <span
+        id="ret-out-roth-wealth90"
+        class={`num mt-1 block font-mono text-lg font-semibold ${wealthDelta >= 0 ? "text-sage" : "text-amber"}`}
+      >
+        {formatSignedCompact(wealthDelta)}
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">First RMD drop</span>
+      <span id="ret-out-roth-rmd" class="num mt-1 block font-mono text-lg font-semibold text-text">
+        &minus;{Math.max(0, roth.rmdReductionPctAtStart).toFixed(0)}%
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">IRMAA surcharges</span>
+      <span id="ret-out-roth-irmaa" class="num mt-1 block text-sm font-semibold text-text-secondary">
+        {
+          roth.irmaaYearsAvoided > 0
+            ? `${roth.irmaaYearsAvoided} yr avoided (${roth.irmaaYearsConverted} left)`
+            : `${roth.irmaaYearsConverted} yr hit`
+        }
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Best bracket cap</span>
+      <span id="ret-out-roth-rec" class="num mt-1 block text-sm font-semibold text-accent-bright">
+        {
+          roth.recommendedBracketRatePct === 0
+            ? "0% (skip conversions)"
+            : `${roth.recommendedBracketRatePct.toFixed(0)}% federal bracket`
+        }
+      </span>
+    </div>
+  </div>
+
+  <!-- Stacked Annual Roth Ladder Chart -->
+  <div class="mt-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="ret-swatch-base inline-block h-2.5 w-2.5 rounded-sm" aria-hidden="true"></span>
+          Base taxable income
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="ret-swatch-conv inline-block h-2.5 w-2.5 rounded-sm" aria-hidden="true"></span>
+          Roth conversion
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="ret-swatch-cap inline-block h-0.5 w-4" aria-hidden="true"></span>
+          Target bracket cap
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="ret-swatch-irmaa inline-block h-0.5 w-4" aria-hidden="true"></span>
+          Medicare IRMAA cliff
+        </span>
+      </div>
+    </div>
+
+    <p id="ret-roth-readout" class="mt-2 min-h-[20px] font-mono text-xs text-text-secondary">
+      {IDLE_ROTH_READOUT}
+    </p>
+
+    <svg
+      id="ret-roth-svg"
+      class="mt-2 block w-full touch-pan-y cursor-crosshair focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      tabindex="0"
+      role="img"
+      aria-label="Annual Roth conversion ladder stacked over taxable income against bracket cap and Medicare IRMAA cliff"
+    ></svg>
+    <noscript>
+      <p class="mt-2 text-xs text-muted">
+        Enable JavaScript to inspect year-by-year conversion headroom interactively.
+      </p>
+    </noscript>
+  </div>
+
+  <!-- 5-Bracket Sweep Comparison -->
+  <div
+    class="prose-table-wrap mt-5"
+    tabindex="0"
+    role="region"
+    aria-label="Roth conversion bracket sweep comparison"
+  >
+    <table class="w-full border-collapse text-left text-sm">
+      <thead>
+        <tr class="border-b border-border/60 text-xs text-muted">
+          <th class="py-2 pr-3 font-medium">Bracket strategy</th>
+          <th class="py-2 pr-3 text-right font-medium">Converted</th>
+          <th class="py-2 pr-3 text-right font-medium">Lifetime tax saved</th>
+          <th class="py-2 pr-3 text-right font-medium">Age-90 wealth delta</th>
+          <th class="py-2 text-right font-medium">RMD drop</th>
+        </tr>
+      </thead>
+      <tbody id="ret-roth-sweep-body">
+        {
+          roth.bracketSweep.map((entry) => {
+            const isSel = Math.abs(entry.targetBracketRatePct - state.targetBracketRatePct) < 0.1;
+            const isRec = Math.abs(entry.targetBracketRatePct - roth.recommendedBracketRatePct) < 0.1;
+            return (
+              <tr
+                class={
+                  isSel
+                    ? "border-b border-border/40 bg-accent-soft/40 font-medium text-text"
+                    : "border-b border-border/30 text-text-secondary"
+                }
+              >
+                <td class="py-2 pr-3 text-text">
+                  {entry.targetBracketRatePct === 0
+                    ? "0% (No conversion)"
+                    : `${entry.targetBracketRatePct.toFixed(0)}% bracket${isRec ? " · Best" : ""}`}
+                </td>
+                <td class="num py-2 pr-3 text-right font-mono">
+                  {formatCompactCurrency(entry.totalConverted)}
+                </td>
+                <td
+                  class={`num py-2 pr-3 text-right font-mono ${entry.lifetimeTaxSaved >= 0 ? "text-sage" : "text-amber"}`}
+                >
+                  {formatSignedCompact(entry.lifetimeTaxSaved)}
+                </td>
+                <td
+                  class={`num py-2 pr-3 text-right font-mono ${entry.afterTaxWealthDelta >= 0 ? "text-sage" : "text-amber"}`}
+                >
+                  {formatSignedCompact(entry.afterTaxWealthDelta)}
+                </td>
+                <td class="num py-2 text-right font-mono">
+                  &minus;{Math.max(0, entry.rmdReductionPctAtStart).toFixed(0)}%
+                </td>
+              </tr>
+            );
+          })
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

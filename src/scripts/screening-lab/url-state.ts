@@ -1,4 +1,4 @@
-import { MAX_PREVALENCE, MIN_PREVALENCE } from "./math";
+import { MAX_PREVALENCE, MIN_PREVALENCE } from "./format";
 import type { ScreeningRuntimePreset } from "./runtime-data";
 import type { ScreeningParams } from "./types";
 

@@ -1,0 +1,100 @@
+---
+import {
+  computeAllPanels,
+  getStateTaxSchedules,
+  initDecisionEngine,
+} from "../../scripts/retirement-lab/compute";
+import {
+  clonePresetState,
+  getDefaultRetirementPreset,
+  RETIREMENT_PRESETS,
+} from "../../scripts/retirement-lab/presets";
+import RetirementMcPanel from "./RetirementMcPanel.astro";
+import RetirementRothPanel from "./RetirementRothPanel.astro";
+import RetirementSsPanel from "./RetirementSsPanel.astro";
+import RetirementTaxPanel from "./RetirementTaxPanel.astro";
+
+await initDecisionEngine();
+
+const defaultPreset = getDefaultRetirementPreset();
+const defaultState = clonePresetState(defaultPreset);
+const schedules = getStateTaxSchedules();
+const initialComp = computeAllPanels(defaultState);
+const initialMsLabel =
+  initialComp.solveMs < 10
+    ? initialComp.solveMs.toFixed(1)
+    : String(Math.round(initialComp.solveMs));
+---
+
+<section
+  id="retirement-lab"
+  class="space-y-8 sm:space-y-10"
+  aria-label="Retirement and 50-state 2026 tax interactive strategy lab"
+>
+  <!-- Preset Strip + Share / Reset + Subtle Local WASM Timing -->
+  <div class="space-y-3">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="scroll-strip" role="group" aria-label="Household retirement profiles">
+        {
+          RETIREMENT_PRESETS.map((preset) => (
+            <button
+              type="button"
+              data-ret-preset={preset.id}
+              class={preset.id === defaultPreset.id ? "lab-chip lab-chip-active" : "lab-chip"}
+              aria-pressed={preset.id === defaultPreset.id ? "true" : "false"}
+            >
+              {preset.label}
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <button type="button" id="ret-reset-btn" class="lab-chip hidden">Reset</button>
+        <button type="button" id="ret-copy-link" class="lab-chip">Copy link</button>
+      </div>
+    </div>
+
+    <p id="ret-wasm-timing" class="ret-timing-readout">
+      Solved locally in Rust/WASM in {initialMsLabel} ms
+    </p>
+  </div>
+
+  <p id="ret-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+
+  <RetirementTaxPanel state={defaultState} schedules={schedules} sweep={initialComp.stateTax} />
+  <RetirementRothPanel state={defaultState} roth={initialComp.roth} />
+  <RetirementSsPanel state={defaultState} ss={initialComp.ss} />
+  <RetirementMcPanel state={defaultState} mc={initialComp.mc} />
+
+  <section class="border-t border-border/60 pt-8">
+    <h2 class="font-display text-2xl font-medium text-text">How This Model Works</h2>
+    <div class="mt-4 grid gap-6 text-sm leading-relaxed text-text-secondary md:grid-cols-2">
+      <p>
+        Every number on this page runs directly in your browser inside a compiled WebAssembly binary
+        with zero server round-trips and zero accounts. The same engine powers the household
+        planning workspace in{" "}
+        <a
+          href="https://finance-demo.apadgett.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-accent-bright underline underline-offset-4 hover:opacity-80"
+        >
+          Household Finance
+        </a>
+        .
+      </p>
+      <p>
+        Federal ordinary brackets, long-term capital gains stacking, the 3.8% Net Investment Income
+        Tax, IRS provisional-income Social Security taxation, SECURE 2.0 required minimum
+        distribution start ages, 2-year Medicare IRMAA lookback tiers, and 2026 income tax rules for
+        all 50 states and D.C. are evaluated jointly across Traditional, taxable, and Roth accounts
+        alongside 98 years of real historical market returns (1928&ndash;2025).
+      </p>
+    </div>
+  </section>
+</section>
+
+<script>
+  import "../../scripts/retirement-decision-lab";
+</script>

@@ -1,4 +1,4 @@
-import { DOME_REFERENCE_ELEVATION_FT, type KickerProfile, type LabState } from "./model";
+import { DOME_REFERENCE_ELEVATION_FT, type KickerProfile, type LabState } from "./engine";
 
 export interface ExplorerPlay {
   posteam?: string;

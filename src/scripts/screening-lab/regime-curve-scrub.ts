@@ -1,6 +1,6 @@
 import { classifyTouchScrubAxis } from "@apadgett/design/charts";
 import { bindHorizontalTouchScrub } from "../lib/svg";
-import { LOG_MAX_PREVALENCE, LOG_MIN_PREVALENCE, MAX_PREVALENCE, MIN_PREVALENCE } from "./math";
+import { LOG_MAX_PREVALENCE, LOG_MIN_PREVALENCE, MAX_PREVALENCE, MIN_PREVALENCE } from "./format";
 import type { RegimeCurveRenderState } from "./regime-curve-chart";
 
 export interface RegimeScrubOptions {

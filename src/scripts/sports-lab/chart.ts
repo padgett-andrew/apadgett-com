@@ -7,10 +7,11 @@ import { addSvgText, clearSvg, measureSvgWidth, svgEl } from "../lib/svg";
 import {
   DOME_REFERENCE_ELEVATION_FT,
   type EwpaCurvePoint,
+  evaluateEwpaCurve,
   evaluateEwpaPoint,
   type KickerProfile,
   type LabState,
-} from "./model";
+} from "./engine";
 
 const MIN_DIST = 42;
 const MAX_DIST = 66;
@@ -183,28 +184,21 @@ export function renderEwpaChart(
     return Math.max(22, Math.min(55, state.yardline100 + (d - state.kickDistance)));
   };
 
-  const curPts = dists.map((d) => ({
-    d,
-    res: evaluateEwpaPoint({ ...state, kickDistance: d, yardline100: shiftedYardline(d) }, kicker),
-  }));
-  const domePts = dists.map((d) => ({
-    d,
-    res: evaluateEwpaPoint(
-      {
-        ...state,
-        kickDistance: d,
-        yardline100: shiftedYardline(d),
-        isOutdoor: false,
-        tempF: 70,
-        windMph: 0,
-        windAngleDeg: 0,
-        elevationFt: DOME_REFERENCE_ELEVATION_FT,
-        hasPrecip: false,
-        burnedTimeout: false,
-      },
-      kicker
-    ),
-  }));
+  const curPts = evaluateEwpaCurve(state, kicker, dists);
+  const domePts = evaluateEwpaCurve(
+    {
+      ...state,
+      isOutdoor: false,
+      tempF: 70,
+      windMph: 0,
+      windAngleDeg: 0,
+      elevationFt: DOME_REFERENCE_ELEVATION_FT,
+      hasPrecip: false,
+      burnedTimeout: false,
+    },
+    kicker,
+    dists
+  );
 
   const allY = [
     ...curPts.flatMap((p) => [p.res.ewpaP05, p.res.ewpaP95]),
@@ -257,7 +251,8 @@ export function renderEwpaChart(
     curPts.map((p) => p.res.ewpaP05),
     curPts.map((p) => p.res.ewpaP95),
     xAt,
-    yScale
+    yScale,
+    { curve: "monotone" }
   );
   if (bandPath) {
     svg.appendChild(svgEl("path", { d: bandPath, class: "lab-ci-band" }));
@@ -266,7 +261,8 @@ export function renderEwpaChart(
   const domePath = buildChartLinePath(
     domePts.map((p) => p.res.ewpaMean),
     xAt,
-    yScale
+    yScale,
+    { curve: "monotone" }
   );
   if (domePath) {
     svg.appendChild(svgEl("path", { d: domePath, class: "lab-dome-curve" }));
@@ -275,7 +271,8 @@ export function renderEwpaChart(
   const curPath = buildChartLinePath(
     curPts.map((p) => p.res.ewpaMean),
     xAt,
-    yScale
+    yScale,
+    { curve: "monotone" }
   );
   if (curPath) {
     svg.appendChild(svgEl("path", { d: curPath, class: "lab-active-curve" }));

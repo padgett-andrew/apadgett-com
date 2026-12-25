@@ -41,7 +41,7 @@ export interface KickPosterior {
   axial: number;
 }
 
-export interface PuntSummary {
+interface PuntSummary {
   ewp: number;
   medianOppOwn: number;
   tbPct: number;

@@ -1,17 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  DEFAULT_MORTALITY_ANCHORS,
   evaluateEarlyRetirementBridge,
   evaluateQuickAnnuityDollars,
   evaluateQuickAnnuityDollarsBatch,
   evaluateSpia,
+  initDecisionEngine,
   priceSpia,
   type SpiaParams,
   survivalCurve,
   totalWealth,
-} from "@apadgett/decision-engine";
-import { describe, expect, it } from "vitest";
+} from "@apadgett/decision-engine/studies";
+import { beforeAll, describe, expect, it } from "vitest";
 import spiaData from "../src/data/decision-lab-spia.json";
 import { computeAllocationSegments } from "../src/scripts/spia-lab/allocation-bar";
 import {
@@ -67,6 +67,10 @@ function presetParams(
 }
 
 describe("Decision Lab Study 03 (Immediate Annuities) multi-account parity & NYT UX", () => {
+  beforeAll(async () => {
+    await initDecisionEngine();
+  });
+
   it("matches Python pricing, after-tax MWR, exclusion ratios, breakevens, and survival across all 7 presets", () => {
     expect(spiaData.presets).toHaveLength(7);
     for (const preset of spiaData.presets) {
@@ -117,7 +121,7 @@ describe("Decision Lab Study 03 (Immediate Annuities) multi-account parity & NYT
   it("matches Python multi-account optimal splits, per-account dollars, after-tax guarantees, and 5 strategies across all 7 presets (< 1e-4)", () => {
     for (const preset of spiaData.presets) {
       const params = presetParams(preset);
-      const ev = evaluateSpia(params, DEFAULT_MORTALITY_ANCHORS, true);
+      const ev = evaluateSpia(params, undefined, true);
       const pyOpt = preset.optimal;
 
       expect(ev.optimal.optimalAnnuityShare, `${preset.id} alpha*`).toBeCloseTo(
@@ -223,7 +227,7 @@ describe("Decision Lab Study 03 (Immediate Annuities) multi-account parity & NYT
         marginalTaxRate: assetLoc.marginal_tax_rate,
         embeddedGainShare: assetLoc.embedded_gain_share,
       });
-      const ev = evaluateSpia(acctParams, DEFAULT_MORTALITY_ANCHORS, true);
+      const ev = evaluateSpia(acctParams, undefined, true);
 
       expect(ev.pricing.afterTaxMwrBuyer, `${pyAcct.account_type} after-tax MWR`).toBeCloseTo(
         pyAcct.after_tax_mwr_buyer,

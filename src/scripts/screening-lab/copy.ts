@@ -1,4 +1,4 @@
-import { formatPrevalencePct, formatRegimeLabel } from "./math";
+import { formatPrevalencePct, formatRegimeLabel } from "./format";
 import type { ScreeningEvaluation, ScreeningParams } from "./types";
 
 export const DEFAULT_PRESET_ID = "whole_body_mri";

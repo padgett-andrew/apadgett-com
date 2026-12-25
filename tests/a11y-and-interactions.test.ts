@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { SANCTUARY_TOKENS } from "@apadgett/design/tokens";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bindCopyLinkButton } from "../src/scripts/lib/a11y";
 import { createHistoryUrlSync } from "../src/scripts/lib/url-sync";
@@ -101,9 +102,11 @@ describe("Debounced URL sync (Safari SecurityError protection)", () => {
     const sportsScript = readRepo("src/scripts/sports-decision-lab.ts");
     const screeningScript = readRepo("src/scripts/screening-decision-lab.ts");
     const spiaScript = readRepo("src/scripts/spia-decision-lab.ts");
+    const retirementScript = readRepo("src/scripts/retirement-decision-lab.ts");
     expect(sportsScript).not.toContain("window.history.replaceState");
     expect(screeningScript).not.toContain("window.history.replaceState");
     expect(spiaScript).not.toContain("window.history.replaceState");
+    expect(retirementScript).not.toContain("window.history.replaceState");
     expect(screeningScript).toContain('() => render(false, "none")');
     expect(spiaScript).toContain('() => render(false, "none", true)');
   });
@@ -386,7 +389,9 @@ describe("WCAG 2.1 AA, print styles, security headers, and CI browser-verify inv
     const combinedCss = astroCssFiles
       .map((f) => fs.readFileSync(path.join(distDir, "_astro", f), "utf8"))
       .join("\n");
-    expect(combinedCss).toContain("--pd-color-blue:#276084");
+    expect(combinedCss.toLowerCase()).toContain(
+      `--pd-color-blue:${SANCTUARY_TOKENS.light.minerals.blue.base.toLowerCase()}`
+    );
   });
 
   it("keeps strict CSP (connect-src 'self', script-src 'self' 'wasm-unsafe-eval') and wires browser-verify.yml@v2", () => {
@@ -404,7 +409,7 @@ describe("WCAG 2.1 AA, print styles, security headers, and CI browser-verify inv
     expect(ci).toContain("require-coop: true");
     expect(ci).toContain("require-permissions-policy: true");
     expect(ci).toContain(
-      'axe-paths: "/,/projects,/projects/decision-lab/nfl-fourth-down,/projects/decision-lab/screening-thresholds,/projects/decision-lab/spia-annuities,/writing,/cv"'
+      'axe-paths: "/,/projects,/projects/decision-lab/nfl-fourth-down,/projects/decision-lab/screening-thresholds,/projects/decision-lab/spia-annuities,/projects/decision-lab/retirement-tax,/writing,/cv"'
     );
   });
 });

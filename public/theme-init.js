@@ -1,8 +1,9 @@
 /*
- * @apadgett/design — CSP-Safe External Theme Initializer
+ * @apadgett/design — CSP-Safe External Theme Initializer (GENERATED from src/tokens.source.ts)
  *
  * Include as a blocking `<script src="/theme-init.js"></script>` in `<head>`
- * to prevent flash-of-wrong-theme without `'unsafe-inline'`.
+ * (or use `themeInitPlugin()` from `@apadgett/design/vite`) to prevent
+ * flash-of-wrong-theme without `'unsafe-inline'`.
  *
  * Optional attributes on the `<script>` tag:
  *   data-storage-key="my-app-theme"   (default: "pd-theme")
@@ -55,7 +56,7 @@
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute("content", resolved === "light" ? "#f6f4ef" : "#0d1016");
+    metaTheme.setAttribute("content", resolved === "light" ? "#f5f3ee" : "#100f0e");
   }
 
   const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');

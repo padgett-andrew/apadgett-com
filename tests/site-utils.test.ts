@@ -88,6 +88,8 @@ describe("Built SEO, structured data, and accessibility invariants", () => {
     checkNoSkippedHeading("projects/index.html");
     checkNoSkippedHeading("projects/decision-lab/nfl-fourth-down/index.html");
     checkNoSkippedHeading("projects/decision-lab/screening-thresholds/index.html");
+    checkNoSkippedHeading("projects/decision-lab/spia-annuities/index.html");
+    checkNoSkippedHeading("projects/decision-lab/retirement-tax/index.html");
 
     const hub = readDist("projects/decision-lab/index.html");
     expect(hub.match(/aria-label="Decision Lab studies"/g)?.length).toBe(1);

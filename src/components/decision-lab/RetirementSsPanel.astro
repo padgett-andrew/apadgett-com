@@ -1,0 +1,247 @@
+---
+import {
+  formatCompactCurrency,
+  formatCurrency,
+  formatSignedCompact,
+  SS_MATRIX_AGES,
+} from "../../scripts/retirement-lab/presets";
+import { buildSsMatrixCells } from "../../scripts/retirement-lab/ss-matrix";
+import type {
+  RetirementLabState,
+  SocialSecurityLabResult,
+} from "../../scripts/retirement-lab/types";
+
+interface Props {
+  state: RetirementLabState;
+  ss: SocialSecurityLabResult;
+}
+
+const { state, ss } = Astro.props;
+const CLAIM_AGES = [62, 63, 64, 65, 66, 67, 68, 69, 70] as const;
+const matrixCells = buildSsMatrixCells(ss, state.primaryClaimAge, state.partnerClaimAge);
+---
+
+<section class="tonal-panel p-5 sm:p-7" aria-labelledby="ret-panel-ss-heading">
+  <div class="max-w-3xl">
+    <h2 id="ret-panel-ss-heading" class="font-display text-2xl font-medium text-text sm:text-3xl">
+      4&times;4 Couples Social Security Claiming Matrix
+    </h2>
+    <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+      Delaying the higher earner&rsquo;s benefit to age 70 acts as inflation-indexed joint-life
+      insurance: the surviving spouse inherits the higher monthly check for life. Click any pair in
+      the grid to compare lifetime expected present value and survivor income.
+    </p>
+  </div>
+
+  <!-- Controls -->
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div>
+      <label for="ret-ss-p1-age" class="block text-xs font-medium text-muted">
+        Primary claiming age
+      </label>
+      <select
+        id="ret-ss-p1-age"
+        class="mt-1.5 min-h-[44px] w-full rounded-lg border border-border bg-surface-sunken px-3 py-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
+      >
+        {
+          CLAIM_AGES.map((age) => (
+            <option value={age} selected={age === state.primaryClaimAge}>
+              Age {age}{age === 67 ? " (FRA)" : age === 70 ? " (Max)" : ""}
+            </option>
+          ))
+        }
+      </select>
+    </div>
+
+    <div>
+      <label for="ret-ss-p2-age" class="block text-xs font-medium text-muted">
+        Spouse claiming age
+      </label>
+      <select
+        id="ret-ss-p2-age"
+        class="mt-1.5 min-h-[44px] w-full rounded-lg border border-border bg-surface-sunken px-3 py-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
+      >
+        {
+          CLAIM_AGES.map((age) => (
+            <option value={age} selected={age === state.partnerClaimAge}>
+              Age {age}{age === 67 ? " (FRA)" : age === 70 ? " (Max)" : ""}
+            </option>
+          ))
+        }
+      </select>
+    </div>
+
+    <div>
+      <label for="ret-ss-health" class="block text-xs font-medium text-muted">
+        Longevity / health profile
+      </label>
+      <select
+        id="ret-ss-health"
+        class="mt-1.5 min-h-[44px] w-full rounded-lg border border-border bg-surface-sunken px-3 py-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
+      >
+        <option value="1.25" selected={Math.abs(state.healthMultiplier - 1.25) < 0.05}>
+          Shorter life expectancy (1.25&times; mortality)
+        </option>
+        <option value="1" selected={Math.abs(state.healthMultiplier - 1) < 0.05}>
+          Average health (SSA 2023 baseline)
+        </option>
+        <option value="0.9" selected={Math.abs(state.healthMultiplier - 0.9) < 0.05}>
+          Healthy non-smoker (0.90&times; mortality)
+        </option>
+        <option value="0.75" selected={Math.abs(state.healthMultiplier - 0.75) < 0.05}>
+          Long-lived family history (0.75&times; mortality)
+        </option>
+      </select>
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-ss-p1-pia" class="text-xs font-medium text-muted">Primary PIA (at 67)</label>
+        <span id="ret-ss-p1-pia-val" class="num font-mono text-xs font-semibold text-text">
+          {formatCurrency(state.primaryPiaMonthly)}/mo
+        </span>
+      </div>
+      <input
+        id="ret-ss-p1-pia"
+        type="range"
+        min="1200"
+        max="4200"
+        step="100"
+        value={state.primaryPiaMonthly}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between gap-2">
+        <label for="ret-ss-p2-pia" class="text-xs font-medium text-muted">Spouse PIA (at 67)</label>
+        <span id="ret-ss-p2-pia-val" class="num font-mono text-xs font-semibold text-text">
+          {formatCurrency(state.partnerPiaMonthly)}/mo
+        </span>
+      </div>
+      <input
+        id="ret-ss-p2-pia"
+        type="range"
+        min="800"
+        max="4200"
+        step="100"
+        value={state.partnerPiaMonthly}
+        class="lab-range mt-2.5 w-full text-base sm:text-sm"
+      />
+    </div>
+
+    <div>
+      <label for="ret-ss-bridge-mode" class="block text-xs font-medium text-muted">
+        Pre-Social-Security bridge
+      </label>
+      <select
+        id="ret-ss-bridge-mode"
+        class="mt-1.5 min-h-[44px] w-full rounded-lg border border-border bg-surface-sunken px-3 py-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
+      >
+        <option value="treasury_ladder" selected={state.bridgeFundingMode === "treasury_ladder"}>
+          TIPS / Treasury ladder (2% real)
+        </option>
+        <option value="portfolio" selected={state.bridgeFundingMode === "portfolio"}>
+          Diversified portfolio (5% real)
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Live KPI Strip -->
+  <div class="mt-6 grid grid-cols-2 gap-4 border-t border-border/50 pt-5 sm:grid-cols-3 lg:grid-cols-5">
+    <div>
+      <span class="block text-xs text-muted">Optimal pair</span>
+      <span id="ret-out-ss-opt" class="num mt-1 block font-mono text-lg font-semibold text-sage">
+        {ss.optimalPrimaryAge} &amp; {ss.optimalPartnerAge ?? 67}
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Selected PV vs. 62</span>
+      <span
+        id="ret-out-ss-pv-gain"
+        class={`num mt-1 block font-mono text-lg font-semibold ${ss.pvGainVs62 >= 0 ? "text-sage" : "text-amber"}`}
+      >
+        {formatSignedCompact(ss.pvGainVs62)}
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Survivor floor</span>
+      <span id="ret-out-ss-survivor" class="num mt-1 block text-sm font-semibold text-text">
+        {formatCurrency(ss.survivorMonthlyBenefit)}/mo (+{formatCurrency(Math.max(0, ss.survivorMonthlyGainVs62))})
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Break-even vs. 62</span>
+      <span id="ret-out-ss-breakeven" class="num mt-1 block font-mono text-lg font-semibold text-text">
+        {ss.breakevenAgeVs62 !== null ? `Age ${ss.breakevenAgeVs62.toFixed(1)}` : "Immediate"}
+      </span>
+    </div>
+    <div>
+      <span class="block text-xs text-muted">Bridge cost needed</span>
+      <span id="ret-out-ss-bridge" class="num mt-1 block text-sm font-semibold text-text-secondary">
+        {ss.bridgeYears > 0 ? `${formatCompactCurrency(ss.bridgeCostNeeded)} (${ss.bridgeYears} yr)` : "$0 (no gap)"}
+      </span>
+    </div>
+  </div>
+
+  <!-- 4x4 Interactive Heatmap Matrix -->
+  <div class="mt-6 overflow-x-auto pb-1">
+    <div
+      id="ret-ss-matrix"
+      class="grid min-w-[520px] grid-cols-[72px_repeat(4,minmax(0,1fr))] gap-2"
+      role="group"
+      aria-label="4 by 4 couples Social Security claiming age matrix"
+    >
+      <div class="flex items-end pb-1 text-xs font-medium text-muted">You \ Spouse</div>
+      {
+        SS_MATRIX_AGES.map((sAge) => (
+          <div class="pb-1 text-center font-mono text-xs font-medium text-muted">Age {sAge}</div>
+        ))
+      }
+      {
+        SS_MATRIX_AGES.map((pAge, rIdx) => (
+          <>
+            <div class="flex items-center font-mono text-xs font-medium text-muted">Age {pAge}</div>
+            {SS_MATRIX_AGES.map((_sAge, cIdx) => {
+              const cell = matrixCells[rIdx * SS_MATRIX_AGES.length + cIdx];
+              if (!cell) return null;
+              const cls = [
+                "ret-ss-cell",
+                cell.heatClass,
+                cell.isSelected ? "ret-ss-cell-selected" : "",
+                cell.isOptimal ? "ret-ss-cell-optimal" : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
+              return (
+                <button
+                  type="button"
+                  data-ss-primary={cell.primaryAge}
+                  data-ss-partner={cell.partnerAge}
+                  aria-pressed={cell.isSelected ? "true" : "false"}
+                  class={cls}
+                >
+                  <span class="flex items-baseline justify-between gap-1">
+                    <span class="num font-mono text-xs font-semibold text-text sm:text-sm">
+                      {formatCompactCurrency(cell.expectedPv)}
+                    </span>
+                    {cell.isOptimal && <span class="text-[11px] font-semibold text-sage">Best</span>}
+                  </span>
+                  <span
+                    class={`num mt-0.5 block font-mono text-xs ${cell.pvGainVs62 >= 0 ? "text-sage" : "text-amber"}`}
+                  >
+                    {formatSignedCompact(cell.pvGainVs62)} vs 62
+                  </span>
+                  <span class="num mt-0.5 block text-[11px] text-text-secondary">
+                    ${Math.round(cell.survivorMonthly).toLocaleString("en-US")}/mo surv.
+                  </span>
+                </button>
+              );
+            })}
+          </>
+        ))
+      }
+    </div>
+  </div>
+</section>

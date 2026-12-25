@@ -1,5 +1,5 @@
 ---
-import { evaluateSpia } from "@apadgett/decision-engine";
+import { evaluateSpia, initDecisionEngine } from "@apadgett/decision-engine/studies";
 import spiaData from "../../data/decision-lab-spia.json";
 import {
   computeAllocationSegments,
@@ -22,6 +22,8 @@ import { spiaPresetToParams } from "../../scripts/spia-lab/url-state";
 import { buildSpiaVerdictCopy } from "../../scripts/spia-lab/verdict";
 import SpiaAdvancedControls from "./SpiaAdvancedControls.astro";
 import SpiaPrimaryControls from "./SpiaPrimaryControls.astro";
+
+await initDecisionEngine();
 
 const defaultPreset =
   spiaData.presets.find((p) => p.id === DEFAULT_SPIA_PRESET_ID) ?? spiaData.presets[0];

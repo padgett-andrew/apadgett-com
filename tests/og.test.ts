@@ -137,7 +137,9 @@ describe("Build-time OpenGraph PNG generator", () => {
     expect(svgSpaces).not.toMatch(/<text\b[^>]*>\s*<\/text>/i);
     expect(svgTabNewline).not.toMatch(/<text\b[^>]*>\s*<\/text>/i);
     expect(svgNoDescSpaces).toBe(svgNoDescDefault);
-    expect(svgNoDescSpaces).toMatch(/<path\b[^>]*fill="#b6bfce"/i);
+    expect(svgNoDescSpaces.toLowerCase()).toContain(
+      `fill="${SANCTUARY_TOKENS.dark.text.textSecondary.toLowerCase()}"`
+    );
 
     expect(svgCustomPadded).toBe(svgCustom);
     expect(svgCustomPadded).not.toBe(svgDefault);
@@ -180,6 +182,6 @@ describe("Build-time OpenGraph PNG generator", () => {
       }
     }
 
-    expect(verifiedImages.size).toBe(16);
+    expect(verifiedImages.size).toBe(17);
   });
 });

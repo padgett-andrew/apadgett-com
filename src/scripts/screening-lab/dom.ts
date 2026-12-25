@@ -13,8 +13,8 @@ import {
   formatTestCost,
   IDLE_CURVE_READOUT,
 } from "./copy";
+import { evaluateScreening, formatPrevalencePct, formatRegimeLabel } from "./format";
 import { renderIconArrayChart } from "./icon-array-chart";
-import { evaluateScreening, formatPrevalencePct, formatRegimeLabel } from "./math";
 import { type RegimeCurveRenderState, renderRegimeCurveChart } from "./regime-curve-chart";
 import type { ScreeningRuntimePreset } from "./runtime-data";
 import type { ScreeningEvaluation, ScreeningParams } from "./types";
@@ -219,13 +219,10 @@ export function renderScreeningState(
 
   els.el["scr-loss-heading"].textContent = formatLossHeading(unit);
   els.el["scr-loss-scale"].textContent = formatCostScale(activePreset, state);
-  els.el["scr-loss-never"].textContent = formatLossValue(ev.lossesPer1000.never_test, unit);
-  els.el["scr-loss-single"].textContent = formatLossValue(ev.lossesPer1000.single_test, unit);
-  els.el["scr-loss-twostage"].textContent = formatLossValue(
-    ev.lossesPer1000.two_stage_confirm,
-    unit
-  );
-  els.el["scr-loss-always"].textContent = formatLossValue(ev.lossesPer1000.always_intervene, unit);
+  els.el["scr-loss-never"].textContent = formatLossValue(ev.lossesPer1000.neverTest, unit);
+  els.el["scr-loss-single"].textContent = formatLossValue(ev.lossesPer1000.singleTest, unit);
+  els.el["scr-loss-twostage"].textContent = formatLossValue(ev.lossesPer1000.twoStageConfirm, unit);
+  els.el["scr-loss-always"].textContent = formatLossValue(ev.lossesPer1000.alwaysIntervene, unit);
 
   els.el["scr-card-never"].classList.toggle("lab-option-winner", ev.optimalRegime === "never_test");
   els.el["scr-card-single"].classList.toggle(

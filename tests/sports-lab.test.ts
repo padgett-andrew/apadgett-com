@@ -1,25 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import labData from "../src/data/decision-lab-nfl.json";
 import { LAMBEAU_SCENARIOS } from "../src/scripts/essay-charts/nfl-lambeau-chart";
 import { formatClock } from "../src/scripts/sports-lab/chart";
 import {
-  buildKickFeatures,
   computeAirDensity,
   DOME_REFERENCE_ELEVATION_FT,
   domeEquivalentDistance,
+  evaluateEwpaCurve,
   evaluateEwpaPoint,
   evaluateState,
-  expectedExpitNormal,
-  expit,
-  GAUSS_HERMITE_11_NODES,
-  GAUSS_HERMITE_11_WEIGHTS,
   ISOTROPIC_WIND_FACTOR,
+  initDecisionEngine,
   type KickerProfile,
   missedFgOppYardline100,
   predictKickPosterior,
   predictWp,
   timeoutOptionValue,
-} from "../src/scripts/sports-lab/model";
+} from "../src/scripts/sports-lab/engine";
 import {
   createDefaultState,
   createPresets,
@@ -42,6 +39,10 @@ const smack = kickers.find((k) => k.name.includes("Smack")) ?? firstKicker;
 const leagueAvg = kickers.find((k) => k.id === "league_avg") ?? firstKicker;
 
 describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => {
+  beforeAll(async () => {
+    await initDecisionEngine();
+  });
+
   it("computes realistic moist air density across cold, dome, and Denver altitude", () => {
     const coldLambeau = computeAirDensity(30, 640, true);
     const warmDome = computeAirDensity(70, DOME_REFERENCE_ELEVATION_FT, false);
@@ -67,61 +68,25 @@ describe("Decision Lab (NFL 4th-Down Study) statistical & physics model", () => 
       expect(domeEquivalentDistance(post.etaMean)).toBeCloseTo(d, 6);
     }
 
-    const iso = buildKickFeatures(55, true, 40, 12, -1, 640);
+    const iso = predictKickPosterior(55, true, 40, 12, -1, 640, leagueAvg);
     expect(iso.crosswind).toBeCloseTo(12 * ISOTROPIC_WIND_FACTOR, 10);
     expect(iso.axial).toBeCloseTo(12 * ISOTROPIC_WIND_FACTOR, 10);
 
     const domePreset = { ...createDefaultState(smack.id), ...createPresets(smack.id).packers_dome };
     expect(domePreset.elevationFt).toBe(DOME_REFERENCE_ELEVATION_FT);
     expect(Math.abs(evaluateState(domePreset, smack).weatherPenalty)).toBeLessThan(1e-6);
-  });
 
-  it("uses exact 11-point Gauss-Hermite quadrature for normal expectations of expit(eta)", () => {
-    const weightSum = GAUSS_HERMITE_11_WEIGHTS.reduce((a, b) => a + b, 0);
-    expect(weightSum).toBeCloseTo(1, 12);
-
-    const m2 = GAUSS_HERMITE_11_NODES.reduce(
-      (acc, z, i) => acc + (GAUSS_HERMITE_11_WEIGHTS[i] ?? 0) * z ** 2,
-      0
-    );
-    const m4 = GAUSS_HERMITE_11_NODES.reduce(
-      (acc, z, i) => acc + (GAUSS_HERMITE_11_WEIGHTS[i] ?? 0) * z ** 4,
-      0
-    );
-    expect(m2).toBeCloseTo(1, 12);
-    expect(m4).toBeCloseTo(3, 12);
-    expect(expectedExpitNormal(0, 0.8)).toBeCloseTo(0.5, 12);
-    expect(expectedExpitNormal(0.7, 0)).toBeCloseTo(expit(0.7), 12);
-
-    const referenceExpectedExpit = (mean: number, sd: number) => {
-      const n = 2000;
-      const lo = -8;
-      const hi = 8;
-      const dz = (hi - lo) / n;
-      let sum = 0;
-      for (let i = 0; i < n; i++) {
-        const z = lo + (i + 0.5) * dz;
-        const pdf = Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
-        sum += pdf * expit(mean + z * sd) * dz;
-      }
-      return sum;
-    };
-
-    const cases: ReadonlyArray<readonly [number, number]> = [
-      [-0.8, 0.35],
-      [0.4, 0.5],
-      [1.7, 0.25],
-    ];
-    for (const [mu, sd] of cases) {
-      expect(expectedExpitNormal(mu, sd)).toBeCloseTo(referenceExpectedExpit(mu, sd), 6);
-    }
+    const curve = evaluateEwpaCurve(domePreset, smack, [45, 52, 59]);
+    expect(curve).toHaveLength(3);
+    expect(curve[2]?.res.ewpaMean).toBeCloseTo(evaluateState(domePreset, smack).ewpaMean, 8);
   });
 
   it("incorporates optional cov_beta_theta cross-covariance into posterior intervals", () => {
     const base = predictKickPosterior(59, true, 30, 9.2, 50, 640, smack);
-    const { x } = buildKickFeatures(59, true, 30, 9.2, 50, 640);
-    const positiveCov = x.map((v) => (v !== 0 ? 0.0004 * Math.sign(v) : 0));
-    const negativeCov = x.map((v) => (v !== 0 ? -0.0004 * Math.sign(v) : 0));
+    const positiveCov = [1, 9, 7, 5, 1, 0.7, 1.5, 7, 6, 0].map((v) =>
+      v !== 0 ? 0.0004 * Math.sign(v) : 0
+    );
+    const negativeCov = positiveCov.map((v) => -v);
 
     const wider = predictKickPosterior(59, true, 30, 9.2, 50, 640, {
       ...smack,
