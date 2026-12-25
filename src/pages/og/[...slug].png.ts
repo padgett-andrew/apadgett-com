@@ -71,7 +71,7 @@ function studyVisualFor(slug: string): { path?: string; label?: string; visual?:
     case "retirement-tax":
       return {
         path: resolveAsset(["decision-lab-retirement-dark.webp"]),
-        label: "50-State 2026 Tax & Monte Carlo WASM",
+        label: "50-State Retirement & Tax Lab",
         visual: "spia",
       };
     default:
@@ -95,11 +95,11 @@ export const getStaticPaths: GetStaticPaths = async () => {
         card: {
           title: profile.headline,
           description:
-            "Bill Pay product strategy at Optum Financial, paired with live consumer apps and WebAssembly decision models built around clear information and honest uncertainty.",
+            "Bill Pay product strategy at Optum Financial, plus personal apps and interactive models built around clear information and honest uncertainty.",
           meta: profile.location,
           accent: "blue",
           previewImagePath: homePreview,
-          previewLabel: "apadgett.com · Studio Front Door",
+          previewLabel: "apadgett.com",
         },
       },
     },
@@ -107,10 +107,10 @@ export const getStaticPaths: GetStaticPaths = async () => {
       params: { slug: "projects" },
       props: {
         card: {
-          title: "Projects & Studio Catalog",
+          title: "Projects",
           description:
-            "Live web applications, interactive WebAssembly studies, shared open-source platforms, and self-hosted architecture.",
-          meta: "10-repo portfolio",
+            "Personal web applications, interactive Decision Lab models, community work, shared libraries, and self-hosting notes.",
+          meta: profile.location,
           accent: "blue",
           previewImagePath: projectsPreview,
           previewLabel: "apadgett.com/projects",

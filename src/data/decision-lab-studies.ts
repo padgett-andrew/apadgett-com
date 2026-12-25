@@ -54,7 +54,7 @@ export const DECISION_LAB_STUDIES: readonly DecisionLabStudy[] = [
     ogSlug: "projects/decision-lab/retirement-tax",
     title: "Retirement & 50-State Tax Strategy Lab",
     ogDescription:
-      "Local WebAssembly retirement playground covering all 50 states and D.C. 2026 taxes, Roth conversion ladders with Medicare IRMAA cliffs, couples Social Security claiming, and 1928–2025 block-bootstrap Monte Carlo.",
+      "Local WebAssembly retirement simulator covering all 50 states and D.C. 2026 taxes, Roth conversion ladders with Medicare IRMAA cliffs, couples Social Security claiming, and 1928–2025 block-bootstrap Monte Carlo.",
     hubDescription:
       "Compare 2026 retirement taxes across all 50 states and D.C., map Roth conversions below Medicare IRMAA cliffs, optimize couples Social Security timing, and stress-test plans against 1928–2025 historical returns.",
     accent: "plum",

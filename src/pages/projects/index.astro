@@ -10,46 +10,43 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 const allProjects = (await getCollection("projects")).sort(
   (a, b) => a.data.order - b.data.order
 );
-const flagshipApps = allProjects.filter((p) => p.data.featured && p.id !== "decision-lab");
+const featuredApps = allProjects.filter((p) => p.data.featured && p.id !== "decision-lab");
 const decisionLabProject = allProjects.find((p) => p.id === "decision-lab");
 const clientProjects = allProjects.filter((p) => !p.data.featured);
 ---
 
 <BaseLayout
   title="Projects"
-  description="Complete 10-repository studio catalog: flagship web apps, interactive WebAssembly Decision Lab studies, nonprofit client work, shared open-source platforms, and self-hosted architecture."
+  description="Web applications, interactive Decision Lab models, community work, shared libraries, and self-hosting notes by Andrew Padgett."
   ogImage="/og/projects.png"
 >
-  <!-- Catalog Header -->
   <header class="max-w-3xl pb-10">
     <h1 class="font-display text-3xl font-medium tracking-tight text-text sm:text-5xl">
       Projects
     </h1>
     <p class="mt-3 text-base leading-relaxed text-text-secondary sm:text-lg">
-      My full ten-repository catalog spanning live consumer applications, interactive WebAssembly
-      decision studies, nonprofit client work, open-source platform libraries, and single-host
-      operations.
+      Apps, interactive models, community work, and shared libraries I build and maintain.
     </p>
   </header>
 
-  <!-- Tier 1: Flagship Applications -->
+  <!-- Applications -->
   <section id="apps" aria-labelledby="apps-heading">
     <div class="pb-6">
       <h2 id="apps-heading" class="font-display text-2xl font-medium tracking-tight text-text">
-        Flagship Applications
+        Applications
       </h2>
     </div>
 
     <div class="grid gap-6 md:grid-cols-3">
       {
-        flagshipApps.map((project, idx) => (
+        featuredApps.map((project, idx) => (
           <ProjectCompactCard project={project} headingLevel="h3" eager={idx === 0} />
         ))
       }
     </div>
   </section>
 
-  <!-- Tier 1: Decision Lab Interactive Studies -->
+  <!-- Decision Lab -->
   {
     decisionLabProject && (
       <section
@@ -96,20 +93,20 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
     )
   }
 
-  <!-- Tier 2: Real-World Community & Client Work -->
+  <!-- Community Work -->
   {
     clientProjects.length > 0 && (
       <section
         id="client"
-        aria-labelledby="client-catalog-heading"
+        aria-labelledby="client-projects-heading"
         class="mt-14 scroll-mt-24 border-t border-border/60 pt-10 sm:mt-16 sm:pt-12"
       >
         <div class="pb-6">
           <h2
-            id="client-catalog-heading"
+            id="client-projects-heading"
             class="font-display text-2xl font-medium tracking-tight text-text"
           >
-            Real-World Community &amp; Client Work
+            Community Work
           </h2>
         </div>
 
@@ -122,7 +119,7 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
     )
   }
 
-  <!-- Tier 3: Open-Source Platforms & Shared Engines -->
+  <!-- Shared Libraries -->
   <section
     id="systems"
     aria-labelledby="systems-heading"
@@ -130,7 +127,7 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
   >
     <div class="pb-6">
       <h2 id="systems-heading" class="font-display text-2xl font-medium tracking-tight text-text">
-        Open-Source Platforms &amp; Shared Engines
+        Shared Libraries
       </h2>
     </div>
 
@@ -182,9 +179,8 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
             @apadgett/design
           </h3>
           <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-            Four-tier surface tokens, dual-role mineral accents, self-hosted editorial typography,
-            smooth monotone-spline SolidJS charts, and automated WCAG contrast tests powering every
-            personal app.
+            Shared surface and color tokens, self-hosted typography, responsive SVG charts, and
+            SolidJS UI components with automated contrast and accessibility tests.
           </p>
           <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-sm font-medium">
             <a
@@ -207,7 +203,7 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
         </div>
       </div>
 
-      <!-- Platform Card 2: @apadgett/decision-engine -->
+      <!-- Library Card 2: @apadgett/decision-engine -->
       <div class="tonal-panel flex flex-col overflow-hidden">
         <div class="border-b border-border/60 bg-surface-sunken/70 p-4">
           <div class="grid grid-cols-3 gap-2 text-left">
@@ -230,9 +226,8 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
             @apadgett/decision-engine
           </h3>
           <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-            Pure safe-only Rust compiled to feature-split WebAssembly with auto-generated TypeScript
-            contracts, powering both Decision Lab studies and Household Finance&rsquo;s 50-state
-            retirement studio.
+            Rust compiled to WebAssembly with generated TypeScript types, shared between Decision
+            Lab studies and Household Finance&rsquo;s retirement planner.
           </p>
           <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-sm font-medium">
             <a
@@ -253,7 +248,7 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
         </div>
       </div>
 
-      <!-- Platform Card 3: @apadgett/standards -->
+      <!-- Library Card 3: @apadgett/standards -->
       <div class="tonal-panel flex flex-col overflow-hidden">
         <div class="border-b border-border/60 bg-surface-sunken/70 p-4 font-mono text-xs leading-relaxed">
           <p class="text-sage">&check; padgett-check --all</p>
@@ -265,16 +260,15 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
             @apadgett/standards
           </h3>
           <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-            Zero-dependency fitness CLI and SHA-pinned reusable GitHub Actions workflows for logical
-            size budgets, Docker Compose backup parity, headless browser security checks, and atomic
-            Cloudflare rollbacks.
+            Shared code-quality checks and reusable GitHub Actions workflows for builds, backup
+            parity, browser checks, and automated Cloudflare rollbacks.
           </p>
           <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-sm font-medium">
             <a
               href="/writing/building-production-software-with-ai-agents"
               class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
             >
-              Read governance essay &rarr;
+              Read the essay &rarr;
             </a>
             <a
               href="https://github.com/padgett-andrew/workflows"
@@ -290,7 +284,7 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
     </div>
   </section>
 
-  <!-- Tier 4: Sanitized Self-Hosted Infrastructure Architecture Study -->
+  <!-- Infrastructure -->
   <section
     id="infrastructure"
     aria-labelledby="infra-heading"
@@ -298,7 +292,7 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
   >
     <div class="pb-6">
       <h2 id="infra-heading" class="font-display text-2xl font-medium tracking-tight text-text">
-        Self-Hosted Infrastructure &amp; Operations
+        Infrastructure
       </h2>
     </div>
 
@@ -306,21 +300,20 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
       <div class="grid items-center gap-7 lg:grid-cols-12 lg:gap-8">
         <div class="lg:col-span-6">
           <h3 class="font-display text-xl font-medium tracking-tight text-text sm:text-2xl">
-            Zero-Port Single-Host Cloud &amp; Mechanical DR
+            Zero-Port Self-Hosting &amp; Disaster Recovery
           </h3>
           <p class="mt-2.5 text-sm leading-relaxed text-text-secondary sm:text-[15px]">
-            My private host and fleet repositories stay off public GitHub, yet their operational
-            patterns are documented openly. Outbound-only Cloudflare Tunnels eliminate open router
-            ports, Caddy and Sablier scale idle tools to zero, canonical Linux file locks serialize
-            backups and digest-pinned rollbacks, and CI blocks any PostgreSQL stack missing dump and
-            restore coverage.
+            My server and automation configs stay private, but the setup is straightforward.
+            Outbound-only Cloudflare Tunnels avoid open router ports, Caddy and Sablier sleep idle
+            services, Linux file locks keep nightly backups from colliding with deploys, and CI
+            checks that every PostgreSQL stack has matching dump and restore coverage.
           </p>
           <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
             <a
               href="/writing/zero-port-self-hosting-and-mechanical-dr"
               class="inline-flex min-h-[44px] items-center text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
             >
-              Read the architecture essay &rarr;
+              Read the essay &rarr;
             </a>
             <a
               href="https://github.com/padgett-andrew/workflows"
@@ -328,33 +321,32 @@ const clientProjects = allProjects.filter((p) => !p.data.featured);
               rel="noopener noreferrer"
               class="inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-text sm:min-h-0"
             >
-              Inspect compose-dr check &nearr;
+              Backup check on GitHub &nearr;
             </a>
           </div>
         </div>
 
         <div class="lg:col-span-6">
-          <ol class="space-y-3 text-sm" aria-label="Sanitized three-stage infrastructure topology">
+          <ol class="space-y-3 text-sm" aria-label="Three-part self-hosting setup">
             <li class="border-l-2 border-accent pl-4 py-1">
-              <p class="font-semibold text-text">1. Zero-Port Edge Ingress</p>
+              <p class="font-semibold text-text">1. Outbound-only access</p>
               <p class="mt-0.5 text-xs leading-relaxed text-text-secondary">
-                Cloudflare Edge &rarr; Outbound Tunnel (0 open inbound ports) &rarr; Caddy TLS &amp;
-                Sablier on-demand container wake
+                Cloudflare Tunnel (no open inbound router ports) &rarr; Caddy TLS &amp; Sablier
+                sleep-on-idle
               </p>
             </li>
             <li class="border-l-2 border-sage pl-4 py-1">
-              <p class="font-semibold text-text">2. Loopback Stacks &amp; Canonical Locks</p>
+              <p class="font-semibold text-text">2. Local services &amp; host locks</p>
               <p class="mt-0.5 text-xs leading-relaxed text-text-secondary">
-                127.0.0.1 Docker Compose services &middot; digest-pinned deploys with automatic
-                rollback &middot; unified flock ordering
+                Loopback Docker Compose stacks &middot; digest-pinned deploys with rollback &middot;
+                shared lock order
               </p>
             </li>
             <li class="border-l-2 border-amber pl-4 py-1">
-              <p class="font-semibold text-text">3. Mechanical DR &amp; Three-Zone Split</p>
+              <p class="font-semibold text-text">3. Checked backups &amp; split credentials</p>
               <p class="mt-0.5 text-xs leading-relaxed text-text-secondary">
-                Logical pg_dump + encrypted offsite Restic gated by{" "}
-                <code class="whitespace-nowrap font-mono text-text">padgett-check --compose-dr</code> &middot;
-                isolated CI, host, and fleet zones
+                Logical PostgreSQL dumps + encrypted offsite Restic verified in CI &middot; separate
+                CI, host, and automation credentials
               </p>
             </li>
           </ol>

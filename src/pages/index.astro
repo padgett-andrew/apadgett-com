@@ -11,7 +11,7 @@ import { estimateReadingMinutes } from "../lib/reading-time";
 const allProjects = (await getCollection("projects")).sort(
   (a, b) => a.data.order - b.data.order
 );
-const flagshipProjects = allProjects.filter((p) => p.data.featured);
+const featuredProjects = allProjects.filter((p) => p.data.featured);
 const clientProjects = allProjects.filter((p) => !p.data.featured);
 
 const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
@@ -22,29 +22,29 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
 <BaseLayout ogImage="/og/home.png">
   <StudioWindowHero />
 
-  <!-- Tier-1 Flagship Work -->
+  <!-- Featured Projects -->
   <section id="projects" class="scroll-mt-24" aria-labelledby="projects-heading">
     <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6">
       <h2
         id="projects-heading"
         class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl"
       >
-        Flagship Work
+        Projects
       </h2>
       <a
         href="/projects"
         class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
       >
-        Full studio catalog &rarr;
+        All projects &rarr;
       </a>
     </div>
 
     <div class="space-y-12 sm:space-y-16">
-      {flagshipProjects.map((project) => <ProjectShowcase project={project} eager={false} />)}
+      {featuredProjects.map((project) => <ProjectShowcase project={project} eager={false} />)}
     </div>
   </section>
 
-  <!-- Tier-2 Real-World Community & Client Work -->
+  <!-- Community Work -->
   {
     clientProjects.length > 0 && (
       <section
@@ -57,13 +57,13 @@ const recentPosts = (await getCollection("writing", ({ data }) => !data.draft))
             id="client-heading"
             class="font-display text-2xl font-medium tracking-tight text-text sm:text-3xl"
           >
-            Real-World Community &amp; Client Work
+            Community Work
           </h2>
           <a
             href="/projects#client"
             class="inline-flex min-h-[44px] items-center text-sm font-medium text-accent-bright transition-opacity hover:opacity-80 sm:min-h-0"
           >
-            See all work &rarr;
+            View all &rarr;
           </a>
         </div>
 

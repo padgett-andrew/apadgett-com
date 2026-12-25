@@ -156,12 +156,18 @@ describe("Anti-clutter & editorial hygiene", () => {
       /\bInstant edge demo\b/i,
       /\bInteractive WASM lab\b/i,
       /\bLive nonprofit & demo portal\b/i,
+      /\bflagship\b/i,
+      /\bstudio\b/i,
+      /\b(?:10-repo|ten-repository)\b/i,
+      /\bReal-World Community\b/i,
     ];
     for (const rel of ALL_HTML_PAGES) {
       const html = readDist(rel);
+      const head = extractHead(html);
       const text = visibleText(extractBody(html));
       const main = extractMain(html);
       for (const re of banned) expect(text, `${rel} ${re}`).not.toMatch(re);
+      expect(head, `${rel} meta flagship/studio`).not.toMatch(/\b(?:flagship|studio)\b/i);
       expect(main, rel).not.toMatch(PILL_RE);
       expect(findTailwindPills(main), rel).toEqual([]);
       expect(/\b(we|our|ours|ourselves)\b/i.test(visibleText(main)), `plural voice in ${rel}`).toBe(
