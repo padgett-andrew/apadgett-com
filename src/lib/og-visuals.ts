@@ -378,7 +378,7 @@ export function buildVisualPanel(kind: OgVisualKind, palette: ResolvedOgPalette)
 
   return buildPreviewFrame(
     palette,
-    "Zero-Port Single-Host Architecture",
+    "Zero-Port Self-Hosting",
     box(innerStyle, [
       buildInfraTier(
         "1. Outbound Tunnel",
@@ -386,13 +386,13 @@ export function buildVisualPanel(kind: OgVisualKind, palette: ResolvedOgPalette)
         DARK.text.muted
       ),
       buildInfraTier(
-        "2. Canonical Host Locks",
-        "Shared flock order · digest rollbacks",
+        "2. Shared Host Locks",
+        "Consistent flock order · digest rollbacks",
         DARK.text.muted
       ),
       buildInfraTier(
-        "3. Mechanical DR Parity",
-        "CI fails via padgett-check --compose-dr",
+        "3. Checked Backups",
+        "CI verifies PostgreSQL dump & restore parity",
         DARK.minerals.sage.base
       ),
     ])

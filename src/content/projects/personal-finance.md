@@ -1,7 +1,7 @@
 ---
 title: "Household Finance"
 subtitle: "Two-partner budgeting, look-through portfolio analytics, and WebAssembly retirement planning"
-summary: "Built to solve two gaps in consumer finance apps: tracking joint and individual accounts in a two-partner household, and running look-through allocation and retirement tax strategy across 401(k) plans and brokerage windows."
+summary: "Tracks joint and individual accounts for a two-partner household, alongside look-through asset allocation and retirement tax modeling across 401(k) plans and brokerage windows."
 accent: "sage"
 featured: true
 order: 1
@@ -13,7 +13,7 @@ liveLabel: "Try live"
 
 Most consumer budgeting apps assume either one person or completely merged finances. They also mishandle employer retirement plans with self-directed brokerage windows, often counting the same dollars twice or treating index funds as opaque tickers.
 
-I designed Household Finance around a 10-second daily check-in inspired by modern health trackers, backed by fixed-precision accounting and strict per-household isolation. In a two-partner household, the person who holds a bank login is not always the person who owns the account. Separating credential ownership from financial ownership (Primary, Partner, or Joint) routes re-authentication prompts to the right person while keeping spending and net worth accurate down to individual transaction overrides.
+I designed Household Finance around a quick daily check-in inspired by health trackers, backed by fixed-precision accounting and per-household isolation. In a two-partner household, the person who holds a bank login is not always the person who owns the account. Separating credential ownership from financial ownership (Primary, Partner, or Joint) routes re-authentication prompts to the right person while keeping spending and net worth accurate down to individual transaction overrides.
 
 ## Key Decisions
 
@@ -31,13 +31,13 @@ Bank aggregators break unpredictably, and raw feeds drop to $0 during weekend ma
 ### Deterministic-first, tool-grounded AI
 Accounting math, recurring bill rules, transfer matching, and merchant memory learned from prior edits run deterministically first. Language models step in only where rules run out, handling confidence-gated categorization for unfamiliar merchants, optional briefings, and natural-language what-if checks. Each AI path is tested offline for numeric accuracy and prompt-injection defense, and generated briefings verify dollar figures and percentages against source records before display. When AI is off or unavailable, every view falls back cleanly to deterministic summaries.
 
-### Local WebAssembly retirement studio
-Rather than assuming flat average returns or blocking the browser thread, the retirement studio runs the shared Rust and WebAssembly engine from [Decision Lab](/projects/decision-lab) inside a dedicated Web Worker. It pulls live look-through portfolio weights across US equities, international equities, and bonds, then models tax-bucket decumulation across taxable, tax-deferred, and Roth accounts using progressive 50-state tax schedules, Medicare IRMAA thresholds, couples Social Security claiming grids, and 1928–2025 historical block-bootstrap returns.
+### Local WebAssembly retirement planner
+Rather than assuming flat average returns or blocking the browser thread, the retirement planner runs the shared Rust and WebAssembly engine from [Decision Lab](/projects/decision-lab) inside a dedicated Web Worker. It pulls live look-through portfolio weights across US equities, international equities, and bonds, then models tax-bucket decumulation across taxable, tax-deferred, and Roth accounts using progressive 50-state tax schedules, Medicare IRMAA thresholds, couples Social Security claiming grids, and 1928–2025 historical block-bootstrap returns.
 
 For decumulation, the planner compares fixed real spending against toggleable Guyton-Klinger dynamic withdrawal guardrails that trim spending temporarily if withdrawal rates spike during downturns, raise it when portfolios outperform, and pause inflation adjustments after down years.
 
 ## Architecture & Security
 
-Built with SolidJS, Drizzle ORM, and PostgreSQL, the app runs natively on Cloudflare Workers. Sign-in pairs Passkeys with email authentication, alongside the zero-login multi-persona sandbox.
+Built with SolidJS, Drizzle ORM, and PostgreSQL on Cloudflare Workers. Sign-in pairs Passkeys with email authentication, alongside the no-login multi-persona sandbox.
 
-All 110 tenant server endpoints route through household-scoped PostgreSQL transactions that stamp session context for every read and write, verified mechanically before release alongside auth-coverage tests and PostgreSQL row-level security policies prepared for a non-owner enforced cutover.
+Every household server endpoint runs inside a household-scoped PostgreSQL transaction that stamps session context on each read and write, paired with automated auth-coverage checks and PostgreSQL row-level security policies prepared for non-owner enforcement.

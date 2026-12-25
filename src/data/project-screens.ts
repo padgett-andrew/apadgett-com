@@ -75,7 +75,7 @@ export const designSpecimenScreen: ProjectScreen = {
   caption: "Interactive Dark and Light split-screen comparator and five-mineral accent system.",
   darkSrc: designSpecimenDark,
   lightSrc: designSpecimenLight,
-  alt: "@apadgett/design interactive specimen showing Dark and Light 50/50 split-screen surface ladder comparator and five signature mineral accents",
+  alt: "@apadgett/design interactive specimen showing Dark and Light 50/50 split-screen surface ladder comparator and five mineral accents",
 };
 
 export const designSpecimenMobileScreen: ProjectScreen = {
@@ -190,18 +190,17 @@ export const projectGalleries: Record<string, ProjectGallery> = {
       {
         title: "Active Storm Briefing",
         caption:
-          "Sky-reactive hero with active NWS alerts, 122-member rain agreement, and expected intensity.",
+          "Daily briefing with active NWS alerts, 122-member rain agreement, and expected intensity.",
         darkSrc: weatherMobileOverviewDark,
         lightSrc: weatherMobileOverviewLight,
         alt: "Weather mobile Today briefing during an active Boston storm showing Flood Warning banners, 61 degree rain conditions, and 100 percent precipitation agreement ring",
       },
       {
-        title: "Sandwiched Live Radar",
-        caption:
-          "NEXRAD storm echoes and alert polygons layered beneath crisp city and road labels.",
+        title: "Live Radar",
+        caption: "NEXRAD storm echoes and alert polygons layered beneath city and road labels.",
         darkSrc: weatherMobileRadarDark,
         lightSrc: weatherMobileRadarLight,
-        alt: "Weather mobile Storm Map showing live NEXRAD precipitation bands and Flood Warning polygon sandwiched under legible city labels",
+        alt: "Weather mobile Storm Map showing live NEXRAD precipitation bands and Flood Warning polygon layered under readable city labels",
       },
       {
         title: "96h Ensemble Spread",
@@ -216,18 +215,17 @@ export const projectGalleries: Record<string, ProjectGallery> = {
       {
         title: "Active Storm Briefing",
         caption:
-          "Sky-reactive hero with active NWS alerts, 122-member rain agreement, and 12-hour outlook.",
+          "Daily briefing with active NWS alerts, 122-member rain agreement, and 12-hour outlook.",
         darkSrc: weatherOverviewDark,
         lightSrc: weatherOverviewLight,
         alt: "Weather desktop Today view during an active Boston storm showing NWS alerts, 61 degree Light Rain hero, 100 percent precipitation agreement ring, 12-hour forecast strip, and live radar preview",
       },
       {
-        title: "Sandwiched Live Radar",
-        caption:
-          "NEXRAD storm echoes and alert polygons layered beneath crisp city and road labels.",
+        title: "Live Radar",
+        caption: "NEXRAD storm echoes and alert polygons layered beneath city and road labels.",
         darkSrc: weatherRadarDark,
         lightSrc: weatherRadarLight,
-        alt: "Weather desktop Storm Map showing live NEXRAD precipitation reflectivity and Flood Warning polygon sandwiched between base geography and crisp highway and city labels",
+        alt: "Weather desktop Storm Map showing live NEXRAD precipitation reflectivity and Flood Warning polygon layered between base geography and highway and city labels",
       },
       {
         title: "96h Ensemble Spread",
